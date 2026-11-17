@@ -387,6 +387,20 @@ export default function HomeFeedClient({
                   ? "The most upvoted products ever launched on The Launch Feed."
                   : `The highest-voted launches ${activeTab === "yearly" ? `of ${year}` : `this ${activeTab === "weekly" ? "week" : "month"}`}, grouped by category.`}
               </p>
+              <Link
+                href="/cited-by-ai"
+                className="group mt-4 inline-flex max-w-full items-center gap-2.5 rounded-full border border-signal/30 bg-signal/10 py-1.5 pl-1.5 pr-4 text-sm text-ink transition-colors hover:border-signal/60 hover:bg-signal/15"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-signal text-white" aria-hidden>
+                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
+                    <path d="M12 2c.4 3.9 1.6 6.5 3.4 8.1C17 11.7 19.4 12.6 22 13c-2.6.4-5 1.3-6.6 2.9C13.6 17.5 12.4 20.1 12 24c-.4-3.9-1.6-6.5-3.4-8.1C7 14.3 4.6 13.4 2 13c2.6-.4 5-1.3 6.6-2.9C10.4 8.5 11.6 5.9 12 2z" />
+                  </svg>
+                </span>
+                <span className="min-w-0 truncate">
+                  <span className="font-medium">Google&apos;s AI Overviews cite launches from here.</span>{" "}
+                  <span className="font-semibold text-signal group-hover:underline">See the proof</span>
+                </span>
+              </Link>
             </div>
             {activeTab === "daily" && (
               <div className="lg:pt-1">

@@ -99,6 +99,7 @@ export const FAQ_PAID: Faq = {
 export const FAQ_AI_SEARCH: Faq = {
   q: "Will AI assistants like ChatGPT or Perplexity see my launch?",
   a: "Every product page has structured data, and the site publishes plain-text summaries at /llms.txt and /llms-full.txt that list live products with their tagline, category and maker. That makes launches easy for AI search tools to read and cite, though no site can guarantee a citation.",
+  link: { href: "/cited-by-ai", label: "See launches Google's AI cites" },
 };
 
 /** The FAQ every launch-intent page can draw from, in priority order. */

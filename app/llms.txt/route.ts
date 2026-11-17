@@ -89,6 +89,7 @@ export async function GET() {
     `## Guides`,
     `- [Where to launch your product](${siteUrl}/launch-guide): free launch plan covering launch boards, founder communities, directories and backlinks.`,
     `- [Product Hunt alternative](${siteUrl}/product-hunt-alternative): how The Launch Feed works as a free Product Hunt alternative, with an FAQ.`,
+    `- [Cited by AI](${siteUrl}/cited-by-ai): launches whose Launch Feed page Google's AI Overview used as a source, with screenshots.`,
     ``,
     `## Main pages`,
     `- [Today's launches](${siteUrl}/): the live daily leaderboard.`,

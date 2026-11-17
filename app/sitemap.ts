@@ -105,6 +105,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${APP_URL}/cited-by-ai`,
+      lastModified: new Date("2026-11-17T00:00:00Z"),
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    {
       url: `${APP_URL}/badges`,
       lastModified: new Date("2026-11-05T00:00:00Z"),
       changeFrequency: "monthly",
