@@ -7,7 +7,8 @@
  *    broadcast.launches · broadcast.leaderboard
  *
  *  Scheduled jobs (enqueued by lib/jobs/cron.ts, one per time slot):
- *    cron.publish-due (1 min) · cron.leaderboard (5 min)
+ *    cron.publish-due (1 min) · cron.leaderboard (5 min; weekly + monthly only,
+ *    daily rankings were retired)
  *    cron.indexing-sync (6 h) · cron.outreach (4 h)
  *    cron.directory-crawler (1 h, runs once/day after the configured hour)
  *    cron.outbound-rollup (1 h) · cron.cleanup (24 h)
@@ -22,8 +23,6 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getTemplate, TemplateVars } from "@/app/admin/emailTemplates";
 import {
-  getDailyCycleRange,
-  getPreviousDailyCycleRange,
   getWeeklyCycleRange,
   getPreviousWeeklyCycleRange,
   getMonthlyCycleRange,
@@ -165,15 +164,15 @@ function revalidate(paths: string[]) {
 
 /* ─────────── live ranks ─────────── */
 
-/** Recompute dailyRank / weeklyRank / monthlyRank in three set-based UPDATEs
- *  (one query per board instead of one per product). */
+/** Recompute weeklyRank / monthlyRank in set-based UPDATEs (one query per
+ *  board instead of one per product). Daily rankings are retired: dailyRank
+ *  is cleared so a stale value can't keep earning a "#1 today" award. */
 export async function syncLiveRanks(now = new Date()) {
+  let changed = await prisma.$executeRaw`UPDATE "Product" SET "dailyRank" = NULL WHERE "dailyRank" IS NOT NULL`;
   const boards: Array<[string, CycleRange]> = [
-    ["dailyRank", getDailyCycleRange(now)],
     ["weeklyRank", getWeeklyCycleRange(now)],
     ["monthlyRank", getMonthlyCycleRange(now)],
   ];
-  let changed = 0;
   for (const [column, range] of boards) {
     const col = Prisma.raw(`"${column}"`);
     changed += await prisma.$executeRaw`
@@ -191,7 +190,13 @@ export async function syncLiveRanks(now = new Date()) {
 
 /* ─────────── leaderboard cycle closer ─────────── */
 
-type Period = "DAILY" | "WEEKLY" | "MONTHLY";
+type Period = "WEEKLY" | "MONTHLY";
+
+/** Daily rank emails / winner posts queued before daily rankings were retired
+ *  must not go out when the queue drains. */
+function isRetiredDailyRanking(d: { templateId?: string; vars?: Record<string, unknown> }) {
+  return (d.templateId === "rank-first" || d.templateId === "rank-top3") && d.vars?.period === "daily";
+}
 
 /**
  * Freeze the final top-10 of a completed cycle into RankSnapshot, then queue
@@ -214,9 +219,8 @@ async function closeCycle(period: Period, range: CycleRange) {
   });
   if (winners.length === 0) return { alreadyDone: true, count: 0 };
 
-  const lower = period.toLowerCase() as "daily" | "weekly" | "monthly";
-  const title =
-    period === "DAILY" ? `Daily Drop (${range.key})` : period === "WEEKLY" ? `Weekly (${range.key})` : `Monthly (${range.key})`;
+  const lower = period.toLowerCase() as "weekly" | "monthly";
+  const title = period === "WEEKLY" ? `Weekly (${range.key})` : `Monthly (${range.key})`;
 
   await prisma.$transaction(
     async (tx) => {
@@ -269,7 +273,7 @@ export const registry: JobRegistry = {
   /* ── email dispatcher ── */
   "email.send.requested": {
     priority: 40,
-    run: (d) => sendGated(d),
+    run: async (d) => (isRetiredDailyRanking(d) ? { skipped: true, reason: "daily-rankings-retired" } : sendGated(d)),
   },
 
   /* ── submission lifecycle ── */
@@ -429,6 +433,7 @@ export const registry: JobRegistry = {
     priority: 20,
     maxAttempts: 3,
     run: async ({ period, periodKey, periodTitle }) => {
+      if (period === "daily") return { skipped: true, reason: "daily-rankings-retired" };
       const rows = await prisma.rankSnapshot.findMany({
         where: { period: period.toUpperCase() as Period, periodKey, rank: { lte: 3 } },
         orderBy: { rank: "asc" },
@@ -499,17 +504,16 @@ export const registry: JobRegistry = {
     },
   },
 
-  /* ── scheduled: ranks + cycle close (every 5 min) ── */
+  /* ── scheduled: ranks + weekly/monthly cycle close (every 5 min) ── */
   "cron.leaderboard": {
     priority: 60,
     maxAttempts: 3,
     run: async () => {
       const now = new Date();
       const ranks = await syncLiveRanks(now);
-      const daily = await closeCycle("DAILY", getPreviousDailyCycleRange(now));
       const weekly = await closeCycle("WEEKLY", getPreviousWeeklyCycleRange(now));
       const monthly = await closeCycle("MONTHLY", getPreviousMonthlyCycleRange(now));
-      return { ranks, daily, weekly, monthly };
+      return { ranks, weekly, monthly };
     },
   },
 

@@ -23,7 +23,7 @@ const HOUR = 60 * MIN;
 
 export const CRON_TASKS: Array<{ job: JobName; everyMs: number; description: string }> = [
   { job: "cron.publish-due", everyMs: MIN, description: "Publish submissions whose launch time has passed" },
-  { job: "cron.leaderboard", everyMs: 5 * MIN, description: "Sync live ranks, close cycles, award & announce winners" },
+  { job: "cron.leaderboard", everyMs: 5 * MIN, description: "Sync weekly/monthly ranks, close those cycles, award & announce winners (no daily)" },
   { job: "cron.indexing-sync", everyMs: 6 * HOUR, description: "Submit fresh URLs to Google Indexing API & IndexNow" },
   { job: "cron.outreach", everyMs: 4 * HOUR, description: "Send the automated directory outreach batch" },
   { job: "cron.directory-crawler", everyMs: HOUR, description: "Crawl saved directories once a day after the set hour" },
