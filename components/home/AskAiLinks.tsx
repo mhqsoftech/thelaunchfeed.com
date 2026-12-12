@@ -128,12 +128,13 @@ const ASSISTANTS: Assistant[] = [
   },
 ];
 
-export function AskAiLinks({ className = "" }: { className?: string }) {
+export function AskAiLinks({ className = "", size = "md" }: { className?: string; size?: "sm" | "md" }) {
   const q = encodeURIComponent(ASK_AI_PROMPT);
+  const sm = size === "sm";
   return (
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${className}`}>
-      <span className="text-xs text-ink-dim">Ask AI about us</span>
-      <ul className="flex flex-wrap items-center gap-1.5">
+      <span className={sm ? "text-xs font-medium text-ink-dim whitespace-nowrap" : "text-xs text-ink-dim"}>Ask AI about us</span>
+      <ul className={`flex flex-wrap items-center ${sm ? "gap-1" : "gap-1.5"}`}>
         {ASSISTANTS.map((a) => (
           <li key={a.name}>
             <a
@@ -142,13 +143,15 @@ export function AskAiLinks({ className = "" }: { className?: string }) {
               rel="noopener noreferrer"
               title={a.title}
               aria-label={a.title}
-              className="flex items-center justify-center w-8 h-8 rounded-lg border border-hairline bg-card text-ink hover:border-ink-faint hover:-translate-y-px motion-reduce:hover:translate-y-0 transition-[border-color,transform]"
+              className={`flex items-center justify-center rounded-lg border border-hairline bg-card text-ink hover:border-ink-faint hover:-translate-y-px motion-reduce:hover:translate-y-0 transition-[border-color,transform] ${
+                sm ? "w-7 h-7" : "w-8 h-8"
+              }`}
             >
               {a.raw ? (
                 // Static markup from the icon pack (no user input).
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" dangerouslySetInnerHTML={{ __html: a.raw }} />
+                <svg viewBox="0 0 24 24" width={sm ? 14 : 16} height={sm ? 14 : 16} aria-hidden="true" dangerouslySetInnerHTML={{ __html: a.raw }} />
               ) : (
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width={sm ? 14 : 16} height={sm ? 14 : 16} aria-hidden="true">
                   {a.icon}
                 </svg>
               )}

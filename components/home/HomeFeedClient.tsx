@@ -13,7 +13,9 @@ import { BookmarkButton } from "@/components/ui/BookmarkButton";
 import { HomeEditorialSection, type LiveTopProductItem } from "@/components/home/HomeEditorialSection";
 import { NextLaunchCountdown } from "@/components/ui/NextLaunchCountdown";
 import { AskAiLinks } from "@/components/home/AskAiLinks";
+import { WeekRail } from "@/components/home/WeekRail";
 import { getDailyCycleRange } from "@/lib/schedule";
+import type { WeekTab } from "@/lib/queries/board";
 import {
   isProductUpvoted,
   optimisticToggle,
@@ -23,7 +25,9 @@ import {
 
 export type FeedTab = "daily" | "weekly" | "monthly" | "yearly" | "alltime";
 
-/** Every board has its own crawlable URL (see app/leaderboard/[period]). */
+/** Every board has its own crawlable URL (see app/leaderboard/[period]).
+ *  Daily rankings are retired, so "daily" is no longer a visible tab; the
+ *  home page ("/") shows this week's board as one flat list. */
 export const TAB_PATHS: Record<FeedTab, string> = {
   daily: "/",
   weekly: "/leaderboard/weekly",
@@ -32,7 +36,7 @@ export const TAB_PATHS: Record<FeedTab, string> = {
   alltime: "/leaderboard/all-time",
 };
 
-const TABS: FeedTab[] = ["daily", "weekly", "monthly", "yearly", "alltime"];
+const TABS: FeedTab[] = ["weekly", "monthly", "yearly", "alltime"];
 
 function UpvoteButton({ productId, voteCount, emphasis = false }: { productId: string; voteCount: number; emphasis?: boolean }) {
   const router = useRouter();
@@ -145,11 +149,14 @@ function ProductRow({
   rank,
   tab,
   categoryHref,
+  rankLabel,
 }: {
   prod: BoardRow;
   rank: number;
   tab: FeedTab;
   categoryHref: string;
+  /** Overrides the podium chip's period, e.g. "of the week" for a past week. */
+  rankLabel?: string;
 }) {
   const podium = rank <= 3;
   const href = `/product/${prod.slug || slugify(prod.name)}`;
@@ -185,7 +192,7 @@ function ProductRow({
                 rank === 1 ? "bg-signal text-white" : "bg-surface text-ink-dim border border-hairline"
               }`}
             >
-              #{rank} {RANK_LABEL[tab]}
+              #{rank} {rankLabel ?? RANK_LABEL[tab]}
             </span>
           )}
         </div>
@@ -220,24 +227,37 @@ export type HomeFeedInitialData = {
 };
 
 export default function HomeFeedClient({
+  variant = "board",
   initialFeed,
-  initialTab = "daily",
+  initialTab = "weekly",
   initialCategories,
   liveTopProducts,
   showEditorial = true,
+  weekTabs = [],
+  initialWeek = "",
 }: {
+  /** "home": one week's products as a flat ranked list with a week strip,
+   *  no timeframe tabs or category groups. "board": a /leaderboard/[period] page. */
+  variant?: "home" | "board";
+  /** Home only: the weeks to offer, newest first, and the one preloaded. */
+  weekTabs?: WeekTab[];
+  initialWeek?: string;
   initialFeed?: HomeFeedInitialData;
   initialTab?: FeedTab;
   initialCategories?: { id?: string; slug: string; name: string; productCount: number }[];
   liveTopProducts?: LiveTopProductItem[];
   showEditorial?: boolean;
 }) {
+  const isHome = variant === "home";
   const [activeTab, setActiveTab] = useState<FeedTab>(initialTab);
+  const [activeWeek, setActiveWeek] = useState(initialWeek);
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [feedData, setFeedData] = useState<HomeFeedInitialData>(initialFeed ?? { products: [], totalCount: 0, totalPages: 1 });
 
-  const tabCacheRef = useRef<Record<string, HomeFeedInitialData>>(initialFeed ? { [`${initialTab}_1`]: initialFeed } : {});
+  const tabCacheRef = useRef<Record<string, HomeFeedInitialData>>(
+    initialFeed ? { [`${initialTab}_${isHome ? initialWeek : ""}_1`]: initialFeed } : {}
+  );
   const isInitialMount = useRef(true);
   const feedContainerRef = useRef<HTMLDivElement>(null);
   const [, startTransition] = useTransition();
@@ -269,8 +289,8 @@ export default function HomeFeedClient({
     alltime: "All time",
   };
 
-  const loadTabProducts = useCallback(async (tab: string, page: number) => {
-    const cacheKey = `${tab}_${page}`;
+  const loadTabProducts = useCallback(async (tab: string, page: number, week = "") => {
+    const cacheKey = `${tab}_${week}_${page}`;
     const cached = tabCacheRef.current[cacheKey];
     if (cached) {
       setFeedData(cached);
@@ -279,7 +299,7 @@ export default function HomeFeedClient({
     }
     setLoading(true);
     try {
-      const res = await fetch(`/api/board?tab=${tab}&page=${page}&limit=50`);
+      const res = await fetch(`/api/board?tab=${tab}&page=${page}&limit=50${week ? `&week=${week}` : ""}`);
       if (!res.ok) throw new Error("Failed to load");
       const data = await res.json();
       const next: HomeFeedInitialData = {
@@ -301,21 +321,35 @@ export default function HomeFeedClient({
       isInitialMount.current = false;
       if (initialFeed && activeTab === initialTab) return;
     }
-    loadTabProducts(activeTab, currentPage);
-  }, [activeTab, currentPage, initialFeed, initialTab, loadTabProducts]);
+    loadTabProducts(activeTab, currentPage, isHome ? activeWeek : "");
+  }, [activeTab, activeWeek, currentPage, initialFeed, initialTab, isHome, loadTabProducts]);
 
-  // Legacy ?tab= links keep working.
+
+  // Legacy ?tab= links keep working on the leaderboard pages.
   useEffect(() => {
+    if (isHome) return;
     const tabParam = new URLSearchParams(window.location.search).get("tab");
     if (tabParam && (TABS as string[]).includes(tabParam) && tabParam !== initialTab) {
       setActiveTab(tabParam as FeedTab);
     }
-  }, [initialTab]);
+  }, [initialTab, isHome]);
 
-  // Browser back/forward between boards.
+  // Browser back/forward between boards (or, on the home page, weeks).
   useEffect(() => {
+    if (isHome) {
+      const onWeekPop = () => {
+        const param = new URLSearchParams(window.location.search).get("week");
+        const tab = weekTabs.find((w) => w.start === param) ?? weekTabs.find((w) => w.current);
+        if (tab) {
+          setActiveWeek(tab.start);
+          setCurrentPage(1);
+        }
+      };
+      window.addEventListener("popstate", onWeekPop);
+      return () => window.removeEventListener("popstate", onWeekPop);
+    }
     const onPop = () => {
-      const match = (Object.entries(TAB_PATHS) as [FeedTab, string][]).find(([, p]) => p === window.location.pathname);
+      const match = TABS.map((t) => [t, TAB_PATHS[t]] as const).find(([, p]) => p === window.location.pathname);
       if (match) {
         setActiveTab(match[0]);
         setCurrentPage(1);
@@ -323,7 +357,26 @@ export default function HomeFeedClient({
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  }, [isHome, weekTabs]);
+
+  const weekHref = (w: WeekTab) => (w.current ? "/" : `/?week=${w.start}`);
+  const handleWeekChange = (w: WeekTab, e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // let new-tab clicks through
+    e.preventDefault();
+    if (w.start === activeWeek) return;
+    const cached = tabCacheRef.current[`weekly_${w.start}_1`];
+    if (cached) {
+      setFeedData(cached);
+      setLoading(false);
+    }
+    startTransition(() => {
+      setActiveWeek(w.start);
+      setCurrentPage(1);
+      window.history.pushState({}, "", weekHref(w));
+    });
+  };
+  const selectedWeek = weekTabs.find((w) => w.start === activeWeek);
+  const pastWeek = isHome && selectedWeek && !selectedWeek.current;
 
   const handleTabChange = (tab: FeedTab, e?: React.MouseEvent) => {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) return; // let new-tab clicks through
@@ -346,7 +399,7 @@ export default function HomeFeedClient({
   };
 
   const products = feedData.products;
-  const grouped = activeTab === "weekly" || activeTab === "monthly";
+  const grouped = !isHome && (activeTab === "weekly" || activeTab === "monthly");
   const categoryGroups = (() => {
     if (!grouped) return [];
     const map = new Map<string, BoardRow[]>();
@@ -368,68 +421,151 @@ export default function HomeFeedClient({
   return (
     <MainLayoutShell>
       <div className="space-y-6" ref={feedContainerRef}>
-        {/* Board header */}
-        <header className="relative overflow-hidden rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card px-5 py-5 sm:px-7 sm:py-6">
-          <div className="tlf-signal-grid absolute inset-0 pointer-events-none" aria-hidden />
-          {/* Two rows, each balanced: what the board is (left) with when the
-              next batch lands (right); then a toolbar with the timeframe
-              switch (left) and the ask-AI links (right). */}
-          <div className="relative grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10 lg:items-start">
-            <div className="min-w-0">
-              <h1 className="font-display font-black uppercase tracking-wide text-[26px] sm:text-[34px] leading-[1.05] text-ink">
-                {headline[activeTab]}
-              </h1>
-              <p className="mt-2 text-sm font-medium text-ink">{subtitle[activeTab]}</p>
-              <p className="mt-1 text-sm text-ink-dim max-w-xl">
-                {activeTab === "daily"
-                  ? withLaunchTime("New software, SaaS and AI products go live every day at 6:00 AM IST. Upvote the ones you'd actually use.", { showIst: true })
-                  : activeTab === "alltime"
-                  ? "The most upvoted products ever launched on The Launch Feed."
-                  : `The highest-voted launches ${activeTab === "yearly" ? `of ${year}` : `this ${activeTab === "weekly" ? "week" : "month"}`}, grouped by category.`}
-              </p>
-              <Link
-                href="/cited-by-ai"
-                className="group mt-4 inline-flex max-w-full items-center gap-2.5 rounded-full border border-signal/30 bg-signal/10 py-1.5 pl-1.5 pr-4 text-sm text-ink transition-colors hover:border-signal/60 hover:bg-signal/15"
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-signal text-white" aria-hidden>
-                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
+        {isHome ? (
+          <header className="relative overflow-hidden rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card">
+            <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-signal/60 to-transparent" aria-hidden />
+            {/* Body: what this board is (left) and two live figures (right). */}
+            <div className="relative px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
+              <div className="tlf-signal-grid absolute inset-0 pointer-events-none [mask-image:linear-gradient(to_left,black,transparent_70%)]" aria-hidden />
+              <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-8">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-signal">
+                    <span className={`h-1.5 w-1.5 rounded-full bg-signal ${pastWeek ? "" : "tlf-live-dot"}`} aria-hidden />
+                    {pastWeek ? "Weekly archive" : "Weekly board"}
+                    {selectedWeek && <span className="text-ink-faint">· Wk {selectedWeek.week}</span>}
+                  </p>
+                  <h1 className="mt-2 font-display font-black uppercase tracking-wide text-[24px] sm:text-[30px] leading-[1.05] text-ink">
+                    {!pastWeek
+                      ? "Best new products this week"
+                      : selectedWeek?.label === "Last week"
+                      ? "Last week's best products"
+                      : "Best products of the week"}
+                  </h1>
+                  <p className="mt-2 text-sm text-ink-dim">
+                    {selectedWeek && (
+                      <>
+                        <span className="font-medium text-ink">
+                          {selectedWeek.range}
+                          {selectedWeek.range.includes(",") ? "" : `, ${selectedWeek.year}`}
+                        </span>
+                        <span className="mx-2 text-hairline" aria-hidden>
+                          /
+                        </span>
+                      </>
+                    )}
+                    Ranked by community upvotes
+                  </p>
+                </div>
+
+                <dl className="grid grid-cols-2 shrink-0 divide-x divide-hairline rounded-xl md:flex border border-hairline bg-void/70 backdrop-blur-sm">
+                  <div className="px-4 py-2.5 sm:px-5">
+                    <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">Next batch</dt>
+                    <dd className="mt-1 text-lg font-semibold leading-none text-ink">
+                      <NextLaunchCountdown variant="time" />
+                    </dd>
+                  </div>
+                  <div className="px-4 py-2.5 sm:px-5">
+                    <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">Launches</dt>
+                    <dd className="mt-1 font-mono text-lg font-semibold leading-none tabular-nums text-ink">
+                      {selectedWeek?.count ?? feedData.totalCount}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            {/* Footer strip: proof that AI search cites us, and ask-AI shortcuts. */}
+            <div className="relative flex flex-col gap-3 border-t border-hairline bg-surface/50 px-5 py-3 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
+              <Link href="/cited-by-ai" className="group inline-flex min-w-0 items-center gap-2.5 text-[13px] text-ink">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-signal text-white" aria-hidden>
+                  <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor">
                     <path d="M12 2c.4 3.9 1.6 6.5 3.4 8.1C17 11.7 19.4 12.6 22 13c-2.6.4-5 1.3-6.6 2.9C13.6 17.5 12.4 20.1 12 24c-.4-3.9-1.6-6.5-3.4-8.1C7 14.3 4.6 13.4 2 13c2.6-.4 5-1.3 6.6-2.9C10.4 8.5 11.6 5.9 12 2z" />
                   </svg>
                 </span>
-                <span className="min-w-0 truncate">
-                  <span className="font-medium">Google&apos;s AI Overviews cite launches from here.</span>{" "}
-                  <span className="font-semibold text-signal group-hover:underline">See the proof</span>
+                <span className="min-w-0">
+                  <span className="font-medium">Cited in Google&apos;s AI Overviews.</span>{" "}
+                  <span className="inline-flex items-center gap-0.5 font-semibold text-signal">
+                    See the proof
+                    <span className="transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0" aria-hidden>
+                      &rarr;
+                    </span>
+                  </span>
                 </span>
               </Link>
+              <AskAiLinks size="sm" className="lg:flex-nowrap" />
             </div>
-            {activeTab === "daily" && (
-              <div className="lg:pt-1">
-                <NextLaunchCountdown variant="compact" />
+          </header>
+        ) : (
+          <header className="relative overflow-hidden rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card px-5 py-5 sm:px-7 sm:py-6">
+            <div className="tlf-signal-grid absolute inset-0 pointer-events-none" aria-hidden />
+            {/* Two rows, each balanced: what the board is (left) with when the
+                next batch lands (right); then a toolbar with the timeframe
+                switch (left) and the ask-AI links (right). */}
+            <div className="relative grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10 lg:items-start">
+              <div className="min-w-0">
+                <h1 className="font-display font-black uppercase tracking-wide text-[26px] sm:text-[34px] leading-[1.05] text-ink">
+                  {headline[activeTab]}
+                </h1>
+                <p className="mt-2 text-sm font-medium text-ink">{subtitle[activeTab]}</p>
+                <p className="mt-1 text-sm text-ink-dim max-w-xl">
+                  {activeTab === "daily"
+                    ? withLaunchTime("New software, SaaS and AI products go live every day at 6:00 AM IST. Upvote the ones you'd actually use.", { showIst: true })
+                    : activeTab === "alltime"
+                    ? "The most upvoted products ever launched on The Launch Feed."
+                    : isHome
+                    ? "This week's new software, SaaS and AI products, ranked by community upvotes. Upvote the ones you'd actually use."
+                    : `The highest-voted launches ${activeTab === "yearly" ? `of ${year}` : `this ${activeTab === "weekly" ? "week" : "month"}`}, grouped by category.`}
+                </p>
+                <Link
+                  href="/cited-by-ai"
+                  className="group mt-4 inline-flex max-w-full items-center gap-2.5 rounded-full border border-signal/30 bg-signal/10 py-1.5 pl-1.5 pr-4 text-sm text-ink transition-colors hover:border-signal/60 hover:bg-signal/15"
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-signal text-white" aria-hidden>
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
+                      <path d="M12 2c.4 3.9 1.6 6.5 3.4 8.1C17 11.7 19.4 12.6 22 13c-2.6.4-5 1.3-6.6 2.9C13.6 17.5 12.4 20.1 12 24c-.4-3.9-1.6-6.5-3.4-8.1C7 14.3 4.6 13.4 2 13c2.6-.4 5-1.3 6.6-2.9C10.4 8.5 11.6 5.9 12 2z" />
+                    </svg>
+                  </span>
+                  <span className="min-w-0 truncate">
+                    <span className="font-medium">Google&apos;s AI Overviews cite launches from here.</span>{" "}
+                    <span className="font-semibold text-signal group-hover:underline">See the proof</span>
+                  </span>
+                </Link>
               </div>
-            )}
-          </div>
-          <div className="relative mt-5 pt-4 border-t border-hairline flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <nav aria-label="Leaderboard timeframe" className="-mx-1 overflow-x-auto no-scrollbar">
-              <ul className="flex gap-1 p-1 rounded-full bg-surface border border-hairline w-max">
-                {TABS.map((t) => (
-                  <li key={t}>
-                    <a
-                      href={TAB_PATHS[t]}
-                      onClick={(e) => handleTabChange(t, e)}
-                      aria-current={activeTab === t ? "page" : undefined}
-                      className={`block px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-                        activeTab === t ? "bg-ink text-void" : "text-ink-dim hover:text-ink"
-                      }`}
-                    >
-                      {tabLabel[t]}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <AskAiLinks />
-          </div>
-        </header>
+              {(isHome || activeTab === "daily") && (
+                <div className="lg:pt-1">
+                  <NextLaunchCountdown variant="compact" />
+                </div>
+              )}
+            </div>
+            <div className="relative mt-5 pt-4 border-t border-hairline flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              {!isHome && (
+                <nav aria-label="Leaderboard timeframe" className="-mx-1 overflow-x-auto no-scrollbar">
+                  <ul className="flex gap-1 p-1 rounded-full bg-surface border border-hairline w-max">
+                    {TABS.map((t) => (
+                      <li key={t}>
+                        <a
+                          href={TAB_PATHS[t]}
+                          onClick={(e) => handleTabChange(t, e)}
+                          aria-current={activeTab === t ? "page" : undefined}
+                          className={`block px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                            activeTab === t ? "bg-ink text-void" : "text-ink-dim hover:text-ink"
+                          }`}
+                        >
+                          {tabLabel[t]}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )}
+              <AskAiLinks />
+            </div>
+          </header>
+        )}
+
+        {isHome && weekTabs.length > 0 && (
+          <WeekRail weeks={weekTabs} active={activeWeek} hrefFor={weekHref} onSelect={handleWeekChange} />
+        )}
 
         {loading ? (
           <ul className="space-y-2.5" aria-busy="true" aria-label="Loading products">
@@ -489,6 +625,7 @@ export default function HomeFeedClient({
                 rank={(currentPage - 1) * 50 + i + 1}
                 tab={activeTab}
                 categoryHref={categoryHrefFor(prod.category)}
+                rankLabel={pastWeek ? "of the week" : undefined}
               />
             ))}
           </ol>

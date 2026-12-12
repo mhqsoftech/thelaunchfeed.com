@@ -110,6 +110,25 @@ export function getWeeklyCycleRange(from: Date = new Date()): CycleRange {
   };
 }
 
+/** IST calendar date ("YYYY-MM-DD") of the Monday a weekly cycle starts on. */
+export function weekStartKey(range: CycleRange): string {
+  return new Date(range.start.getTime() + IST_OFFSET_MINUTES * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * The weekly cycle that starts on the given IST Monday ("YYYY-MM-DD"), or
+ * null when the string is not a real Monday. Monday 6:00 AM IST is 00:30 UTC
+ * on the same calendar date.
+ */
+export function getWeeklyCycleRangeForStart(startDate: string): CycleRange | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate);
+  if (!m) return null;
+  const at = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 30));
+  if (Number.isNaN(at.getTime())) return null;
+  const range = getWeeklyCycleRange(at);
+  return weekStartKey(range) === startDate ? range : null;
+}
+
 /**
  * Calculates the previously completed Weekly Cycle Range.
  */

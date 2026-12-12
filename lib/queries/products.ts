@@ -267,13 +267,18 @@ export async function getFeedProducts({
   tab = "daily",
   page = 1,
   limit = 50,
-  date = new Date(),
+  date,
+  fallback = true,
 }: {
   tab?: TimeframeTab;
   page?: number;
   limit?: number;
+  /** Any moment inside the cycle to show; defaults to now. */
   date?: Date;
+  /** Fill an empty daily/weekly board with all live products (current cycle only). */
+  fallback?: boolean;
 }): Promise<FeedResult> {
+  const at = date ?? new Date();
   const safePage = Math.max(1, page);
   const safeLimit = Math.min(100, Math.max(1, limit));
   const skip = (safePage - 1) * safeLimit;
@@ -281,7 +286,7 @@ export async function getFeedProducts({
   const delistedSections = await getDelistedSections();
   const isDelisted = delistedSections.includes(tab) || delistedSections.includes("all");
 
-  const cacheKey = `${tab}_p${safePage}_l${safeLimit}_d${isDelisted}`;
+  const cacheKey = `${tab}_p${safePage}_l${safeLimit}_d${isDelisted}_f${fallback}${date ? `_at${date.toISOString()}` : ""}`;
   const cached = feedMemoryCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < FEED_CACHE_TTL_MS) {
     return cached.data;
@@ -293,19 +298,19 @@ export async function getFeedProducts({
   };
 
   if (tab === "daily") {
-    const cycle = getDailyCycleRange(date);
+    const cycle = getDailyCycleRange(at);
     whereClause = {
       ...whereClause,
       launchedAt: { gte: cycle.start, lt: cycle.end },
     };
   } else if (tab === "weekly") {
-    const cycle = getWeeklyCycleRange(date);
+    const cycle = getWeeklyCycleRange(at);
     whereClause = { ...whereClause, launchedAt: { gte: cycle.start, lt: cycle.end } };
   } else if (tab === "monthly") {
-    const cycle = getMonthlyCycleRange(date);
+    const cycle = getMonthlyCycleRange(at);
     whereClause = { ...whereClause, launchedAt: { gte: cycle.start, lt: cycle.end } };
   } else if (tab === "yearly") {
-    const cycle = getYearlyCycleRange(date);
+    const cycle = getYearlyCycleRange(at);
     whereClause = { ...whereClause, launchedAt: { gte: cycle.start, lt: cycle.end } };
   }
 
@@ -336,7 +341,7 @@ export async function getFeedProducts({
   });
 
   // Fallback for daily/weekly if empty
-  if (rows.length === 0 && (tab === "daily" || tab === "weekly") && !isDelisted && !delistedSections.includes("filler")) {
+  if (rows.length === 0 && fallback && (tab === "daily" || tab === "weekly") && !isDelisted && !delistedSections.includes("filler")) {
     rows = await prisma.product.findMany({
       where: { status: "LIVE" },
       skip,

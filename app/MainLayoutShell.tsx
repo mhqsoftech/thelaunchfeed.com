@@ -104,7 +104,7 @@ const DEFAULT_CATEGORIES: LayoutCategory[] = [
 ];
 
 const NAV_ITEMS: Array<{ href: string; label: string; match: (p: string) => boolean }> = [
-  { href: "/", label: "Today", match: (p) => p === "/" },
+  { href: "/", label: "This week", match: (p) => p === "/" },
   { href: "/leaderboard/weekly", label: "Leaderboards", match: (p) => p.startsWith("/leaderboard") },
   { href: "/categories", label: "Categories", match: (p) => p.startsWith("/categor") },
   { href: "/founders", label: "Founders", match: (p) => p.startsWith("/founder") },
@@ -1004,7 +1004,7 @@ export default function MainLayoutShell({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`px-3 py-2 rounded-full text-sm min-[1440px]:text-[15px] 2xl:px-3.5 font-medium transition-colors ${
+                  className={`whitespace-nowrap px-3 py-2 rounded-full text-sm min-[1440px]:text-[15px] 2xl:px-3.5 font-medium transition-colors ${
                     active ? "text-ink bg-surface" : "text-ink-dim hover:text-ink hover:bg-surface/70"
                   }`}
                 >
@@ -1163,7 +1163,7 @@ export default function MainLayoutShell({
             <FooterColumn
               title="Leaderboards"
               links={[
-                { href: "/", label: "Today's launches" },
+                { href: "/", label: "This week's launches" },
                 { href: "/leaderboard/weekly", label: "Best of the week" },
                 { href: "/leaderboard/monthly", label: "Best of the month" },
                 { href: "/leaderboard/yearly", label: `${new Date().getFullYear()} champions` },
@@ -1246,7 +1246,7 @@ export default function MainLayoutShell({
         className="xl:hidden fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-void/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="mx-auto max-w-md grid grid-cols-5 h-16">
-          <MobileTab href="/" label="Today" icon={ICONS.home} active={pathname === "/"} />
+          <MobileTab href="/" label="This week" icon={ICONS.home} active={pathname === "/"} />
           <MobileTab href="/leaderboard/weekly" label="Top" icon={ICONS.trophy} active={pathname.startsWith("/leaderboard")} />
           <li className="flex items-center justify-center">
             <Link

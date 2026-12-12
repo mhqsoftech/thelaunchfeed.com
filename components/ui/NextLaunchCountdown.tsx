@@ -36,7 +36,14 @@ function Unit({ value, label }: { value: number; label: string }) {
  *    lit in the brand's stepped-opacity orange, the current hour pulsing)
  *  - the release time in the visitor's own timezone (IST / UTC as reference)
  */
-export function NextLaunchCountdown({ variant = "full", className = "" }: { variant?: "full" | "compact"; className?: string }) {
+export function NextLaunchCountdown({
+  variant = "full",
+  className = "",
+}: {
+  /** "time": just the HH:MM:SS readout, for placing inside a stat block. */
+  variant?: "full" | "compact" | "time";
+  className?: string;
+}) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
@@ -44,6 +51,9 @@ export function NextLaunchCountdown({ variant = "full", className = "" }: { vari
     return () => clearInterval(id);
   }, []);
 
+  if (now === null && variant === "time") {
+    return <span className={`font-mono tabular-nums text-ink-faint ${className}`} aria-hidden>--:--:--</span>;
+  }
   if (now === null) {
     return <div className={`${variant === "full" ? "h-[196px]" : "h-10"} rounded-[var(--radius-card)] bg-surface/60 ${className}`} aria-hidden />;
   }
@@ -66,6 +76,14 @@ export function NextLaunchCountdown({ variant = "full", className = "" }: { vari
     minute: "2-digit",
     timeZoneName: "short",
   });
+
+  if (variant === "time") {
+    return (
+      <span className={`font-mono tabular-nums ${className}`} role="timer" aria-label={`Next launch batch in ${h} hours ${m} minutes`}>
+        {String(h).padStart(2, "0")}:{String(m).padStart(2, "0")}:{String(s).padStart(2, "0")}
+      </span>
+    );
+  }
 
   if (variant === "compact") {
     return (

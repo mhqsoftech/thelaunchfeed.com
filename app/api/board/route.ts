@@ -6,6 +6,7 @@ import {
   getFeedProducts,
   type TimeframeTab,
 } from "@/lib/queries/products";
+import { resolveWeek } from "@/lib/queries/board";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,11 @@ export async function GET(req: NextRequest) {
 
   // If a specific tab is requested, return paginated results for that tab
   if (tab && ["daily", "weekly", "monthly", "yearly", "alltime"].includes(tab)) {
-    const feed = await getFeedProducts({ tab, page, limit });
+    // ?week=YYYY-MM-DD (IST Monday) picks a past weekly board; no filler for those.
+    const week = tab === "weekly" ? resolveWeek(searchParams.get("week")) : null;
+    const feed = await getFeedProducts(
+      week && !week.isCurrent ? { tab, page, limit, date: week.range.start, fallback: false } : { tab, page, limit }
+    );
     return NextResponse.json(
       {
         products: feed.products.map(shape),
