@@ -28,6 +28,8 @@ export async function listCommentsForSlug(productSlug: string): Promise<
       userEmail: string;
       userImage: string | null;
       isFounder: boolean;
+      /** The author has a public founder page (public profile + a live product). */
+      hasFounderPage: boolean;
     }
   >
 > {
@@ -65,6 +67,8 @@ export async function listCommentsForSlug(productSlug: string): Promise<
           username: true,
           email: true,
           image: true,
+          isProfilePublic: true,
+          _count: { select: { products: { where: { status: "LIVE" } } } },
         },
       },
     },
@@ -77,6 +81,7 @@ export async function listCommentsForSlug(productSlug: string): Promise<
     userEmail: r.user.email,
     userImage: r.user.image,
     isFounder: founderIds.has(r.userId) || founderIds.has(r.user.id),
+    hasFounderPage: r.user.isProfilePublic && r.user._count.products > 0,
   }));
 
   return result;

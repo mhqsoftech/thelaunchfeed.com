@@ -109,6 +109,9 @@ export const getPublicProfile = cache(async function getPublicProfile(rawSlug: s
 
   if (!user) return null;
   if (!user.isProfilePublic && user.id !== viewerId) return null;
+  // A founder page exists only once the founder has a live (published)
+  // product; until then the profile stays private to its owner.
+  if (user.products.length === 0 && user.id !== viewerId) return null;
 
   publicProfileCache.set(cacheKey, { data: user, timestamp: Date.now() });
   return user;

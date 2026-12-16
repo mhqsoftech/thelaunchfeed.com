@@ -8,8 +8,9 @@ import type { ViewFounder } from "@/app/founder/[slug]/FounderClientView";
  * Used by both the server page render and the /profile preview mode so that
  * the preview matches the live profile 1:1 (same fields, same formatting).
  */
-export async function buildFounderView(username: string): Promise<ViewFounder | null> {
-  const f = await getPublicProfile(username);
+export async function buildFounderView(username: string, viewerId?: string): Promise<ViewFounder | null> {
+  // viewerId lets owners preview their own page before it is public.
+  const f = await getPublicProfile(username, viewerId);
   if (!f) return null;
 
   const totalVotes = f.products.reduce((s: number, p: any) => s + p.voteCount, 0);
@@ -148,8 +149,8 @@ export async function buildFounderView(username: string): Promise<ViewFounder | 
   };
 }
 
-export async function buildFounderViewWithSuggested(username: string, suggestedLimit = 12) {
-  const view = await buildFounderView(username);
+export async function buildFounderViewWithSuggested(username: string, suggestedLimit = 12, viewerId?: string) {
+  const view = await buildFounderView(username, viewerId);
   if (!view) return null;
   const suggestedFounders = await getSuggestedFounders(username, suggestedLimit);
   return { view, suggestedFounders };

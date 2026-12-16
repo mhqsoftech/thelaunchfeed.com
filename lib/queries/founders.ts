@@ -42,11 +42,8 @@ export const getTopFounders = cache(async function getTopFounders(limit: number 
   const users = await prisma.user.findMany({
     where: {
       isProfilePublic: true,
-      OR: [
-        { products: { some: { status: "LIVE" } } },
-        { title: { not: null } },
-        { bio: { not: null } },
-      ],
+      // Only founders with a live product have a public founder page.
+      products: { some: { status: "LIVE" } },
     },
     take: Math.min(250, Math.max(50, limit * 2)),
     select: {

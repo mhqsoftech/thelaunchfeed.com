@@ -45,7 +45,7 @@ export async function GET() {
           take: 200,
         }),
     prisma.user.findMany({
-      where: { isProfilePublic: true },
+      where: { isProfilePublic: true, products: { some: { status: "LIVE" } } },
       select: {
         id: true,
         name: true,

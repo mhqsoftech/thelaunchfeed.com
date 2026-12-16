@@ -22,9 +22,9 @@ async function resolveHistoricalUsername(cleanSlug: string): Promise<string | nu
   if (!redirect) return null;
   const current = await prisma.user.findUnique({
     where: { id: redirect.userId },
-    select: { username: true, isProfilePublic: true },
+    select: { username: true, isProfilePublic: true, _count: { select: { products: { where: { status: "LIVE" } } } } },
   });
-  if (!current || !current.isProfilePublic) return null;
+  if (!current || !current.isProfilePublic || current._count.products === 0) return null;
   if (current.username.toLowerCase() === key) return null;
   return current.username;
 }

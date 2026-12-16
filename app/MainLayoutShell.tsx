@@ -377,11 +377,9 @@ export default function MainLayoutShell({
   const [featured, setFeatured] = useState<LayoutSlot[]>([]);
   const [rotating, setRotating] = useState<LayoutSlot[]>([]);
   const [rail, setRail] = useState<LayoutSlot[]>([]);
-  const [weeklyProducts, setWeeklyProducts] = useState<LayoutProduct[]>([]);
   const [monthlyProducts, setMonthlyProducts] = useState<LayoutProduct[]>([]);
   const [categories, setCategories] = useState<LayoutCategory[]>(DEFAULT_CATEGORIES);
   const [topFounders, setTopFounders] = useState<LayoutFounder[]>([]);
-  const [railTab, setRailTab] = useState<"weekly" | "monthly">("weekly");
   const [rightRailTab, setRightRailTab] = useState<"categories" | "founders">("categories");
 
   // Global search across products + founders (debounced).
@@ -414,7 +412,6 @@ export default function MainLayoutShell({
       setFeatured(cached.featured);
       setRotating(cached.rotating);
       setRail(cached.rail ?? []);
-      setWeeklyProducts(cached.weeklyProducts);
       setMonthlyProducts(cached.monthlyProducts);
       if (cached.topFounders.length) setTopFounders(cached.topFounders);
       if (cached.categories?.length) setCategories(cached.categories);
@@ -446,7 +443,6 @@ export default function MainLayoutShell({
         setFeatured(next.featured);
         setRotating(next.rotating);
         setRail(next.rail ?? []);
-        setWeeklyProducts(weekly);
         setMonthlyProducts(monthly);
         if (next.topFounders.length) setTopFounders(next.topFounders);
         if (next.categories) setCategories(next.categories);
@@ -563,7 +559,7 @@ export default function MainLayoutShell({
   };
   const clearSearch = () => updateSearch("");
 
-  const railProducts = railTab === "weekly" ? weeklyProducts : monthlyProducts;
+  const railProducts = monthlyProducts;
   const railGroups = (() => {
     const map = new Map<string, LayoutProduct[]>();
     railProducts.forEach((p) => {
@@ -779,20 +775,7 @@ export default function MainLayoutShell({
     <nav aria-label="Top products by category" className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-ink">Top by category</h2>
-        <div role="tablist" aria-label="Timeframe" className="flex p-0.5 rounded-full bg-surface border border-hairline text-[11px] font-medium">
-          {(["weekly", "monthly"] as const).map((t) => (
-            <button
-              key={t}
-              role="tab"
-              type="button"
-              aria-selected={railTab === t}
-              onClick={() => setRailTab(t)}
-              className={`px-2.5 py-1 rounded-full transition-colors ${railTab === t ? "bg-card text-ink shadow-[var(--shadow-card)]" : "text-ink-dim hover:text-ink"}`}
-            >
-              {t === "weekly" ? "Week" : "Month"}
-            </button>
-          ))}
-        </div>
+        <span className="px-2.5 py-1 rounded-full bg-surface border border-hairline text-[11px] font-medium text-ink-dim">This month</span>
       </div>
 
       {isLoadingLayout && railGroups.length === 0 ? (
@@ -829,7 +812,7 @@ export default function MainLayoutShell({
         ))
       ) : (
         <div className="p-4 rounded-[var(--radius-card)] border border-dashed border-hairline text-center space-y-2">
-          <p className="text-sm font-medium text-ink">No launches this {railTab === "weekly" ? "week" : "month"} yet</p>
+          <p className="text-sm font-medium text-ink">No launches this month yet</p>
           <Link href="/submit" className="inline-block text-xs font-semibold text-signal hover:underline">
             Be the first to launch
           </Link>

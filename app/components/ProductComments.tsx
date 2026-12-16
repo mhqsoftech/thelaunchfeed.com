@@ -302,27 +302,34 @@ function CommentRow({
       (c.userHandle?.toLowerCase().replace(/^@/, "") === cleanMaker ||
        c.userName?.toLowerCase() === cleanMaker));
 
+  const author = (
+    <>
+      {c.userImage ? (
+        <img width="64" height="64" src={c.userImage} alt={c.userName} className="w-4 h-4 rounded-full object-cover shrink-0" />
+      ) : (
+        <div className="w-4 h-4 rounded-full bg-surface border border-hairline flex items-center justify-center text-[9px] font-bold shrink-0">
+          {c.userName.charAt(0).toUpperCase()}
+        </div>
+      )}
+      <span>{c.userName}</span>
+    </>
+  );
+
   return (
     <div className={`font-mono space-y-1.5 ${isCommentFounder ? "border-l-2 border-signal pl-3 sm:pl-4 py-1 bg-signal/[0.03]" : ""}`}>
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap text-xs">
-          <Link
-            href={`/founder/${slugify(c.userHandle?.replace(/^@/, "") || c.userName)}`}
-            className="font-bold text-ink hover:underline hover:text-signal transition-colors flex items-center gap-1.5"
-          >
-            {c.userImage ? (
-              <img width="64" height="64"
-                src={c.userImage}
-                alt={c.userName}
-                className="w-4 h-4 rounded-full object-cover shrink-0"
-              />
-            ) : (
-              <div className="w-4 h-4 rounded-full bg-surface border border-hairline flex items-center justify-center text-[9px] font-bold shrink-0">
-                {c.userName.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <span>{c.userName}</span>
-          </Link>
+          {c.hasFounderPage === false ? (
+            // No live product yet, so no public founder page to link to.
+            <span className="font-bold text-ink flex items-center gap-1.5">{author}</span>
+          ) : (
+            <Link
+              href={`/founder/${slugify(c.userHandle?.replace(/^@/, "") || c.userName)}`}
+              className="font-bold text-ink hover:underline hover:text-signal transition-colors flex items-center gap-1.5"
+            >
+              {author}
+            </Link>
+          )}
           <span className="text-[11px] text-ink-dim">{c.userHandle}</span>
 
           {/* Distinctive Founder Tag */}
