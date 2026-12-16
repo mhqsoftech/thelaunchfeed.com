@@ -44,8 +44,10 @@ export async function generateMetadata({
   }.`;
 
   return {
-    title: `${category.name} - The Launch Feed`,
+    title: `${category.name}: Best New Products of ${new Date().getFullYear()} | The Launch Feed`,
     description: desc,
+    // An empty category is a thin page: keep it out of the index until it has launches.
+    ...(count === 0 ? { robots: { index: false, follow: true } } : {}),
     keywords: [
       category.name,
       `${category.name} software`,
@@ -60,7 +62,7 @@ export async function generateMetadata({
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: `${category.name} - The Launch Feed`,
+      title: `${category.name}: Best New Products of ${new Date().getFullYear()} | The Launch Feed`,
       description: desc,
       type: "website",
       url: canonicalUrl,
@@ -68,7 +70,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `${category.name} - The Launch Feed`,
+      title: `${category.name}: Best New Products of ${new Date().getFullYear()} | The Launch Feed`,
       description: desc,
       creator: "@thelaunchfeed",
     },

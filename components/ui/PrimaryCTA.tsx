@@ -62,17 +62,18 @@ export default function PrimaryCTA({
       <p className="text-xs sm:text-sm text-ink-dim font-sans leading-relaxed max-w-2xl">
         {withLaunchTime(c.body)}
       </p>
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      {/* Phones: two equal buttons side by side; wider screens: inline. */}
+      <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center">
         <Link
           href={c.ctaHref}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-signal text-void text-xs font-bold uppercase tracking-wider hover:bg-signal/90 transition-colors"
+          className="inline-flex h-11 sm:h-auto items-center justify-center gap-2 px-3 sm:px-4 py-2 border border-signal bg-signal text-void text-xs font-bold uppercase tracking-wider text-center hover:bg-signal/90 transition-colors"
         >
           {c.ctaLabel}
           <span aria-hidden="true">→</span>
         </Link>
         <Link
           href="/about"
-          className="inline-flex items-center gap-2 px-4 py-2 border border-hairline text-ink text-xs font-bold uppercase tracking-wider hover:border-signal/60 hover:text-signal transition-colors"
+          className="inline-flex h-11 sm:h-auto items-center justify-center gap-2 px-3 sm:px-4 py-2 border border-hairline text-ink text-xs font-bold uppercase tracking-wider text-center hover:border-signal/60 hover:text-signal transition-colors"
         >
           How it works
         </Link>

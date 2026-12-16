@@ -354,9 +354,9 @@ function CommentRow({
             </span>
           )}
         </div>
-        <div className="text-[10px] text-ink-faint tabular-nums">
-          {c.createdAt.toString().replace("T", " ").slice(0, 16)}
-        </div>
+        <time dateTime={new Date(c.createdAt).toISOString()} className="text-[11px] text-ink-faint tabular-nums whitespace-nowrap">
+          {new Date(c.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
+        </time>
       </div>
       <div className="text-xs text-ink whitespace-pre-wrap leading-relaxed">
         {c.body}

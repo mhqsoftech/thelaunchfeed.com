@@ -105,6 +105,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${APP_URL}/pricing`,
+      lastModified: new Date("2026-12-17T00:00:00Z"),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
       url: `${APP_URL}/cited-by-ai`,
       lastModified: new Date("2026-11-17T00:00:00Z"),
       changeFrequency: "weekly",
@@ -167,7 +173,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
 
   // Exact timestamp of the latest product launched or updated inside this category
-  const categoryRoutes: MetadataRoute.Sitemap = categories.map((c) => {
+  // Empty categories are noindex (thin pages), so leave them out too.
+  const categoryRoutes: MetadataRoute.Sitemap = categories.filter((c) => c.products.length > 0).map((c) => {
     const latestProductInCategory = c.products[0];
     const lastMod = latestProductInCategory?.updatedAt || latestProductInCategory?.launchedAt || c.createdAt || now;
     return {

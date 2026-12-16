@@ -584,6 +584,11 @@ export default function SubmitClientView({
 
   // Launch tier selection ($0 / $5 / $10) — $10 Premium Spotlight selected by default
   const [launchTier, setLaunchTier] = useState<0 | 5 | 10>(10);
+  // /pricing links here with ?plan=0|5|10 to preselect a launch tier.
+  useEffect(() => {
+    const plan = searchParams?.get("plan");
+    if (plan === "0" || plan === "5" || plan === "10") setLaunchTier(Number(plan) as 0 | 5 | 10);
+  }, [searchParams]);
   // Free ($0) launches unlock only after the badge + 3 upvotes requirements.
   const [freeQualified, setFreeQualified] = useState(false);
   const handleFreeQualified = React.useCallback((q: boolean) => setFreeQualified(q), []);
@@ -2604,10 +2609,27 @@ export default function SubmitClientView({
                   <span>$10 Spotlight Placement Confirmed · Featured + Spotlight Placement Live Now for 30 Days</span>
                 </div>
               ) : (
-                <div className="p-3 border border-hairline bg-void text-ink-dim text-xs font-mono uppercase flex items-center justify-center gap-2 max-w-md mx-auto">
-                  <span>✓</span>
-                  <span>Free Launch Placement Confirmed · 100% Free Forever</span>
-                </div>
+                <>
+                  <div className="p-3 border border-hairline bg-void text-ink-dim text-xs font-mono uppercase flex items-center justify-center gap-2 max-w-md mx-auto">
+                    <span>✓</span>
+                    <span>Free Launch Placement Confirmed · 100% Free Forever</span>
+                  </div>
+                  {/* Free launches: offer the existing paid placements, without pressure. */}
+                  <div className="max-w-md mx-auto rounded-[var(--radius-card)] border border-signal/30 bg-signal/5 p-4 text-left font-sans">
+                    <p className="text-sm font-semibold text-ink">Want more eyes on launch day?</p>
+                    <p className="mt-1 text-xs text-ink-dim leading-relaxed">
+                      Book the sidebar Spotlight for this launch from $1 for 3 days, or add 30 days in the Featured ticker for $5 once it is live.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Link href="/spotlight/book" className="inline-flex h-9 items-center rounded-full bg-signal px-4 text-xs font-semibold text-white hover:brightness-110">
+                        Book a Spotlight slot
+                      </Link>
+                      <Link href="/pricing" className="inline-flex h-9 items-center rounded-full border border-hairline px-4 text-xs font-medium text-ink hover:bg-surface">
+                        See pricing
+                      </Link>
+                    </div>
+                  </div>
+                </>
               )}
 
               <div className="p-4 border border-hairline bg-void text-left max-w-md mx-auto space-y-2 text-xs font-mono">
@@ -3707,8 +3729,11 @@ export default function SubmitClientView({
                 <div className="flex items-end justify-between gap-3">
                   <div>
                     <h2 id="pricing-heading" className="text-base font-semibold text-ink">Choose your launch</h2>
-                    <p className="text-sm text-ink-dim">Every launch goes live on the daily board. Paid tiers add 30 days of placement.</p>
+                    <p className="text-sm text-ink-dim">Every launch goes live on the board. Paid tiers are one-time and add 30 days of placement.</p>
                   </div>
+                  <Link href="/pricing" target="_blank" className="shrink-0 text-sm font-medium text-signal hover:underline">
+                    Compare plans
+                  </Link>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   {([

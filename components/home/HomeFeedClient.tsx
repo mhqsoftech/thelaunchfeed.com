@@ -201,7 +201,7 @@ function ProductRow({
           <Link
             href={categoryHref}
             prefetch={false}
-            className="relative z-10 px-2 py-0.5 rounded-full bg-surface text-ink-dim hover:text-signal hover:bg-signal-dim transition-colors"
+            className="relative z-10 inline-flex items-center min-h-7 px-2.5 py-1 sm:min-h-0 sm:px-2 sm:py-0.5 rounded-full bg-surface text-ink-dim hover:text-signal hover:bg-signal-dim transition-colors"
           >
             {prod.category || "Tech"}
           </Link>

@@ -330,7 +330,7 @@ export default function ProductClientView({
   const topAccolade = wonAccolades[0] || null;
 
   useEffect(() => {
-    document.title = `${baseProduct.name} - Product | The Launch Feed`;
+    // The page <title> comes from generateMetadata on the server.
     const s = getStoredSession();
     if (s) {
       setUserSession(s);
@@ -467,14 +467,14 @@ export default function ProductClientView({
             <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 sm:gap-2 text-xs font-mono text-ink-dim overflow-x-auto no-scrollbar py-0.5 min-w-0">
               <Link
                 href="/"
-                className="hover:text-ink transition-colors flex items-center gap-1 shrink-0"
+                className="hover:text-ink transition-colors flex items-center gap-1 shrink-0 py-2 sm:py-0"
               >
                 <span>Home</span>
               </Link>
               <span className="text-ink-faint shrink-0">/</span>
               <Link
                 href={product.category ? `/category/${slugify(product.category)}` : "/"}
-                className="hover:text-ink transition-colors shrink-0 uppercase text-xs font-bold"
+                className="hover:text-ink transition-colors shrink-0 uppercase text-xs font-bold py-2 sm:py-0"
               >
                 {product.category || "Products"}
               </Link>
@@ -1251,7 +1251,7 @@ export default function ProductClientView({
                         href={product.makerTwitter.startsWith("http") ? product.makerTwitter : `https://x.com/${product.makerTwitter.replace(/^@/, "")}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-ink-dim hover:text-signal transition-colors flex items-center gap-1 text-xs"
+                        className="text-ink-dim hover:text-signal transition-colors flex items-center gap-1 text-xs py-2 sm:py-0"
                       >
                         <span>𝕏</span>
                         <span>Twitter</span>
@@ -1262,7 +1262,7 @@ export default function ProductClientView({
                         href={product.makerGithub.startsWith("http") ? product.makerGithub : `https://github.com/${product.makerGithub.replace(/^@/, "")}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-ink-dim hover:text-signal transition-colors flex items-center gap-1 text-xs"
+                        className="text-ink-dim hover:text-signal transition-colors flex items-center gap-1 text-xs py-2 sm:py-0"
                       >
                         <span>GitHub</span>
                       </a>
@@ -1272,7 +1272,7 @@ export default function ProductClientView({
                         href={product.makerWebsite.startsWith("http") ? product.makerWebsite : `https://${product.makerWebsite}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-ink-dim hover:text-signal transition-colors flex items-center gap-1 text-xs"
+                        className="text-ink-dim hover:text-signal transition-colors flex items-center gap-1 text-xs py-2 sm:py-0"
                       >
                         <span>Website</span>
                       </a>
@@ -1290,6 +1290,29 @@ export default function ProductClientView({
             </Link>
           </div>
         </div>
+
+        {/* Founder-only: promote this launch with the existing paid placements */}
+        {isFounder && (
+          <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-signal/30 bg-signal/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink">Get {product.name} in front of more people</p>
+              <p className="mt-0.5 text-xs text-ink-dim leading-relaxed">
+                30 days in the Featured ticker on every page from $5, or the sidebar Spotlight from $1 for 3 days. One-time payments.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Link
+                href="/profile?tab=subscriptions"
+                className="inline-flex h-10 items-center rounded-full bg-signal px-4 text-sm font-semibold text-white hover:brightness-110"
+              >
+                Promote this product
+              </Link>
+              <Link href="/pricing" className="inline-flex h-10 items-center rounded-full border border-hairline px-4 text-sm font-medium text-ink hover:bg-surface">
+                See pricing
+              </Link>
+            </div>
+          </div>
+        )}
 
         {/* Founder Embeddable Badges Section (Only visible to the product's founder/admin) */}
         {isFounder && (
@@ -1384,7 +1407,7 @@ export default function ProductClientView({
                 type="button"
                 onClick={() => scrollSimilar("left")}
                 aria-label="Scroll left"
-                className="w-7 h-7 border border-hairline bg-void hover:bg-surface text-ink flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
+                className="w-9 h-9 sm:w-7 sm:h-7 border border-hairline bg-void hover:bg-surface text-ink flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
               >
                 ←
               </button>
@@ -1392,7 +1415,7 @@ export default function ProductClientView({
                 type="button"
                 onClick={() => scrollSimilar("right")}
                 aria-label="Scroll right"
-                className="w-7 h-7 border border-hairline bg-void hover:bg-surface text-ink flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
+                className="w-9 h-9 sm:w-7 sm:h-7 border border-hairline bg-void hover:bg-surface text-ink flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
               >
                 →
               </button>

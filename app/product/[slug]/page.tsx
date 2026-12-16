@@ -1,5 +1,6 @@
 import { publicDetails } from "@/lib/free-launch";
 import type { Metadata } from "next";
+import { clip } from "@/lib/seo/text";
 import { notFound } from "next/navigation";
 import { getProductBySlug, getSimilarProducts } from "@/lib/queries/products";
 import { listCommentsForSlug } from "@/app/actions/comments";
@@ -27,10 +28,21 @@ export async function generateMetadata({
 
   const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").replace(/\/+$/, "");
   const canonicalUrl = `${siteUrl}/product/${product.slug}`;
-  const description = product.description || product.tagline || `${product.name} on The Launch Feed. Discover technical architecture, 360° product specs, and community upvotes.`;
+  // Lead with the tagline (what it is), then the description, cut to what
+  // search results show.
+  const tagline = (product.tagline || "").trim().replace(/[.\s]+$/, "");
+  const description = clip(
+    [tagline, product.description].filter(Boolean).join(". ") ||
+      `${product.name} on The Launch Feed: product details, maker and community upvotes.`,
+    160,
+  );
   // Social cards come from ./opengraph-image.tsx (a PNG with the logo,
   // tagline and votes); maker uploads are AVIF, which most crawlers ignore.
-  const pageTitle = `${product.name} - Product | The Launch Feed`;
+  // "Name: tagline" matches what people search for and reads better in
+  // results and AI citations than a generic "Product" label.
+  const pageTitle = tagline
+    ? `${product.name}: ${clip(tagline, Math.max(20, 60 - product.name.length))} | The Launch Feed`
+    : `${product.name} | The Launch Feed`;
   return {
     title: pageTitle,
     description,

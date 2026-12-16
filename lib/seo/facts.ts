@@ -93,7 +93,7 @@ export const FAQ_BADGES: Faq = {
 export const FAQ_PAID: Faq = {
   q: "What do the paid launch options include?",
   a: PAID_OPTIONS,
-  link: { href: "/spotlight/book", label: "Book a Spotlight slot" },
+  link: { href: "/pricing", label: "See pricing" },
 };
 
 export const FAQ_AI_SEARCH: Faq = {

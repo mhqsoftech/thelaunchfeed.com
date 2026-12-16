@@ -1090,17 +1090,20 @@ export default function MainLayoutShell({
             </div>
             <div className="relative flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
               <NextLaunchCountdown variant="compact" />
-              <div className="flex flex-wrap items-center gap-2">
+              {/* Phones: two equal buttons side by side; wider screens: inline. */}
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <Link
                   href="/submit"
-                  className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-signal text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+                  className="inline-flex items-center justify-center gap-2 h-11 sm:h-10 px-3 sm:px-5 rounded-full border border-signal bg-signal text-white text-sm font-semibold whitespace-nowrap hover:opacity-90 transition-opacity"
                 >
-                  <SignalMatrix size={14} />
+                  <span className="hidden sm:inline-flex" aria-hidden>
+                    <SignalMatrix size={14} />
+                  </span>
                   Launch your product
                 </Link>
                 <Link
                   href="/leaderboard/weekly"
-                  className="inline-flex items-center h-10 px-4 rounded-full border border-hairline bg-card text-sm font-medium text-ink hover:border-ink-faint transition-colors"
+                  className="inline-flex items-center justify-center h-11 sm:h-10 px-3 sm:px-4 rounded-full border border-hairline bg-card text-sm font-medium text-ink whitespace-nowrap hover:border-ink-faint transition-colors"
                 >
                   This week&apos;s best
                 </Link>
@@ -1157,6 +1160,7 @@ export default function MainLayoutShell({
               title="Makers"
               links={[
                 { href: "/submit", label: "Launch your product" },
+                { href: "/pricing", label: "Pricing" },
                 { href: "/badges", label: "Winner badges" },
                 { href: "/founders", label: "Top 100 founders" },
                 { href: "/profile", label: "Maker dashboard" },

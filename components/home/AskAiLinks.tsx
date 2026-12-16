@@ -144,7 +144,7 @@ export function AskAiLinks({ className = "", size = "md" }: { className?: string
               title={a.title}
               aria-label={a.title}
               className={`flex items-center justify-center rounded-lg border border-hairline bg-card text-ink hover:border-ink-faint hover:-translate-y-px motion-reduce:hover:translate-y-0 transition-[border-color,transform] ${
-                sm ? "w-7 h-7" : "w-8 h-8"
+                sm ? "w-9 h-9 sm:w-7 sm:h-7" : "w-9 h-9 sm:w-8 sm:h-8"
               }`}
             >
               {a.raw ? (

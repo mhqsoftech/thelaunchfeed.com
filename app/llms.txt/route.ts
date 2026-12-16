@@ -98,6 +98,7 @@ export async function GET() {
     `- [Best of the year](${siteUrl}/leaderboard/yearly)`,
     `- [All-time hall of fame](${siteUrl}/leaderboard/all-time)`,
     `- [Submit a product](${siteUrl}/submit): launch free or pick a paid option.`,
+    `- [Pricing](${siteUrl}/pricing): free launch, $5 Featured, $10 Premium Spotlight and the sidebar Spotlight compared.`,
     `- [Book the sidebar Spotlight](${siteUrl}/spotlight/book): ${SPOTLIGHT_PRICE}.`,
     `- [Winner badges](${siteUrl}/badges)`,
     `- [Categories](${siteUrl}/categories)`,
