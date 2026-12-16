@@ -1,7 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { format } from "date-fns";
 import type { WeekTab } from "@/lib/queries/board";
+import { getWeeklyCycleRangeForStart } from "@/lib/schedule";
+
+/** The week after `start` (an IST Monday, YYYY-MM-DD), for the greyed "Next" card. */
+function nextWeekOf(start: string) {
+  const [y, m, d] = start.split("-").map(Number);
+  const from = new Date(y, m - 1, d + 7);
+  const to = new Date(y, m - 1, d + 13);
+  const key = format(from, "yyyy-MM-dd");
+  const week = Number(getWeeklyCycleRangeForStart(key)?.key.split("-W")[1] ?? 0);
+  const range = `${format(from, "MMM d")} – ${format(to, from.getMonth() === to.getMonth() ? "d" : "MMM d")}`;
+  return { week, range };
+}
 
 /**
  * The home page's week picker: a horizontally scrolling timeline of weekly
@@ -24,7 +37,9 @@ export function WeekRail({
   const [edges, setEdges] = useState({ left: false, right: false });
   // Phones: side padding that lets the selected week sit in the middle of the
   // rail, even the live week, which is first in the list.
-  const [centerPad, setCenterPad] = useState<number | null>(null);
+  const [centerPad, setCenterPad] = useState<{ left: number; right: number } | null>(null);
+  const live = weeks.find((w) => w.current);
+  const upcoming = live ? nextWeekOf(live.start) : null;
   const peak = Math.max(1, ...weeks.map((w) => w.count));
 
   const measure = useCallback(() => {
@@ -42,7 +57,16 @@ export function WeekRail({
     if (!el) return;
     const sync = () => {
       const card = el.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement;
-      setCenterPad(isPhone() && card ? Math.max(4, (el.clientWidth - card.offsetWidth) / 2) : null);
+      if (!isPhone() || !card) {
+        setCenterPad(null);
+      } else {
+        const half = Math.max(4, (el.clientWidth - card.offsetWidth) / 2);
+        // The greyed next-week card fills the space left of the live week, so
+        // the left padding only needs to cover what that card does not.
+        const next = el.querySelector<HTMLElement>("[data-upcoming]");
+        const used = next ? next.offsetWidth + 8 : 0;
+        setCenterPad({ left: Math.max(4, half - used), right: half });
+      }
       measure();
     };
     sync();
@@ -82,9 +106,29 @@ export function WeekRail({
       <ul
         ref={scroller}
         onScroll={measure}
-        className="flex gap-2 overflow-x-auto no-scrollbar snap-x px-1 py-1 max-sm:px-[calc(50%-72px)]"
-        style={centerPad !== null ? { paddingInline: centerPad } : undefined}
+        className="flex gap-2 overflow-x-auto no-scrollbar snap-x px-1 py-1 max-sm:pr-[calc(50%-72px)]"
+        style={centerPad !== null ? { paddingLeft: centerPad.left, paddingRight: centerPad.right } : undefined}
       >
+        {upcoming && (
+          // Phones only: the coming week, greyed out, so the space left of the
+          // centred live week is not blank. Not a link: it has no board yet.
+          <li data-upcoming className="shrink-0 snap-center sm:hidden">
+            <div
+              role="img"
+              aria-label={`Next week, ${upcoming.range}, starts at 6:00 AM IST on Monday`}
+              className="flex min-w-[132px] items-stretch gap-3 rounded-xl border border-dashed border-hairline bg-surface/60 py-2 pl-3 pr-2.5 text-ink-faint select-none"
+            >
+              <span className="flex min-w-0 flex-col justify-center">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em]">Next · Wk {upcoming.week}</span>
+                <span className="mt-0.5 whitespace-nowrap text-[13px] font-semibold leading-tight tabular-nums">{upcoming.range}</span>
+              </span>
+              <span className="ml-auto flex flex-col items-center justify-end gap-1" aria-hidden>
+                <span className="h-6 w-1.5 rounded-full bg-hairline" />
+                <span className="font-mono text-[10px] leading-none">–</span>
+              </span>
+            </div>
+          </li>
+        )}
         {weeks.map((w) => {
           const on = w.start === active;
           const fill = w.count === 0 ? 0 : Math.max(0.2, w.count / peak);
