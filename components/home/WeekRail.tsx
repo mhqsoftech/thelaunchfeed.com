@@ -22,6 +22,9 @@ export function WeekRail({
 }) {
   const scroller = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
+  // Phones: side padding that lets the selected week sit in the middle of the
+  // rail, even the live week, which is first in the list.
+  const [centerPad, setCenterPad] = useState<number | null>(null);
   const peak = Math.max(1, ...weeks.map((w) => w.count));
 
   const measure = useCallback(() => {
@@ -30,15 +33,23 @@ export function WeekRail({
     setEdges({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
   }, []);
 
-  // Track the edges as the rail scrolls or resizes.
+  const isPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
+
+  // Track the edges as the rail scrolls or resizes, and size the phone padding
+  // so the selected card can be centred.
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    measure();
-    const ro = new ResizeObserver(measure);
+    const sync = () => {
+      const card = el.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement;
+      setCenterPad(isPhone() && card ? Math.max(4, (el.clientWidth - card.offsetWidth) / 2) : null);
+      measure();
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [measure]);
+  }, [measure, active]);
 
   // Keep the selected week clear of the edge fades (on load and on change).
   const firstPaint = useRef(true);
@@ -46,15 +57,20 @@ export function WeekRail({
     const el = scroller.current;
     const card = el?.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement;
     if (!el || !card) return;
-    const gutter = 56;
     const left = card.offsetLeft - el.offsetLeft;
     const right = left + card.offsetWidth;
     let target: number | null = null;
-    if (left - gutter < el.scrollLeft) target = Math.max(0, left - gutter);
-    else if (right + gutter > el.scrollLeft + el.clientWidth) target = right + gutter - el.clientWidth;
+    if (isPhone()) {
+      // Phones: always centre the selected week.
+      target = Math.max(0, left - (el.clientWidth - card.offsetWidth) / 2);
+    } else {
+      const gutter = 56;
+      if (left - gutter < el.scrollLeft) target = Math.max(0, left - gutter);
+      else if (right + gutter > el.scrollLeft + el.clientWidth) target = right + gutter - el.clientWidth;
+    }
     if (target !== null) el.scrollTo({ left: target, behavior: firstPaint.current ? "auto" : "smooth" });
     firstPaint.current = false;
-  }, [active]);
+  }, [active, centerPad]);
 
   const nudge = (dir: 1 | -1) => {
     const el = scroller.current;
@@ -63,13 +79,18 @@ export function WeekRail({
 
   return (
     <nav aria-label="Browse by week" className="relative -mx-1">
-      <ul ref={scroller} onScroll={measure} className="flex gap-2 overflow-x-auto no-scrollbar snap-x px-1 py-1">
+      <ul
+        ref={scroller}
+        onScroll={measure}
+        className="flex gap-2 overflow-x-auto no-scrollbar snap-x px-1 py-1 max-sm:px-[calc(50%-72px)]"
+        style={centerPad !== null ? { paddingInline: centerPad } : undefined}
+      >
         {weeks.map((w) => {
           const on = w.start === active;
           const fill = w.count === 0 ? 0 : Math.max(0.2, w.count / peak);
           const tag = w.current ? "Live" : w.label === "Last week" ? "Last week" : null;
           return (
-            <li key={w.start} className="shrink-0 snap-start">
+            <li key={w.start} className="shrink-0 snap-center sm:snap-start">
               <a
                 href={hrefFor(w)}
                 onClick={(e) => onSelect(w, e)}
