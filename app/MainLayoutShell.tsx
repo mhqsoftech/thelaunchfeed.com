@@ -1094,7 +1094,7 @@ export default function MainLayoutShell({
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <Link
                   href="/submit"
-                  className="inline-flex items-center justify-center gap-2 h-11 sm:h-10 px-3 sm:px-5 rounded-full border border-signal bg-signal text-white text-sm font-semibold whitespace-nowrap hover:opacity-90 transition-opacity"
+                  className="inline-flex items-center justify-center gap-2 h-11 sm:h-10 px-2.5 sm:px-5 rounded-full border border-signal bg-signal text-white text-[13px] sm:text-sm font-semibold whitespace-nowrap shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-void"
                 >
                   <span className="hidden sm:inline-flex" aria-hidden>
                     <SignalMatrix size={14} />
@@ -1103,7 +1103,7 @@ export default function MainLayoutShell({
                 </Link>
                 <Link
                   href="/leaderboard/weekly"
-                  className="inline-flex items-center justify-center h-11 sm:h-10 px-3 sm:px-4 rounded-full border border-hairline bg-card text-sm font-medium text-ink whitespace-nowrap hover:border-ink-faint transition-colors"
+                  className="inline-flex items-center justify-center h-11 sm:h-10 px-2.5 sm:px-5 rounded-full border border-hairline bg-card text-[13px] sm:text-sm font-medium text-ink whitespace-nowrap transition-colors hover:border-ink-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-void"
                 >
                   This week&apos;s best
                 </Link>

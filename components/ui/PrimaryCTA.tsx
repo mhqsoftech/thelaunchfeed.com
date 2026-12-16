@@ -8,28 +8,28 @@ const CONTENT: Record<Variant, { eyebrow: string; heading: string; body: string;
     eyebrow: "Ship your own",
     heading: "Building something too?",
     body: "Get your product in front of the same maker audience — daily leaderboard, verified revenue, permanent backlink.",
-    ctaLabel: "Submit your launch",
+    ctaLabel: "Launch your product",
     ctaHref: "/submit",
   },
   product: {
     eyebrow: "Your turn",
     heading: "Launch your product on The Launch Feed",
     body: "Daily 6:00 AM IST drop, community upvotes, verified MRR, and a permanent 360° product page — free to start.",
-    ctaLabel: "Submit your launch",
+    ctaLabel: "Launch your product",
     ctaHref: "/submit",
   },
   category: {
     eyebrow: "Get discovered",
     heading: "Building in this space?",
     body: "List your product in this category and get real signal from an audience of engineers, founders, and buyers.",
-    ctaLabel: "Submit your launch",
+    ctaLabel: "Launch your product",
     ctaHref: "/submit",
   },
   generic: {
     eyebrow: "Ship. Vote. Rise.",
     heading: "Launch your product",
     body: "Daily leaderboard for indie makers, SaaS founders, and dev tools.",
-    ctaLabel: "Submit your launch",
+    ctaLabel: "Launch your product",
     ctaHref: "/submit",
   },
 };
@@ -66,14 +66,13 @@ export default function PrimaryCTA({
       <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center">
         <Link
           href={c.ctaHref}
-          className="inline-flex h-11 sm:h-auto items-center justify-center gap-2 px-3 sm:px-4 py-2 border border-signal bg-signal text-void text-xs font-bold uppercase tracking-wider text-center hover:bg-signal/90 transition-colors"
+          className="inline-flex h-11 sm:h-10 items-center justify-center rounded-full border border-signal bg-signal px-2.5 sm:px-5 font-sans text-[13px] sm:text-sm font-semibold text-white whitespace-nowrap shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-void"
         >
           {c.ctaLabel}
-          <span aria-hidden="true">→</span>
         </Link>
         <Link
           href="/about"
-          className="inline-flex h-11 sm:h-auto items-center justify-center gap-2 px-3 sm:px-4 py-2 border border-hairline text-ink text-xs font-bold uppercase tracking-wider text-center hover:border-signal/60 hover:text-signal transition-colors"
+          className="inline-flex h-11 sm:h-10 items-center justify-center rounded-full border border-hairline bg-card px-2.5 sm:px-5 font-sans text-[13px] sm:text-sm font-medium text-ink whitespace-nowrap transition-colors hover:border-ink-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-void"
         >
           How it works
         </Link>
