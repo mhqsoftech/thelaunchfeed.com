@@ -41,6 +41,10 @@ import {
 /** Shown when autofill can't run; raw provider errors never reach visitors. */
 const AUTOFILL_MANUAL_NOTICE = "Autofill isn't available right now. Please enter your product details manually below.";
 
+/** Shown before submitting and on the confirmation screen. */
+const MANUAL_REVIEW_NOTICE =
+  "Every submission is reviewed manually by the platform owner before it goes live. Once approved, your product is published no later than 6:00 AM IST on your launch day.";
+
 /** An autofill message our API chose to show the visitor. */
 class AutofillNotice extends Error {}
 
@@ -2579,6 +2583,7 @@ export default function SubmitClientView({
                 <p className="text-xs text-ink-dim max-w-lg mx-auto">
                   <strong className="text-ink">{formData.name}</strong> has been registered in the daily launch queue. You&#39;ll receive an email the moment your product goes live.
                 </p>
+                <p className="text-xs text-ink max-w-lg mx-auto pt-1">{withLaunchTime(MANUAL_REVIEW_NOTICE)}</p>
               </div>
 
               {queuedSubmission && (
@@ -3804,6 +3809,12 @@ export default function SubmitClientView({
                     ? "Your product appears in the Featured ticker on every page as soon as checkout completes, linking to your website, for 30 days."
                     : withLaunchTime("Free launch: once your badge is verified and you've upvoted 3 launches, your product joins the daily free release queue (6:00 AM IST).")}
                 </p>
+                {!isEditMode && (
+                  <p className="flex items-start gap-2 p-3 border border-signal/30 bg-signal/5 text-ink leading-relaxed">
+                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-signal shrink-0" aria-hidden />
+                    <span>{withLaunchTime(MANUAL_REVIEW_NOTICE)}</span>
+                  </p>
+                )}
                 
                 {/* Authorization & Ownership Confirmation Checkbox — Only required for NEW product submissions */}
                 {!isEmbeddedMode && (
