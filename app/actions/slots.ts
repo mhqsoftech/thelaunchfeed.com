@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import type { SlotPosition } from "@prisma/client";
+import { isFreeAdminPurchase } from "@/lib/rail-spotlight-shared";
 import { uploadToNeonStorage, parseDataUri } from "@/lib/storage";
 
 export type UISlot = {
@@ -16,7 +17,7 @@ export type UISlot = {
   tagline: string;
   url: string;
   logoUrl?: string | null;
-  subscription?: { userName: string; price: number; expiresAt: string | null };
+  subscription?: { userName: string; price: number; free: boolean; expiresAt: string | null };
 };
 
 export async function listSlots(position: SlotPosition): Promise<UISlot[]> {
@@ -32,7 +33,7 @@ export async function listSlots(position: SlotPosition): Promise<UISlot[]> {
   });
 
   // If no slots exist yet in this position, automatically initialize with top active live products.
-  // Never for the sidebar Spotlight (RAIL): it only ever shows paid bookings.
+  // Never for the sidebar Spotlight (RAIL): it only ever shows bookings.
   if (rows.length === 0 && position !== "RAIL") {
     const prods = await prisma.product.findMany({
       where: { status: "LIVE" },
@@ -90,6 +91,7 @@ export async function listSlots(position: SlotPosition): Promise<UISlot[]> {
                 100 /
                 Math.max(1, ((s.purchase?.details as { items?: unknown[] } | null)?.items ?? []).length || 1)
           ),
+          free: isFreeAdminPurchase(s.purchase),
           expiresAt: s.endsAt?.toISOString() ?? null,
         },
       };

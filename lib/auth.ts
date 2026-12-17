@@ -108,8 +108,13 @@ export async function requireUser(): Promise<User> {
 
 export async function requireAdmin(): Promise<User> {
   const u = await requireUser();
-  if (u.role !== "ADMIN" && !isAdminEmail(u.email)) throw new Error("FORBIDDEN");
+  if (!isAdminUser(u)) throw new Error("FORBIDDEN");
   return u;
+}
+
+/** The one definition of an admin: the ADMIN role, or the ADMIN_EMAIL account. */
+export function isAdminUser(u: Pick<User, "role" | "email">): boolean {
+  return u.role === "ADMIN" || isAdminEmail(u.email);
 }
 
 export function isAdminEmail(email: string): boolean {

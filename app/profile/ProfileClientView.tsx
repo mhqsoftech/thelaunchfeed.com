@@ -1844,7 +1844,7 @@ export default function ProfileClientView({
                                   <span className="text-ink-faint"> ({slot.durationDays ?? 30}-day duration)</span>
                                 </span>
                                 <span className="font-bold text-ink">
-                                  {slot.priceFormatted} Paid Placement
+                                  {slot.isFree ? "Free admin placement" : `${slot.priceFormatted} Paid Placement`}
                                 </span>
                               </div>
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import MainLayoutShell from "@/app/MainLayoutShell";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdminUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { countLiveRailBookings } from "@/lib/rail-spotlight";
 import BookSpotlightClient, { type BookableItem } from "./BookSpotlightClient";
@@ -45,6 +45,7 @@ export default async function BookSpotlightPage() {
         signedIn={!!user}
         items={items}
         liveCount={liveCount}
+        free={!!user && isAdminUser(user)}
       />
     </MainLayoutShell>
   );

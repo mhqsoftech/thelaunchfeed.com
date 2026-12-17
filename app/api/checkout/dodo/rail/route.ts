@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdminUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
+  bookRailSlotsFree,
   createRailCheckout,
   parseCustomProduct,
   storeCustomIcon,
@@ -22,6 +23,9 @@ type BodyItem = { productId?: string; submissionId?: string; custom?: unknown };
  * Starts a checkout for the sidebar Spotlight: $1 per product per 3-day
  * block. Listed products and launches must belong to the signed-in user; a
  * custom product is any site the buyer describes.
+ *
+ * Admins skip checkout: the same validated booking goes live right away at no
+ * charge. That is decided only by the signed-in user, never by the body.
  */
 export async function POST(req: Request) {
   try {
@@ -95,6 +99,17 @@ export async function POST(req: Request) {
     }
     if (items.length === 0) {
       return NextResponse.json({ error: "NO_PRODUCTS", message: "Choose at least one product" }, { status: 400 });
+    }
+
+    if (isAdminUser(user)) {
+      const { purchaseId, slots } = await bookRailSlotsFree({ userId: user.id, items, blocks });
+      return NextResponse.json({
+        success: true,
+        free: true,
+        purchaseId,
+        slot: { id: slots[0].id, startsAt: slots[0].startsAt, endsAt: slots[0].endsAt },
+        products: slots.length,
+      });
     }
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;

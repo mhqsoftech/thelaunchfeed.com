@@ -3022,9 +3022,9 @@ function FeaturedTab() {
 }
 
 /** Sidebar Spotlight bookings ($1 per 3 days). Read only: they are created
- *  by payments, shown 4 at a time and rotated every 15s when there are more. */
+ *  by payments or free admin bookings, shown 4 at a time and rotated every 15s when there are more. */
 function RailBookings({ slots }: { slots: UISlot[] }) {
-  const now = Date.now();
+  const [now] = useState(() => Date.now());
   const rows = [...slots].sort(
     (a, b) => new Date(b.subscription?.expiresAt ?? 0).getTime() - new Date(a.subscription?.expiresAt ?? 0).getTime()
   );
@@ -3054,7 +3054,7 @@ function RailBookings({ slots }: { slots: UISlot[] }) {
                 <tr key={s.id} className={`border-t border-hairline ${ended ? "text-ink-faint" : "text-ink"}`}>
                   <td className="px-4 py-2.5 font-medium truncate max-w-[220px]">{s.name}</td>
                   <td className="px-4 py-2.5 text-ink-dim truncate max-w-[180px]">{s.subscription?.userName ?? ""}</td>
-                  <td className="px-4 py-2.5 text-right font-mono tabular-nums">${s.subscription?.price ?? 0}</td>
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums">{s.subscription?.free ? "Free" : `$${s.subscription?.price ?? 0}`}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{ends ? (ended ? "Ended" : ends.toLocaleDateString()) : ""}</td>
                 </tr>
               );
@@ -3795,7 +3795,7 @@ function RevenueTab() {
         <Stat
           label="Platform Revenue"
           value={fmtCents(stats.totalPlatformRevenueCents)}
-          hint={`${purchases.filter((p) => p.status === "PAID").length} paid purchases`}
+          hint={`${purchases.filter((p) => p.status === "PAID" && !p.isFree).length} paid purchases`}
         />
         <Stat
           label="Active Placements"
@@ -3836,8 +3836,8 @@ function RevenueTab() {
                 <tr key={p.id} className={ui.tr}>
                   <td className={ui.cx(ui.td, "font-bold")}>{p.userName}</td>
                   <td className={ui.cx(ui.td, "text-xs text-ink-dim")}>{p.userEmail}</td>
-                  <td className={ui.cx(ui.td, "tabular-nums text-right font-bold")}>{fmtCents(p.amountCents)}</td>
-                  <td className={`px-3 py-2.5 uppercase text-xs font-bold ${statusColor(p.status)}`}>{p.status}</td>
+                  <td className={ui.cx(ui.td, "tabular-nums text-right font-bold")}>{p.isFree ? "Free" : fmtCents(p.amountCents)}</td>
+                  <td className={`px-3 py-2.5 uppercase text-xs font-bold ${p.isFree ? "text-ink-dim" : statusColor(p.status)}`}>{p.isFree ? "Admin, free" : p.status}</td>
                   <td className={ui.cx(ui.td, "text-xs text-ink-dim")}>
                     {p.slots.length > 0
                       ? p.slots.map((s) => `${s.position}${s.productName ? ` · ${s.productName}` : ""}`).join(", ")

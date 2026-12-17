@@ -19,6 +19,7 @@ import { requireUser, getCurrentUser, requireAdmin } from "@/lib/auth";
 import { CredentialError, ProviderUnavailableError, formatUsdMonthly, parseProviderId } from "@/lib/revenue";
 import { connectProvider, linkProductToConnection, providerIdFromEnum } from "@/lib/revenue/store";
 import { ensureRevenueColumns } from "@/lib/jobs/schema";
+import { isFreeAdminPurchase } from "@/lib/rail-spotlight-shared";
 
 const SaveKeySchema = z.object({
   provider: z.string().min(1),
@@ -213,6 +214,8 @@ export type AdminRevenueData = {
     amountCents: number;
     currency: string;
     status: string;
+    /** Free admin booking: nothing was charged, never counted as revenue. */
+    isFree: boolean;
     paymentId: string | null;
     createdAt: string;
     slots: {
@@ -296,7 +299,7 @@ export async function getAdminRevenueData(): Promise<AdminRevenueData> {
           owner: { select: { name: true, username: true, email: true } },
         },
       },
-      purchase: { select: { status: true, amountCents: true } },
+      purchase: { select: { status: true, amountCents: true, details: true } },
     },
   });
 
@@ -316,7 +319,7 @@ export async function getAdminRevenueData(): Promise<AdminRevenueData> {
   });
 
   // 4. Compute stats
-  const paidPurchases = purchases.filter((p) => p.status === "PAID");
+  const paidPurchases = purchases.filter((p) => p.status === "PAID" && !isFreeAdminPurchase(p));
   const totalPlatformRevenueCents = paidPurchases.reduce((sum, p) => sum + p.amountCents, 0);
   const pendingPayments = purchases.filter((p) => p.status === "PENDING").length;
   const verifiedRevenues = productRevenues.filter((r) => r.isVerified);
@@ -332,6 +335,7 @@ export async function getAdminRevenueData(): Promise<AdminRevenueData> {
       amountCents: p.amountCents,
       currency: p.currency,
       status: p.status,
+      isFree: isFreeAdminPurchase(p),
       paymentId: p.stripePaymentIntentId,
       createdAt: p.createdAt.toISOString(),
       slots: p.slots.map((s) => ({
@@ -357,7 +361,7 @@ export async function getAdminRevenueData(): Promise<AdminRevenueData> {
         ownerName: prod?.owner?.name ?? prod?.owner?.username ?? null,
         ownerEmail: prod?.owner?.email ?? null,
         tierName: tierKey === 5 ? "Featured Launch" : "Premium Spotlight",
-        priceFormatted: tierKey === 5 ? "$5" : "$10",
+        priceFormatted: isFreeAdminPurchase(s.purchase) ? "Free" : tierKey === 5 ? "$5" : "$10",
         startsAt: s.startsAt.toISOString(),
         endsAt: s.endsAt?.toISOString() ?? null,
         daysRemaining,

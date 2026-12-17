@@ -714,6 +714,8 @@ export default function MainLayoutShell({
       ? Array.from({ length: RAIL_VISIBLE_SLOTS }, (_, i) => rail[(railPage * RAIL_VISIBLE_SLOTS + i) % rail.length])
       : rail;
   const railOpen = Math.max(0, RAIL_VISIBLE_SLOTS - railVisible.length);
+  // Admins book free. Label only: the server decides who pays.
+  const railPriceLabel = userSession?.role === "admin" ? "Free for admins" : "$1 for 3 days";
   const sponsoredSlots = (
     <section
       aria-labelledby="sponsored-slots-heading"
@@ -750,7 +752,7 @@ export default function MainLayoutShell({
             <Link href="/spotlight/book" className={SPOT_ROW}>
               <span className="w-7 h-7 shrink-0 rounded-md bg-surface" aria-hidden />
               <span className="flex-1 text-[13px] text-ink-faint group-hover:text-ink transition-colors">Available</span>
-              <span className="text-xs text-ink-dim group-hover:text-signal transition-colors">$1 for 3 days</span>
+              <span className="text-xs text-ink-dim group-hover:text-signal transition-colors">{railPriceLabel}</span>
             </Link>
           </li>
         ))}
@@ -763,7 +765,7 @@ export default function MainLayoutShell({
           className="flex items-center justify-between w-full h-9 px-3 rounded-lg border border-hairline text-xs font-medium text-ink hover:border-signal hover:text-signal transition-colors"
         >
           Reserve a spot
-          <span className="text-ink-dim">$1 for 3 days</span>
+          <span className="text-ink-dim">{railPriceLabel}</span>
         </Link>
       )}
     </section>

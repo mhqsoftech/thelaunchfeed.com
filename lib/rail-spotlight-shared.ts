@@ -15,6 +15,14 @@ export const RAIL_MAX_BLOCKS = 120;
 /** Products one booking can sponsor at once. */
 export const RAIL_MAX_ITEMS = 10;
 
+/** Marks a purchase an admin booked for free (FeaturedPurchase.details.free). */
+export const RAIL_ADMIN_FREE = "admin";
+
+/** True for a free admin booking: nothing was charged, so it isn't revenue. */
+export function isFreeAdminPurchase(purchase: { details?: unknown } | null | undefined) {
+  return (purchase?.details as { free?: unknown } | null | undefined)?.free === RAIL_ADMIN_FREE;
+}
+
 /**
  * Price of a booking: $1 per product per 3-day block. Dodo charges the $1
  * product `quantity` times.

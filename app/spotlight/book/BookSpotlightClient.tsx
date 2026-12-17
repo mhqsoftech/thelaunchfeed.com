@@ -112,11 +112,14 @@ export default function BookSpotlightClient({
   signedIn,
   items,
   liveCount,
+  free,
 }: {
   signedIn: boolean;
   items: BookableItem[];
   /** Sidebar bookings live right now. */
   liveCount: number;
+  /** Signed-in admin: no payment. Display only, the server decides. */
+  free: boolean;
 }) {
   const [picked, setPicked] = useState<Set<string>>(() => new Set(items[0] ? [`${items[0].kind}:${items[0].id}`] : []));
   const [customs, setCustoms] = useState<CustomEntry[]>(() => (items.length === 0 ? [newEntry()] : []));
@@ -141,6 +144,14 @@ export default function BookSpotlightClient({
     ...customsReady.map((c) => ({ key: `c${c.key}`, name: c.name.trim(), tagline: c.tagline.trim(), logo: c.logo, host: hostOf(c.url) })),
   ];
 
+  const showBooked = (endsAt: string, products: number) => {
+    setConfirmed({ endsAt, products });
+    // Drop the cached sidebar so the new slot shows right away.
+    try {
+      sessionStorage.removeItem("tlf-layout-cache-v2");
+    } catch {}
+  };
+
   // Back from checkout: confirm the payment and create the slots.
   useEffect(() => {
     const qs = new URLSearchParams(window.location.search);
@@ -155,10 +166,7 @@ export default function BookSpotlightClient({
       .then(async (r) => {
         const data = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(data.message || "We couldn't confirm the payment.");
-        setConfirmed({ endsAt: data.slot.endsAt, products: data.products ?? 1 });
-        try {
-          sessionStorage.removeItem("tlf-layout-cache-v2");
-        } catch {}
+        showBooked(data.slot.endsAt, data.products ?? 1);
         window.history.replaceState(null, "", "/spotlight/book");
       })
       .catch((e: Error) => setError(e.message))
@@ -247,6 +255,10 @@ export default function BookSpotlightClient({
         }),
       });
       const data = await r.json().catch(() => ({}));
+      if (r.ok && data.free) {
+        showBooked(data.slot.endsAt, data.products ?? 1);
+        return;
+      }
       if (!r.ok || !data.checkoutUrl) throw new Error(data.message || "Checkout could not start.");
       window.location.assign(data.checkoutUrl);
     } catch (e) {
@@ -296,6 +308,7 @@ export default function BookSpotlightClient({
             <p className="text-ink-dim max-w-prose">
               Put your products in the Spotlight list on every page, each linking straight to its own website.{" "}
               {money(RAIL_PRICE_PER_BLOCK_CENTS)} per product for every {RAIL_DAYS_PER_BLOCK} days, for as long as you like.
+              {free && <strong className="font-semibold text-ink"> Free for you as an admin.</strong>}
             </p>
           </header>
 
@@ -508,17 +521,17 @@ export default function BookSpotlightClient({
         {/* Summary: the price set big, how it adds up, and the slots as they will look. */}
         <aside className="lg:pt-2 space-y-5" aria-label="Your booking">
           <div className="space-y-1">
-            <p className="font-mono text-[56px] leading-none font-semibold text-ink tabular-nums">{money(count > 0 ? quote.amountCents : 0)}</p>
+            <p className="font-mono text-[56px] leading-none font-semibold text-ink tabular-nums">{free ? "Free" : money(count > 0 ? quote.amountCents : 0)}</p>
             <p className="text-sm text-ink-dim tabular-nums">
-              {count === 0 ? "Pick a product to see the price" : `${count} ${count === 1 ? "product" : "products"} × ${quote.days} days`}
+              {count === 0 ? (free ? "Pick a product to publish" : "Pick a product to see the price") : `${count} ${count === 1 ? "product" : "products"} × ${quote.days} days`}
             </p>
           </div>
 
           <dl className="grid grid-cols-2 gap-y-2 text-sm border-t border-hairline pt-4">
             <dt className="text-ink-dim">Price</dt>
-            <dd className="text-right font-medium text-ink">$1 per product, per 3 days</dd>
+            <dd className="text-right font-medium text-ink">{free ? "No charge for admins" : "$1 per product, per 3 days"}</dd>
             <dt className="text-ink-dim">Starts</dt>
-            <dd className="text-right font-medium text-ink">As soon as you pay</dd>
+            <dd className="text-right font-medium text-ink">{free ? "As soon as you publish" : "As soon as you pay"}</dd>
             <dt className="text-ink-dim">Runs for</dt>
             <dd className="text-right font-medium text-ink tabular-nums">{quote.days} days</dd>
             <dt className="text-ink-dim">Sponsors live now</dt>
@@ -554,15 +567,21 @@ export default function BookSpotlightClient({
               disabled={!canPay || busy}
               className="tlf-launch w-full h-12 rounded-full text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {busy ? "Opening checkout…" : count > 0 ? `Pay ${money(quote.amountCents)} and reserve` : "Pick a product"}
+              {busy
+                ? free ? "Publishing…" : "Opening checkout…"
+                : count === 0 ? "Pick a product" : free ? "Publish free" : `Pay ${money(quote.amountCents)} and reserve`}
             </button>
           )}
           {incomplete > 0 && (
             <p className="text-xs text-amber-700 dark:text-amber-400">
-              {incomplete === 1 ? "One product needs" : `${incomplete} products need`} a URL and a name before you can pay.
+              {incomplete === 1 ? "One product needs" : `${incomplete} products need`} a URL and a name before you can {free ? "publish" : "pay"}.
             </p>
           )}
-          <p className="text-xs text-ink-faint">One-time payment through Dodo Payments. No subscription, nothing renews.</p>
+          <p className="text-xs text-ink-faint">
+            {free
+              ? "Admin booking: no checkout and no charge. It isn't counted as revenue."
+              : "One-time payment through Dodo Payments. No subscription, nothing renews."}
+          </p>
         </aside>
       </div>
 
