@@ -820,10 +820,10 @@ a:hover .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 172px;
-  height: 80px;
-  padding: 0 14px 0 6px;
-  border-radius: 20px;
+  width: 160px;
+  height: 62px;
+  padding: 0 14px 0 4px;
+  border-radius: 16px;
   background: color-mix(in oklab, var(--color-card) 88%, transparent);
   border: 1px solid var(--color-hairline);
   backdrop-filter: blur(12px);
@@ -831,7 +831,17 @@ a:hover .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
 }
 .tlf-pad:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--color-signal) 40%, var(--color-hairline)); }
 .tlf-pad:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 4px; }
-.tlf-pad-scene { position: relative; flex-shrink: 0; width: 84px; height: 76px; overflow: visible; }
+/* The scene is drawn at 84 x 76 and scaled to fit the shorter bar. */
+.tlf-pad-scene {
+  position: relative;
+  flex-shrink: 0;
+  width: 84px;
+  height: 76px;
+  overflow: visible;
+  transform: scale(0.74);
+  transform-origin: 0 50%;
+  margin-right: -22px; /* give back the width the scale frees up */
+}
 .tlf-pad-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .tlf-pad-ground { fill: color-mix(in oklab, var(--color-ink) 5%, transparent); }
 .tlf-pad-deck { fill: none; stroke: var(--color-ink); stroke-width: 1.6; stroke-linecap: round; opacity: 0.75; }
