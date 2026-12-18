@@ -1219,7 +1219,7 @@ export default function MainLayoutShell({
 
         {/* Closing wordmark, flush with the footer's bottom edge and fading up
             into the bar above (the links above carry the semantics). */}
-        <div aria-hidden="true" className="tlf-footer-mark pointer-events-none mx-auto max-w-[1600px] px-4 lg:px-6 -mt-2 sm:-mt-6 [container-type:inline-size] select-none overflow-hidden">
+        <div aria-hidden="true" className="tlf-footer-mark pointer-events-none mx-auto max-w-[1600px] px-4 lg:px-6 mt-6 sm:mt-8 [container-type:inline-size] select-none overflow-hidden">
           <p className="font-display font-black uppercase leading-[0.78] whitespace-nowrap text-center text-ink/[0.08] text-[11cqw] translate-y-[6%]">
             The Launch <span className="text-signal/25">Feed</span>
           </p>
