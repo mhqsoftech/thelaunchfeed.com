@@ -970,7 +970,23 @@ a:hover .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
 }
 /* "Prep my launch" (submit autofill): the engine tests on hover and rumbles
    with a steady flame while the listing is being prepared. */
-.tlf-prep-btn { --rk-window: var(--color-signal); }
+.tlf-prep-btn {
+  --rk-window: var(--color-signal);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-signal) 88%, #fff) 0%, var(--color-signal) 100%);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.22) inset,
+    0 10px 24px -12px var(--color-signal);
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+.tlf-prep-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 1px 0 rgb(255 255 255 / 0.22) inset, 0 14px 28px -12px var(--color-signal); }
+.tlf-prep-btn:active:not(:disabled) { transform: translateY(0); filter: brightness(0.96); }
+.tlf-prep-btn:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 3px; }
+.tlf-prep-btn:disabled { filter: saturate(0.9); }
+/* Command bar: soft ring on focus instead of a heavy border. */
+.tlf-prep-bar { transition: border-color 160ms ease, box-shadow 160ms ease; box-shadow: 0 12px 30px -24px rgb(0 0 0 / 0.35); }
+.tlf-prep-bar:focus-within { border-color: color-mix(in oklab, var(--color-signal) 55%, var(--color-hairline)); box-shadow: 0 0 0 4px var(--color-signal-dim), 0 12px 30px -24px rgb(0 0 0 / 0.35); }
+/* Warm launch-glow behind the hero. */
+.tlf-prep-glow { background: radial-gradient(60% 100% at 50% 0%, var(--color-signal-dim) 0%, transparent 70%); }
 .tlf-prep-btn:hover:not(:disabled) .tlf-rk-flame,
 .tlf-rk-prepping .tlf-rk-flame {
   opacity: 1;
