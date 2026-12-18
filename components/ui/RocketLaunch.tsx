@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { getNext6AmIstRelease } from "@/lib/schedule";
 
 /** Ignition and rumble before the rocket leaves the pad. */
 const IGNITION_MS = 260;
@@ -18,6 +19,16 @@ const PATHS = {
   fin: "M8 12.2 5.2 15v3.2l3-1.7zM16 12.2l2.8 2.8v3.2l-3-1.7z",
   body: "M12 1.8c2.7 2.1 4.1 5.3 4.1 9.1v4.8H7.9v-4.8c0-3.8 1.4-7 4.1-9.1z",
 };
+
+/** Launch vehicle used on the desktop pad: white body, signal nose and band. */
+const VEHICLE_SVG = `<svg viewBox="0 0 16 50" class="tlf-lv" aria-hidden="true">
+  <path class="tlf-lv-fin" d="M4 33 .6 40.5V45L4 42.2zM12 33l3.4 7.5V45L12 42.2z"/>
+  <path class="tlf-lv-body" d="M8 .5c3.3 3.6 4 8.2 4 12.4V42.4H4V12.9C4 8.7 4.7 4.1 8 .5z"/>
+  <path class="tlf-lv-nose" d="M8 .5c1.7 1.8 2.7 3.7 3.2 5.6H4.8C5.3 4.2 6.3 2.3 8 .5z"/>
+  <rect class="tlf-lv-band" x="4" y="19" width="8" height="2.6"/>
+  <rect class="tlf-lv-seam" x="4" y="30" width="8" height=".7"/>
+  <path class="tlf-lv-nozzle" d="M5.4 42.4h5.2l1 4.6H4.4z"/>
+</svg>`;
 
 /** A minimal rocket, nose up. The flame only shows on hover and at lift-off. */
 export function RocketIcon({ className = "" }: { className?: string }) {
@@ -61,7 +72,7 @@ function smoke(stage: HTMLElement, x: number, y: number, o: { dx: number; dy: nu
  * fog bank, the rocket rumbling then climbing on its plume, and a smoke
  * trail laid down behind it.
  */
-function playLaunch(x: number, y: number, size = 40) {
+function playLaunch(x: number, y: number, size: { w: number; h: number; vehicle?: boolean } = { w: 40, h: 40 }) {
   const stage = document.createElement("div");
   stage.className = "tlf-rk-stage";
   stage.setAttribute("aria-hidden", "true");
@@ -107,8 +118,10 @@ function playLaunch(x: number, y: number, size = 40) {
   }
 
   // The rocket: rumble on the pad, then accelerate off the top.
-  const flyer = el(stage, "tlf-rk-flyer", `left:${x}px;top:${y}px;width:${size}px;height:${size}px`);
-  flyer.innerHTML = `<span class="tlf-rk-plume"></span><svg viewBox="0 0 24 24" class="tlf-rk"><path class="tlf-rk-fin" d="${PATHS.fin}"/><path class="tlf-rk-body" d="${PATHS.body}"/><circle class="tlf-rk-window" cx="12" cy="9.2" r="1.7"/></svg>`;
+  const flyer = el(stage, `tlf-rk-flyer${size.vehicle ? " tlf-rk-flyer-lv" : ""}`, `left:${x}px;top:${y}px;width:${size.w}px;height:${size.h}px`);
+  flyer.innerHTML = size.vehicle
+    ? `<span class="tlf-rk-plume"></span>${VEHICLE_SVG}`
+    : `<span class="tlf-rk-plume"></span><svg viewBox="0 0 24 24" class="tlf-rk"><path class="tlf-rk-fin" d="${PATHS.fin}"/><path class="tlf-rk-body" d="${PATHS.body}"/><circle class="tlf-rk-window" cx="12" cy="9.2" r="1.7"/></svg>`;
   const plume = flyer.firstElementChild as HTMLElement;
   plume.animate([{ opacity: 0.2, height: "18px" }, { opacity: 1, height: "58px" }], { duration: IGNITION_MS, fill: "both", easing: "ease-in" });
   flyer.animate(
@@ -179,7 +192,12 @@ export function RocketLaunchLink({
     // Lift off from the rocket itself when the link draws one (the pad).
     const rocket = ref.current?.querySelector<HTMLElement>("[data-rocket]");
     const r = (rocket ?? ref.current)?.getBoundingClientRect();
-    if (r) playLaunch(r.left + r.width / 2, r.top + r.height / 2, rocket ? r.width : 40);
+    if (r)
+      playLaunch(r.left + r.width / 2, r.top + r.height / 2, {
+        w: rocket ? r.width : 40,
+        h: rocket ? r.height : 40,
+        vehicle: rocket?.dataset.rocket === "vehicle",
+      });
     setLaunching(true);
     window.setTimeout(() => router.push("/submit"), r ? NAVIGATE_AFTER_MS : 0);
     // Re-arm if we stay on the page (e.g. already on /submit).
@@ -200,32 +218,63 @@ export function RocketLaunchLink({
   );
 }
 
+/** "T−hh:mm:ss" to the next 6:00 AM IST batch; null until mounted (no SSR mismatch). */
+function useTMinus() {
+  const [label, setLabel] = useState<string | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const ms = Math.max(0, getNext6AmIstRelease(new Date()).getTime() - Date.now());
+      const t = Math.floor(ms / 1000);
+      const pad = (n: number) => String(n).padStart(2, "0");
+      setLabel(`T\u2212${pad(Math.floor(t / 3600))}:${pad(Math.floor((t % 3600) / 60))}:${pad(t % 60)}`);
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return label;
+}
+
 /**
- * Desktop: a small launch complex, a rocket on its pad beside a gantry
- * tower, venting vapour. Clicking retracts the arm and launches it.
+ * Desktop: a small launch complex at the bottom centre. A launch vehicle on
+ * its mobile launcher, a gantry with crew-access arm and beacon, a lightning
+ * mast and a flame trench, venting vapour, with a live T-minus to the next
+ * batch. Clicking swings the arm away and launches the vehicle.
  */
 export function RocketLauncherFab() {
+  const tMinus = useTMinus();
   return (
     <RocketLaunchLink className="tlf-pad">
-      <svg viewBox="0 0 96 84" className="tlf-pad-art" aria-hidden focusable="false">
-        {/* gantry tower: two rails with cross bracing */}
-        <g className="tlf-pad-tower">
-          <path d="M14 14V70M24 14V70" />
-          <path d="M14 14 24 22 14 30 24 38 14 46 24 54 14 62 24 70" />
-          <path d="M12 14h14" />
-          <path d="M19 8v6" />
-          <circle cx="19" cy="7" r="1.6" className="tlf-pad-beacon" />
-        </g>
-        {/* service arm, swings away at launch */}
-        <path className="tlf-pad-arm" d="M24 40h15" />
-        {/* pad deck and plinth */}
-        <path className="tlf-pad-deck" d="M6 70h84l-6 7H12z" />
-        <path className="tlf-pad-trench" d="M40 70h16l-2 3H42z" />
-      </svg>
-      <span className="tlf-pad-vent tlf-pad-vent-l" aria-hidden />
-      <span className="tlf-pad-vent tlf-pad-vent-r" aria-hidden />
-      <span data-rocket className="tlf-pad-rocket">
-        <RocketIcon className="tlf-rk-icon w-full h-full" />
+      <span className="tlf-pad-scene" aria-hidden>
+        <svg viewBox="0 0 84 76" className="tlf-pad-art" focusable="false">
+          {/* ground and flame trench */}
+          <rect className="tlf-pad-ground" x="0" y="64" width="84" height="12" />
+          <path className="tlf-pad-trench" d="M40 64h12l-2 6H42z" />
+          <path className="tlf-pad-deck" d="M2 64h80" />
+          {/* lightning mast with its guy wire */}
+          <path className="tlf-pad-mast" d="M75 14v50M75 14 62 64" />
+          {/* gantry: two rails with cross bracing, a cap and a beacon */}
+          <g className="tlf-pad-tower">
+            <path d="M12 12V64M21 12V64" />
+            <path d="M12 12 21 19 12 26 21 33 12 40 21 47 12 54 21 61" />
+            <path d="M10 12h13" />
+            <path d="M16.5 6v6" />
+          </g>
+          <circle cx="16.5" cy="5" r="1.7" className="tlf-pad-beacon" />
+          {/* crew-access arm, swings away at launch */}
+          <path className="tlf-pad-arm" d="M21 22h15.5" />
+          {/* mobile launcher the vehicle stands on */}
+          <path className="tlf-pad-launcher" d="M31 58h22v6H31z" />
+          <path className="tlf-pad-launcher-legs" d="M33 58v-3M51 58v-3" />
+        </svg>
+        <span className="tlf-pad-vent tlf-pad-vent-l" />
+        <span className="tlf-pad-vent tlf-pad-vent-r" />
+        <span className="tlf-pad-glow" />
+        <span data-rocket="vehicle" className="tlf-pad-rocket tlf-rk-icon" dangerouslySetInnerHTML={{ __html: VEHICLE_SVG }} />
+      </span>
+      <span className="tlf-pad-copy">
+        <span className="tlf-pad-title">Launch</span>
+        <span className="tlf-pad-tminus">{tMinus ?? "Next batch"}</span>
       </span>
       <span className="tlf-rocket-tip" aria-hidden>
         Launch your product

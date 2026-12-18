@@ -814,47 +814,73 @@ a:hover .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
 [data-launching] .tlf-rk-icon { opacity: 0; transition: opacity 80ms; }
 [data-launching] { transform: scale(0.94); transition: transform 120ms ease; }
 
-/* Desktop: a launch pad, bottom centre (RocketLauncherFab). */
+/* Desktop: a launch complex, bottom centre (RocketLauncherFab). */
 .tlf-pad {
-  --rk-window: var(--color-void);
   position: relative;
-  display: block;
-  width: 96px;
-  height: 84px;
-  border-radius: 18px;
-  background: color-mix(in oklab, var(--color-card) 82%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 172px;
+  height: 80px;
+  padding: 0 14px 0 6px;
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--color-card) 88%, transparent);
   border: 1px solid var(--color-hairline);
-  box-shadow: 0 16px 34px -20px rgb(0 0 0 / 0.45);
-  backdrop-filter: blur(10px);
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  backdrop-filter: blur(12px);
+  transition: transform 200ms ease, border-color 200ms ease;
 }
-.tlf-pad:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -20px color-mix(in oklab, var(--color-signal) 60%, transparent); }
+.tlf-pad:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--color-signal) 40%, var(--color-hairline)); }
 .tlf-pad:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 4px; }
+.tlf-pad-scene { position: relative; flex-shrink: 0; width: 84px; height: 76px; overflow: visible; }
 .tlf-pad-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.tlf-pad-tower path { fill: none; stroke: var(--color-ink-dim); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tlf-pad-ground { fill: color-mix(in oklab, var(--color-ink) 5%, transparent); }
+.tlf-pad-deck { fill: none; stroke: var(--color-ink); stroke-width: 1.6; stroke-linecap: round; opacity: 0.75; }
+.tlf-pad-trench { fill: var(--color-signal); opacity: 0.25; transition: opacity 200ms ease; }
+.tlf-pad:hover .tlf-pad-trench { opacity: 0.5; }
+.tlf-pad-mast { fill: none; stroke: var(--color-ink-faint); stroke-width: 1; stroke-linecap: round; }
+.tlf-pad-tower path { fill: none; stroke: var(--color-ink-dim); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .tlf-pad-beacon { fill: var(--color-signal); animation: tlf-pad-blink 1.4s steps(1, end) infinite; }
 .tlf-pad-arm {
   fill: none; stroke: var(--color-ink-dim); stroke-width: 2.2; stroke-linecap: round;
   transform-box: fill-box; transform-origin: 0 50%;
-  transition: transform 220ms ease;
+  transition: transform 260ms ease;
 }
-.tlf-pad:hover .tlf-pad-arm { transform: rotate(-14deg); }
-.tlf-pad[data-launching] .tlf-pad-arm { transform: rotate(-70deg); transition-duration: 160ms; }
-.tlf-pad-deck { fill: var(--color-ink); opacity: 0.85; }
-.tlf-pad-trench { fill: var(--color-signal); opacity: 0.55; }
+.tlf-pad:hover .tlf-pad-arm { transform: rotate(-16deg); }
+.tlf-pad[data-launching] .tlf-pad-arm { transform: rotate(-75deg); transition-duration: 160ms; }
+.tlf-pad-launcher { fill: var(--color-ink); opacity: 0.85; }
+.tlf-pad-launcher-legs { fill: none; stroke: var(--color-ink-dim); stroke-width: 1.4; stroke-linecap: round; }
+/* The vehicle: 18 x 56, nozzle on the launcher deck (y 58). */
 .tlf-pad-rocket {
   position: absolute;
-  left: 50%;
-  bottom: 14px;
-  width: 52px;
-  height: 52px;
-  translate: -50% 0;
-  margin-bottom: -10px; /* fin tips sit on the deck */
-  color: var(--color-signal);
+  left: 33px;
+  top: 2px;
+  width: 18px;
+  height: 56px;
 }
+.tlf-lv { display: block; width: 100%; height: 100%; overflow: visible; }
+.tlf-lv-body { fill: #f7f5f1; stroke: var(--color-ink); stroke-width: 0.7; }
+.tlf-lv-nose, .tlf-lv-band { fill: var(--color-signal); }
+.tlf-lv-seam { fill: var(--color-ink); opacity: 0.25; }
+.tlf-lv-fin { fill: var(--color-ink); }
+.tlf-lv-nozzle { fill: var(--color-ink-dim); }
+/* Engine glow under the nozzle on hover. */
+.tlf-pad-glow {
+  position: absolute;
+  left: 42px;
+  top: 60px;
+  width: 16px;
+  height: 10px;
+  translate: -50% 0;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse, rgb(255 200 90 / 0.95), rgb(255 110 20 / 0.5) 50%, transparent 75%);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.tlf-pad:hover .tlf-pad-glow { opacity: 1; animation: tlf-rk-flicker 100ms steps(2, end) infinite alternate; }
+[data-launching] .tlf-pad-glow { opacity: 0; }
 .tlf-pad-vent {
   position: absolute;
-  bottom: 12px;
+  top: 54px;
   width: 14px;
   height: 14px;
   border-radius: 9999px;
@@ -863,16 +889,23 @@ a:hover .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
   opacity: 0;
   animation: tlf-pad-vent 2.6s ease-out infinite;
 }
-.tlf-pad-vent-l { left: 34px; --vx: -16px; }
-.tlf-pad-vent-r { right: 30px; --vx: 16px; animation-delay: 1.3s; }
+.tlf-pad-vent-l { left: 24px; --vx: -14px; }
+.tlf-pad-vent-r { left: 50px; --vx: 14px; animation-delay: 1.3s; }
 .tlf-pad:hover .tlf-pad-vent { animation-duration: 1.2s; }
 [data-launching] .tlf-pad-vent { opacity: 0; animation: none; }
+.tlf-pad-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tlf-pad-title { font-size: 14px; font-weight: 600; line-height: 1; color: var(--color-ink); }
+.tlf-pad-tminus { font-family: var(--font-mono, ui-monospace), monospace; font-size: 11px; line-height: 1; letter-spacing: 0.02em; color: var(--color-signal); font-variant-numeric: tabular-nums; white-space: nowrap; }
 @keyframes tlf-pad-vent {
   0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
   20% { opacity: 0.85; }
   100% { transform: translate(var(--vx), -10px) scale(2.2); opacity: 0; }
 }
 @keyframes tlf-pad-blink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.2; } }
+/* Launched vehicle: plume from the nozzle at the very bottom. */
+.tlf-rk-flyer-lv { filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.18)); }
+.tlf-rk-flyer-lv .tlf-rk-plume { top: 92%; width: 10px; height: 64px; }
+.tlf-rk-flyer-lv .tlf-lv { position: relative; z-index: 1; }
 .tlf-rocket-tip {
   position: absolute;
   bottom: calc(100% + 10px);
