@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { LaunchTime } from "@/components/ui/LaunchTime";
+import { RocketIcon } from "@/components/ui/RocketLaunch";
 
 /**
  * Accepts what people actually type or paste ("acme.com", "www.acme.com",
@@ -19,12 +20,15 @@ export function normalizeProductUrl(raw: string): string | null {
   }
 }
 
-/** Shown in order while the request runs; the last one holds until it returns. */
-const EXTRACTION_STATUS = [
-  "Reading your pages",
-  "Finding your features and pricing",
-  "Checking your tech stack",
-  "Writing your listing",
+/**
+ * Shown in order while the request runs, as a pre-launch checklist; the last
+ * one holds until it returns.
+ */
+const EXTRACTION_STATUS: ((host: string) => string)[] = [
+  (host) => `Pre-flight check: reading ${host}`,
+  () => "Loading cargo: features and pricing",
+  () => "Systems check: tech stack",
+  () => "Fuelling up: writing your listing",
 ];
 const STATUS_INTERVAL_MS = 6000;
 
@@ -191,11 +195,11 @@ export function AutofillStart({
 
         <div className="space-y-2.5">
           <h1 className="font-mono text-2xl sm:text-4xl font-bold uppercase tracking-tight leading-[1.1] text-ink text-balance">
-            Paste your link. <span className="text-signal">We&apos;ll fill out the form.</span>
+            Paste your link. <span className="text-signal">We&apos;ll prep your launch.</span>
           </h1>
           <p className="text-sm text-ink-dim leading-relaxed max-w-xl">
-            Skip typing out seven sections. We read your website or GitHub repo and draft your
-            listing. You check it, then launch.
+            Skip typing out seven sections. We read your website or GitHub repo and get your
+            listing launch-ready. You run the final check, then launch.
           </p>
         </div>
 
@@ -220,19 +224,11 @@ export function AutofillStart({
             <button
               type="submit"
               disabled={isExtracting}
-              className="h-12 px-6 rounded-xl bg-signal text-void text-sm font-bold uppercase tracking-wide hover:bg-signal/90 transition-colors shrink-0 disabled:opacity-70 cursor-pointer flex items-center justify-center gap-2"
+              aria-busy={isExtracting}
+              className="tlf-prep-btn h-12 px-6 rounded-xl bg-signal text-white text-sm font-bold uppercase tracking-wide hover:bg-signal/90 transition-colors shrink-0 disabled:opacity-90 cursor-pointer disabled:cursor-wait flex items-center justify-center gap-2"
             >
-              {isExtracting ? (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-void animate-ping" aria-hidden />
-                  <span>Reading your site</span>
-                </>
-              ) : (
-                <>
-                  <span>Fill my listing</span>
-                  <span aria-hidden>→</span>
-                </>
-              )}
+              <RocketIcon className={`tlf-rk-icon w-5 h-5 shrink-0 ${isExtracting ? "tlf-rk-prepping" : ""}`} />
+              <span>{isExtracting ? "Prepping launch" : "Prep my launch"}</span>
             </button>
           </div>
 
@@ -272,7 +268,7 @@ export function AutofillStart({
             {isExtracting ? (
               <>
                 <span aria-live="polite" className="text-signal truncate">
-                  {EXTRACTION_STATUS[statusIndex]} on {hostOf(url)}…
+                  {EXTRACTION_STATUS[statusIndex](hostOf(url))}…
                 </span>
                 <span className="text-ink-faint font-medium normal-case tracking-normal shrink-0">
                   Up to a minute

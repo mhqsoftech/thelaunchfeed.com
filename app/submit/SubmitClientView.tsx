@@ -23,6 +23,7 @@ import SubmissionTimer from "../components/SubmissionTimer";
 import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
 import { FreeLaunchPanel } from "@/components/submit/FreeLaunchPanel";
 import { NextLaunchCountdown } from "@/components/ui/NextLaunchCountdown";
+import { RocketIcon } from "@/components/ui/RocketLaunch";
 
 type QueuedSubmission = {
   id: string;
@@ -2378,7 +2379,7 @@ export default function SubmitClientView({
             >
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <span className="text-xs font-bold text-signal uppercase tracking-wider flex items-center gap-1.5">
-                  Fill this form from your link
+                  Prep your launch from your link
                 </span>
                 <span className="text-[10px] text-ink-faint">
                   Website or GitHub repo
@@ -2405,16 +2406,11 @@ export default function SubmitClientView({
                 <button
                   type="submit"
                   disabled={isExtracting}
-                  className="min-h-[42px] sm:min-h-0 px-5 py-2 bg-signal text-void text-xs font-bold uppercase hover:bg-signal/90 transition-colors shrink-0 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                  aria-busy={isExtracting}
+                  className="tlf-prep-btn min-h-[42px] sm:min-h-0 px-5 py-2 bg-signal text-white text-xs font-bold uppercase hover:bg-signal/90 transition-colors shrink-0 disabled:opacity-90 cursor-pointer disabled:cursor-wait flex items-center justify-center gap-2"
                 >
-                  {isExtracting ? (
-                    <>
-                      <span className="w-2 h-2 rounded-full bg-void animate-ping" />
-                      <span>Reading your site</span>
-                    </>
-                  ) : (
-                    <span>Fill my listing</span>
-                  )}
+                  <RocketIcon className={`tlf-rk-icon w-4 h-4 shrink-0 ${isExtracting ? "tlf-rk-prepping" : ""}`} />
+                  <span>{isExtracting ? "Prepping launch" : "Prep my launch"}</span>
                 </button>
                 {(() => {
                   const hasContent = formHasContent || autofillUrl.trim().length > 0;

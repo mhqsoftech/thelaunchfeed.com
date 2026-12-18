@@ -968,7 +968,23 @@ a:hover .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
   25% { translate: -0.5px 0.5px; }
   75% { translate: 0.5px -0.5px; }
 }
+/* "Prep my launch" (submit autofill): the engine tests on hover and rumbles
+   with a steady flame while the listing is being prepared. */
+.tlf-prep-btn { --rk-window: var(--color-signal); }
+.tlf-prep-btn:hover:not(:disabled) .tlf-rk-flame,
+.tlf-rk-prepping .tlf-rk-flame {
+  opacity: 1;
+  transform: scaleY(0.85);
+  animation: tlf-rk-flicker 90ms steps(2, end) infinite alternate;
+}
+.tlf-prep-btn:hover:not(:disabled) .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
+.tlf-rk-prepping { animation: tlf-rk-rumble 110ms linear infinite; }
+.tlf-rk-prepping .tlf-rk-flame { transform: scaleY(1.15); }
+
 @media (prefers-reduced-motion: reduce) {
+  .tlf-rk-prepping,
+  .tlf-prep-btn .tlf-rk-icon,
+  .tlf-prep-btn .tlf-rk-flame { animation: none; }
   a:hover .tlf-rk-icon,
   a:hover .tlf-rk-icon .tlf-rk-flame,
   .tlf-pad-vent,
