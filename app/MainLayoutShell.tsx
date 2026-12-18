@@ -7,6 +7,7 @@ import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
 import FeaturedOnFooterBar from "./components/FeaturedOnFooterBar";
 import { openCookieSettings } from "./lib/cookieConsent";
 import { NextLaunchCountdown } from "@/components/ui/NextLaunchCountdown";
+import { RocketIcon, RocketLaunchLink, RocketLauncherFab } from "@/components/ui/RocketLaunch";
 import { useLocalLaunchTime } from "@/components/ui/LaunchTime";
 import { OutboundLink } from "@/components/ui/OutboundLink";
 import { goHref } from "@/lib/outbound/links";
@@ -1078,7 +1079,7 @@ export default function MainLayoutShell({
 
       {/* Footer */}
       <footer className="border-t border-hairline bg-surface/40 tlf-safe-bottom">
-        <div className="mx-auto max-w-[1600px] px-4 lg:px-6 pt-10 pb-8 space-y-10">
+        <div className="mx-auto max-w-[1600px] px-4 lg:px-6 pt-10 pb-8 xl:pb-28 space-y-10">
           {/* Launch call-to-action */}
           <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-hairline bg-card shadow-card px-5 py-6 sm:px-8 sm:py-7 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
             <div className="relative space-y-1.5 max-w-2xl">
@@ -1229,6 +1230,13 @@ export default function MainLayoutShell({
         </div>
       </footer>
 
+      {/* Desktop: floating rocket, bottom centre (phones use the tab bar below). */}
+      {!pathname.startsWith("/submit") && !pathname.startsWith("/admin") && (
+        <div className="hidden xl:block fixed bottom-4 left-1/2 -translate-x-1/2 z-40">
+          <RocketLauncherFab />
+        </div>
+      )}
+
       {/* Mobile tab bar */}
       <nav
         aria-label="Mobile"
@@ -1238,14 +1246,10 @@ export default function MainLayoutShell({
           <MobileTab href="/" label="This week" icon={ICONS.home} active={pathname === "/"} />
           <MobileTab href="/leaderboard/weekly" label="Top" icon={ICONS.trophy} active={pathname.startsWith("/leaderboard")} />
           <li className="flex items-center justify-center">
-            <Link
-              href="/submit"
-              aria-label="Launch your product"
-              className="tlf-launch tlf-launch-fab -mt-5 flex flex-col items-center justify-center gap-0.5 w-14 h-14 rounded-2xl ring-4 ring-void"
-            >
-              <SignalMatrix size={18} />
+            <RocketLaunchLink className="tlf-launch tlf-launch-fab relative z-10 -mt-5 flex shrink-0 flex-col items-center justify-center gap-0.5 w-[84px] h-14 rounded-2xl ring-4 ring-void">
+              <RocketIcon className="tlf-rk-icon w-5 h-5" />
               <span className="text-[11px] font-semibold leading-none">Launch</span>
-            </Link>
+            </RocketLaunchLink>
           </li>
           <li>
             <button
