@@ -972,13 +972,51 @@ a:hover .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
    with a steady flame while the listing is being prepared. */
 .tlf-prep-btn {
   --rk-window: var(--color-signal);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--color-signal) 88%, #fff) 0%, var(--color-signal) 100%);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.22) inset,
-    0 10px 24px -12px var(--color-signal);
-  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--color-signal);
+  box-shadow: none;
+  transition: background-color 160ms ease, filter 160ms ease;
 }
-.tlf-prep-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 1px 0 rgb(255 255 255 / 0.22) inset, 0 14px 28px -12px var(--color-signal); }
+.tlf-prep-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--color-signal) 90%, #000); }
+/* Fuel gauge: fills left to right with the pre-flight progress (--fuel). */
+.tlf-prep-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: var(--fuel, 0%);
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.2));
+  border-right: 1px solid rgb(255 255 255 / 0.45);
+  transition: width 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.tlf-prep-btn:not([aria-busy="true"])::before { border-right-color: transparent; }
+/* The rocket sits in its own launch ring and lifts a little on hover. */
+.tlf-prep-rocket {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.16);
+  transition: background-color 200ms ease;
+}
+.tlf-prep-rocket .tlf-rk-icon { transition: transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+.tlf-prep-btn:hover:not(:disabled) .tlf-prep-rocket { background: rgb(255 255 255 / 0.24); }
+.tlf-prep-btn:hover:not(:disabled) .tlf-prep-rocket .tlf-rk-icon { transform: translateY(-2px); }
+.tlf-prep-kbd {
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  min-width: 22px;
+  padding: 0 6px;
+  margin-left: 2px;
+  border-radius: 6px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  font: 600 12px/1 var(--font-sans, system-ui);
+  color: rgb(255 255 255 / 0.85);
+}
 .tlf-prep-btn:active:not(:disabled) { transform: translateY(0); filter: brightness(0.96); }
 .tlf-prep-btn:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 3px; }
 .tlf-prep-btn:disabled { filter: saturate(0.9); }
@@ -1006,3 +1044,8 @@ a:hover .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
   .tlf-pad-vent,
   .tlf-pad-beacon { animation: none; }
 }
+
+/* Footer: a soft fade from the page into the footer surface, and a closing
+   wordmark that dissolves toward the bottom. */
+.tlf-footer { background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--color-surface) 60%, transparent) 240px); }
+.tlf-footer-mark { -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); }

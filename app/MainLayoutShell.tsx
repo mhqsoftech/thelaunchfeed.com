@@ -1078,35 +1078,31 @@ export default function MainLayoutShell({
       </div>
 
       {/* Footer */}
-      <footer className="border-t border-hairline bg-surface/40 tlf-safe-bottom">
-        <div className="mx-auto max-w-[1600px] px-4 lg:px-6 pt-10 pb-8 xl:pb-28 space-y-10">
+      <footer className="tlf-footer border-t border-hairline tlf-safe-bottom">
+        <div className="mx-auto max-w-[1600px] px-4 lg:px-6 pt-12 pb-8 xl:pb-28 space-y-12">
           {/* Launch call-to-action */}
-          <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-hairline bg-card shadow-card px-5 py-6 sm:px-8 sm:py-7 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
-            <div className="relative space-y-1.5 max-w-2xl">
-              <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-ink text-balance">
+          <div className="relative overflow-hidden rounded-[28px] border border-hairline bg-card px-5 py-7 sm:px-10 sm:py-9 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+            <div className="tlf-prep-glow pointer-events-none absolute inset-x-0 top-0 h-48" aria-hidden />
+            <div className="relative space-y-2 max-w-2xl">
+              <h2 className="text-[22px] sm:text-[28px] font-semibold tracking-tight leading-tight text-ink text-balance">
                 Put it in front of makers at the next 6:00 AM IST batch.
               </h2>
-              <p className="text-sm text-ink-dim leading-relaxed">
-                Free launches earn a dofollow backlink and a shot at the daily, weekly and monthly boards. Paid launches add a
-                30-day spotlight.
+              <p className="text-sm sm:text-[15px] text-ink-dim leading-relaxed">
+                Free launches earn a dofollow backlink and a shot at the weekly and monthly boards. Paid launches add 30 days
+                of spotlight.
               </p>
             </div>
             <div className="relative flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
               <NextLaunchCountdown variant="compact" />
               {/* Phones: two equal buttons side by side; wider screens: inline. */}
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-                <Link
-                  href="/submit"
-                  className="inline-flex items-center justify-center gap-2 h-11 sm:h-10 px-2.5 sm:px-5 rounded-full border border-signal bg-signal text-white text-[13px] sm:text-sm font-semibold whitespace-nowrap shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-void"
-                >
-                  <span className="hidden sm:inline-flex" aria-hidden>
-                    <SignalMatrix size={14} />
-                  </span>
+                <RocketLaunchLink className="tlf-prep-btn inline-flex items-center justify-center gap-2 h-11 px-2.5 sm:px-5 rounded-full text-white text-[13px] sm:text-sm font-semibold whitespace-nowrap">
+                  <RocketIcon className="tlf-rk-icon hidden sm:block w-4 h-4 shrink-0" />
                   Launch your product
-                </Link>
+                </RocketLaunchLink>
                 <Link
                   href="/leaderboard/weekly"
-                  className="inline-flex items-center justify-center h-11 sm:h-10 px-2.5 sm:px-5 rounded-full border border-hairline bg-card text-[13px] sm:text-sm font-medium text-ink whitespace-nowrap transition-colors hover:border-ink-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-void"
+                  className="inline-flex items-center justify-center h-11 px-2.5 sm:px-5 rounded-full border border-hairline bg-card text-[13px] sm:text-sm font-medium text-ink whitespace-nowrap transition-colors hover:border-ink-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-void"
                 >
                   This week&apos;s best
                 </Link>
@@ -1114,19 +1110,18 @@ export default function MainLayoutShell({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-x-8 gap-y-10">
-            <div className="col-span-2 space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-x-8 gap-y-10 px-1">
+            <div className="col-span-2 space-y-4 lg:pr-8">
               <Link href="/" className="inline-flex items-center gap-2" aria-label="The Launch Feed — home">
                 <LaunchFeedLogo size={22} />
                 <span className="font-display font-black text-lg tracking-wide uppercase text-ink">
                   The Launch <span className="text-signal">Feed</span>
                 </span>
               </Link>
-              <p className="text-sm text-ink-dim leading-relaxed max-w-sm">
-                The daily leaderboard for new software and AI products. Founders launch free, the community votes, and
-                the best tools graduate to the weekly, monthly and all-time boards.
+              <p className="text-[13px] text-ink-dim leading-relaxed max-w-sm">
+                The leaderboard for new software and AI products. Founders launch free, the community votes, and the best
+                tools rise to the weekly, monthly and all-time boards.
               </p>
-              <p className="text-xs font-mono text-signal font-semibold">ship. vote. rise.</p>
               <div className="flex items-center gap-2">
                 {[
                   { href: "https://x.com/thelaunchfeed", label: "X (Twitter)", d: "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z", fill: true },
@@ -1139,9 +1134,9 @@ export default function MainLayoutShell({
                     target="_blank"
                     rel="noopener"
                     aria-label={`The Launch Feed on ${s.label}`}
-                    className="w-9 h-9 flex items-center justify-center rounded-full border border-hairline bg-card text-ink-dim hover:text-ink hover:border-ink-faint transition-colors"
+                    className="w-9 h-9 flex items-center justify-center rounded-full border border-hairline bg-card text-ink-dim hover:text-signal hover:border-signal/40 transition-colors"
                   >
-                    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" className="w-[15px] h-[15px] fill-current" aria-hidden="true">
                       <path d={s.d} />
                     </svg>
                   </a>
@@ -1197,13 +1192,13 @@ export default function MainLayoutShell({
           <FeaturedOnFooterBar />
 
           {/* Closing wordmark, sized to the footer's width (the links above carry the semantics). */}
-          <div aria-hidden="true" className="[container-type:inline-size] select-none">
-            <p className="font-display font-black uppercase leading-[0.85] whitespace-nowrap text-center text-ink/[0.08] text-[11cqw]">
+          <div aria-hidden="true" className="tlf-footer-mark [container-type:inline-size] select-none">
+            <p className="font-display font-black uppercase leading-[0.85] whitespace-nowrap text-center text-ink/[0.07] text-[11cqw]">
               The Launch <span className="text-signal/25">Feed</span>
             </p>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-6 border-t border-hairline text-xs text-ink-faint">
+          <div className="-mt-4 flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-6 border-t border-hairline text-xs text-ink-faint">
             <p>© {new Date().getFullYear()} The Launch Feed. All rights reserved.</p>
             <div className="flex items-center gap-3">
               <a href="https://x.com/menajulm" target="_blank" rel="noopener" className="flex items-center gap-2 hover:text-ink transition-colors">
@@ -1286,11 +1281,11 @@ function FooterColumn({
   links: Array<{ href: string; label: string; external?: boolean }>;
   extra?: React.ReactNode;
 }) {
-  const cls = "text-ink-dim hover:text-signal transition-colors";
+  const cls = "text-ink-dim hover:text-ink underline-offset-4 decoration-hairline hover:underline transition-colors";
   return (
-    <nav aria-label={title} className="space-y-3.5">
-      <h2 className="text-sm font-semibold text-ink">{title}</h2>
-      <ul className="space-y-2.5 text-sm">
+    <nav aria-label={title} className="space-y-4">
+      <h2 className="text-xs font-semibold tracking-wide text-ink-faint">{title}</h2>
+      <ul className="space-y-2.5 text-[13px]">
         {links.map((l) => (
           <li key={l.href}>
             {l.external ? (

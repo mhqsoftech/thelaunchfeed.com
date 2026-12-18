@@ -241,10 +241,19 @@ export function AutofillStart({
               type="submit"
               disabled={isExtracting}
               aria-busy={isExtracting}
-              className="tlf-prep-btn group inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-semibold text-white disabled:cursor-wait sm:rounded-full"
+              // While prepping, the button fills like a fuel gauge with the pre-flight progress.
+              style={{ "--fuel": `${isExtracting ? Math.max(8, progress) : 0}%` } as React.CSSProperties}
+              className="tlf-prep-btn inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-3 rounded-xl pl-1.5 pr-5 text-[15px] font-semibold text-white disabled:cursor-wait sm:rounded-full"
             >
-              <RocketIcon className={`tlf-rk-icon h-5 w-5 shrink-0 ${isExtracting ? "tlf-rk-prepping" : ""}`} />
+              <span className="tlf-prep-rocket h-9 w-9" aria-hidden>
+                <RocketIcon className={`tlf-rk-icon h-[18px] w-[18px] ${isExtracting ? "tlf-rk-prepping" : ""}`} />
+              </span>
               <span>{isExtracting ? "Prepping launch" : "Prep my launch"}</span>
+              {!isExtracting && (
+                <kbd className="tlf-prep-kbd hidden sm:inline-flex" aria-hidden>
+                  ↵
+                </kbd>
+              )}
             </button>
           </div>
 

@@ -40,6 +40,16 @@ import {
 } from "../lib/revenueTelemetrySDK";
 
 /** Shown when autofill can't run; raw provider errors never reach visitors. */
+/**
+ * The revenue SDK step (section 06) is hidden from makers for now. Flip to
+ * true to bring it back; the step list, progress and numbering follow.
+ */
+const SHOW_REVENUE_SDK = false;
+/** Steps shown in the form, in order. */
+const VISIBLE_STEPS = SHOW_REVENUE_SDK ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 7];
+/** Display number for a step ("06" for FAQ when the SDK step is hidden). */
+const stepNo = (step: number) => String(VISIBLE_STEPS.indexOf(step) + 1).padStart(2, "0");
+
 const AUTOFILL_MANUAL_NOTICE = "Autofill isn't available right now. Please enter your product details manually below.";
 
 /** Shown before submitting and on the confirmation screen. */
@@ -1296,8 +1306,8 @@ export default function SubmitClientView({
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
-  const TOTAL_STEPS = 7;
-  const completedSteps = [1, 2, 3, 4, 5, 6, 7].filter(getStepStatus).length;
+  const TOTAL_STEPS = VISIBLE_STEPS.length;
+  const completedSteps = VISIBLE_STEPS.filter(getStepStatus).length;
   const progressPercent = Math.round((completedSteps / TOTAL_STEPS) * 100);
 
   // Per-section granular progress: what fraction of each step's fields are filled.
@@ -2027,10 +2037,10 @@ export default function SubmitClientView({
     { id: "section-02", step: 2, title: "02. Pitch & Tiers", sub: "Summary, features, pricing", optional: false },
     { id: "section-03", step: 3, title: "03. Architecture", sub: "Tech stack, infra, API", optional: true, next: "section-04" },
     { id: "section-04", step: 4, title: "04. Founder Story", sub: "Origin, thesis", optional: true, next: "section-05" },
-    { id: "section-05", step: 5, title: "05. Changelog", sub: "Release notes, milestones", optional: true, next: "section-06" },
+    { id: "section-05", step: 5, title: "05. Changelog", sub: "Release notes, milestones", optional: true, next: SHOW_REVENUE_SDK ? "section-06" : "section-07" },
     { id: "section-06", step: 6, title: "06. Revenue SDK", sub: "Automated SDK integration", optional: true, next: "section-07" },
-    { id: "section-07", step: 7, title: "07. FAQ & Support", sub: "FAQ pairs, support info", optional: false },
-  ];
+    { id: "section-07", step: 7, title: `${stepNo(7)}. FAQ & Support`, sub: "FAQ pairs, support info", optional: false },
+  ].filter((d) => VISIBLE_STEPS.includes(d.step));
 
   const formHasContent =
     Object.entries(formData).some(([k, v]) =>
@@ -2407,9 +2417,11 @@ export default function SubmitClientView({
                   type="submit"
                   disabled={isExtracting}
                   aria-busy={isExtracting}
-                  className="tlf-prep-btn min-h-[42px] sm:min-h-0 px-5 py-2 bg-signal text-white text-xs font-bold uppercase hover:bg-signal/90 transition-colors shrink-0 disabled:opacity-90 cursor-pointer disabled:cursor-wait flex items-center justify-center gap-2"
+                  className="tlf-prep-btn min-h-[42px] sm:min-h-0 rounded-full pl-1 pr-4 py-1 text-white text-xs font-semibold shrink-0 cursor-pointer disabled:cursor-wait flex items-center justify-center gap-2"
                 >
-                  <RocketIcon className={`tlf-rk-icon w-4 h-4 shrink-0 ${isExtracting ? "tlf-rk-prepping" : ""}`} />
+                  <span className="tlf-prep-rocket h-7 w-7" aria-hidden>
+                    <RocketIcon className={`tlf-rk-icon w-4 h-4 ${isExtracting ? "tlf-rk-prepping" : ""}`} />
+                  </span>
                   <span>{isExtracting ? "Prepping launch" : "Prep my launch"}</span>
                 </button>
                 {(() => {
@@ -3434,7 +3446,8 @@ export default function SubmitClientView({
               </div>
             </div>
 
-            {/* Section 06: Automated Revenue Provider SDK Integration (OPTIONAL) */}
+            {/* Section 06: Automated Revenue Provider SDK Integration (OPTIONAL, hidden for now) */}
+            {SHOW_REVENUE_SDK && (
             <div id="section-06" className="border border-hairline bg-surface/30 p-4 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
                 <h2 className="font-mono text-sm sm:text-base font-bold text-ink uppercase tracking-wider flex items-center gap-2">
@@ -3632,12 +3645,13 @@ export default function SubmitClientView({
                 )}
               </div>
             </div>
+            )}
 
             {/* Section 07: 360° FAQ & Support */}
             <div id="section-07" className="border border-hairline bg-surface/30 p-4 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
                 <h2 className="font-mono text-sm sm:text-base font-bold text-ink uppercase tracking-wider">
-                  07. 360° FAQ & Support
+                  {stepNo(7)}. 360° FAQ & Support
                 </h2>
                 <span className="text-xs text-ink-faint">TAB 6 SPECS</span>
               </div>
@@ -4442,7 +4456,7 @@ export default function SubmitClientView({
               </div>
               )}
 
-              {!isStepSkipped(6) && (
+              {!isStepSkipped(7) && (
               <div className="border border-hairline bg-surface/30 p-6 space-y-4 font-mono text-xs">
                 <div className="border-b border-hairline pb-2 flex items-center justify-between">
                   <h2 className="text-sm font-bold text-ink uppercase tracking-wider">
