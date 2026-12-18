@@ -1079,7 +1079,7 @@ export default function MainLayoutShell({
 
       {/* Footer */}
       <footer className="tlf-footer border-t border-hairline tlf-safe-bottom">
-        <div className="mx-auto max-w-[1600px] px-4 lg:px-6 pt-12 pb-8 xl:pb-28 space-y-12">
+        <div className="mx-auto max-w-[1600px] px-4 lg:px-6 pt-12 pb-0 space-y-12">
           {/* Launch call-to-action */}
           <div className="relative overflow-hidden rounded-[28px] border border-hairline bg-card px-5 py-7 sm:px-10 sm:py-9 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
             <div className="tlf-prep-glow pointer-events-none absolute inset-x-0 top-0 h-48" aria-hidden />
@@ -1191,14 +1191,7 @@ export default function MainLayoutShell({
 
           <FeaturedOnFooterBar />
 
-          {/* Closing wordmark, sized to the footer's width (the links above carry the semantics). */}
-          <div aria-hidden="true" className="tlf-footer-mark [container-type:inline-size] select-none">
-            <p className="font-display font-black uppercase leading-[0.85] whitespace-nowrap text-center text-ink/[0.07] text-[11cqw]">
-              The Launch <span className="text-signal/25">Feed</span>
-            </p>
-          </div>
-
-          <div className="-mt-4 flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-6 border-t border-hairline text-xs text-ink-faint">
+          <div className="relative z-10 flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-6 border-t border-hairline text-xs text-ink-faint">
             <p>© {new Date().getFullYear()} The Launch Feed. All rights reserved.</p>
             <div className="flex items-center gap-3">
               <a href="https://x.com/menajulm" target="_blank" rel="noopener" className="flex items-center gap-2 hover:text-ink transition-colors">
@@ -1222,6 +1215,14 @@ export default function MainLayoutShell({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Closing wordmark, flush with the footer's bottom edge and fading up
+            into the bar above (the links above carry the semantics). */}
+        <div aria-hidden="true" className="tlf-footer-mark pointer-events-none mx-auto max-w-[1600px] px-4 lg:px-6 -mt-2 sm:-mt-6 [container-type:inline-size] select-none overflow-hidden">
+          <p className="font-display font-black uppercase leading-[0.78] whitespace-nowrap text-center text-ink/[0.08] text-[11cqw] translate-y-[6%]">
+            The Launch <span className="text-signal/25">Feed</span>
+          </p>
         </div>
       </footer>
 

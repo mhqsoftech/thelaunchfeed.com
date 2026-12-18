@@ -1048,4 +1048,4 @@ a:hover .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
 /* Footer: a soft fade from the page into the footer surface, and a closing
    wordmark that dissolves toward the bottom. */
 .tlf-footer { background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--color-surface) 60%, transparent) 240px); }
-.tlf-footer-mark { -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); }
+.tlf-footer-mark { -webkit-mask-image: linear-gradient(to top, #000 30%, transparent 100%); mask-image: linear-gradient(to top, #000 30%, transparent 100%); }
