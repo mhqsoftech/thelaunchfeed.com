@@ -94,7 +94,7 @@ export async function saveDirectoryEmbed(input: {
       where: { key: SETTING_KEY },
     });
 
-    let items: DirectoryEmbedItem[] =
+    const items: DirectoryEmbedItem[] =
       row && Array.isArray(row.value) ? (row.value as unknown as DirectoryEmbedItem[]) : [];
 
     const now = new Date().toISOString();

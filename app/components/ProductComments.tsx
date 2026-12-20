@@ -7,20 +7,18 @@ import {
   postComment,
   reportComment,
 } from "@/app/actions/comments";
-import { getStoredSession, UserSession, slugify } from "@/app/data";
+import { getStoredSession, UserSession } from "@/app/data";
 
 type CommentRow = Awaited<ReturnType<typeof listCommentsForSlug>>[number];
 
 export default function ProductComments({
   productSlug,
   productName,
-  makerName,
   makerHandle,
   initialComments,
 }: {
   productSlug: string;
   productName: string;
-  makerName?: string;
   makerHandle?: string;
   initialComments?: CommentRow[];
 }) {
@@ -48,7 +46,7 @@ export default function ProductComments({
     const onAuth = () => setSession(getStoredSession());
     window.addEventListener("authChanged", onAuth);
     return () => window.removeEventListener("authChanged", onAuth);
-  }, [refresh]);
+  }, [refresh, initialComments]);
 
   const cleanMakerHandle = makerHandle?.replace(/^@/, "").toLowerCase();
   const isFounder =
@@ -91,15 +89,15 @@ export default function ProductComments({
   };
 
   return (
-    <section className="border border-hairline bg-surface/30 mt-8 font-mono" id="comments">
+    <section className="scroll-mt-5 rounded-2xl border border-hairline bg-card overflow-hidden" id="comments">
       <div className="border-b border-hairline px-4 py-3 sm:px-6 flex items-center justify-between flex-wrap gap-2">
-        <div className="text-xs uppercase font-bold text-ink flex items-center gap-2">
-          <span>Community Discussion</span>
+        <div className="text-xl tracking-tight font-semibold text-ink flex items-center gap-2">
+          <h2>Discussion</h2>
           <span className="px-2 py-0.5 text-[10px] bg-void border border-hairline text-ink-dim">
             {comments.length}
           </span>
         </div>
-        <div className="text-[10px] uppercase text-ink-dim font-bold flex items-center gap-1.5">
+        <div className="text-xs text-ink-dim font-bold flex items-center gap-1.5">
           {isFounder ? (
             <span className="text-signal border border-signal/40 bg-void px-2 py-0.5 inline-flex items-center gap-1.5 font-bold">
               <svg
@@ -132,7 +130,7 @@ export default function ProductComments({
       <ul className="divide-y divide-hairline">
         {roots.map((c) => {
           const replies = repliesOf(c.id);
-          const isOwn = !!session && c.userEmail === session.email;
+          const isOwn = !!session && c.userId === session.id;
           return (
             <li key={c.id} className="p-4 sm:p-5 space-y-3">
               <CommentRow
@@ -146,7 +144,7 @@ export default function ProductComments({
                 <div className="mt-2 pl-4 sm:pl-6">
                   {replyTo === c.id ? (
                     <div className="space-y-2 border border-hairline bg-void p-3">
-                      <div className="text-[10px] uppercase text-signal font-bold flex items-center gap-1">
+                      <div className="text-xs text-signal font-bold flex items-center gap-1">
                         <span>Replying as Founder</span>
                       </div>
                       <textarea
@@ -154,7 +152,7 @@ export default function ProductComments({
                         onChange={(e) => setReplyBody(e.target.value)}
                         rows={2}
                         placeholder="Reply as founder…"
-                        className="w-full p-2 text-xs font-mono bg-surface border border-hairline focus:outline-none focus:border-signal text-ink"
+                        className="w-full p-2 text-xs bg-surface border border-hairline focus:outline-none focus:border-signal text-ink"
                       />
                       <div className="flex justify-end gap-2">
                         <button
@@ -163,7 +161,7 @@ export default function ProductComments({
                             setReplyTo(null);
                             setReplyBody("");
                           }}
-                          className="text-[10px] uppercase font-bold px-2.5 py-1 border border-hairline text-ink-dim hover:text-ink cursor-pointer"
+                          className="text-xs font-bold px-2.5 py-1 border border-hairline text-ink-dim hover:text-ink cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -171,7 +169,7 @@ export default function ProductComments({
                           type="button"
                           onClick={() => post(c.id)}
                           disabled={!replyBody.trim() || pending}
-                          className="text-[10px] uppercase font-bold px-3 py-1 bg-signal text-void hover:bg-signal/90 disabled:opacity-30 cursor-pointer"
+                          className="text-xs font-bold px-3 py-1 bg-signal text-on-signal hover:bg-signal/90 disabled:opacity-30 cursor-pointer"
                         >
                           Post Reply →
                         </button>
@@ -184,7 +182,7 @@ export default function ProductComments({
                         setReplyTo(c.id);
                         setReplyBody("");
                       }}
-                      className="text-[10px] uppercase font-bold text-ink-dim hover:text-signal cursor-pointer flex items-center gap-1"
+                      className="text-xs font-bold text-ink-dim hover:text-signal cursor-pointer flex items-center gap-1"
                     >
                       <span>↩ Reply as founder</span>
                     </button>
@@ -194,7 +192,7 @@ export default function ProductComments({
               {replies.length > 0 && (
                 <ul className="mt-3 pl-3 sm:pl-6 border-l-2 border-hairline space-y-3">
                   {replies.map((r) => {
-                    const rIsOwn = !!session && r.userEmail === session.email;
+                    const rIsOwn = !!session && r.userId === session.id;
                     return (
                       <li key={r.id} className="pl-2 sm:pl-3">
                         <CommentRow
@@ -224,10 +222,10 @@ export default function ProductComments({
       <div className="border-t border-hairline p-4 sm:p-6 bg-surface/50">
         {session ? (
           <div className="space-y-3">
-            <div className="text-[11px] uppercase text-ink-dim flex items-center gap-2 flex-wrap">
+            <div className="text-xs text-ink-dim flex items-center gap-2 flex-wrap">
               <span>Posting as <strong className="text-ink">{session.name}</strong> ({session.handle})</span>
               {isFounder && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase bg-signal text-void rounded-lg">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase bg-signal text-on-signal rounded-lg">
                   <svg
                     className="w-2.5 h-2.5 shrink-0"
                     viewBox="0 0 24 24"
@@ -248,7 +246,7 @@ export default function ProductComments({
               onChange={(e) => setBody(e.target.value)}
               rows={3}
               placeholder={`Ask a question or leave feedback for ${productName}…`}
-              className="w-full p-3 text-xs font-mono bg-void border border-hairline focus:outline-none focus:border-signal text-ink leading-relaxed placeholder:text-ink-faint"
+              className="w-full p-3 text-sm bg-void border border-hairline focus:outline-none focus:border-signal text-ink leading-relaxed placeholder:text-ink-faint"
             />
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[10px] text-ink-faint">
@@ -258,7 +256,7 @@ export default function ProductComments({
                 type="button"
                 onClick={() => post()}
                 disabled={!body.trim() || pending}
-                className="text-xs uppercase font-bold px-4 py-2 bg-ink text-void hover:bg-ink-dim transition-colors disabled:opacity-30 cursor-pointer"
+                className="text-sm font-bold px-4 py-2 bg-ink text-void hover:bg-ink-dim transition-colors disabled:opacity-30 cursor-pointer"
               >
                 Post Comment →
               </button>
@@ -267,7 +265,7 @@ export default function ProductComments({
         ) : (
           <div className="text-xs text-ink-dim">
             <Link
-              href={`/handler/sign-in?after_auth_return_to=/product/${slugify(productName)}`}
+              href={`/handler/sign-in?after_auth_return_to=/product/${encodeURIComponent(productSlug)}`}
               className="text-ink font-bold underline underline-offset-2 hover:text-signal"
             >
               Sign in
@@ -316,7 +314,7 @@ function CommentRow({
   );
 
   return (
-    <div className={`font-mono space-y-1.5 ${isCommentFounder ? "border-l-2 border-signal pl-3 sm:pl-4 py-1 bg-signal/[0.03]" : ""}`}>
+    <div className={`space-y-1.5 ${isCommentFounder ? "border-l-2 border-signal pl-3 sm:pl-4 py-1 bg-signal/[0.03]" : ""}`}>
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap text-xs">
           {c.hasFounderPage === false ? (
@@ -324,7 +322,7 @@ function CommentRow({
             <span className="font-bold text-ink flex items-center gap-1.5">{author}</span>
           ) : (
             <Link
-              href={`/founder/${slugify(c.userHandle?.replace(/^@/, "") || c.userName)}`}
+              href={`/founder/${encodeURIComponent(c.userHandle?.replace(/^@/, "") || c.userName)}`}
               className="font-bold text-ink hover:underline hover:text-signal transition-colors flex items-center gap-1.5"
             >
               {author}
@@ -334,7 +332,7 @@ function CommentRow({
 
           {/* Distinctive Founder Tag */}
           {isCommentFounder && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider bg-signal text-void rounded-lg shadow-xs">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-signal text-on-signal rounded-lg shadow-xs">
               <svg className="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
               </svg>
@@ -343,7 +341,7 @@ function CommentRow({
           )}
 
           {reply && (
-            <span className="text-[9px] font-mono uppercase text-ink-dim px-1.5 py-0.2 border border-hairline">
+            <span className="text-[9px] uppercase text-ink-dim px-1.5 py-0.2 border border-hairline">
               reply
             </span>
           )}
@@ -358,7 +356,7 @@ function CommentRow({
           {new Date(c.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
         </time>
       </div>
-      <div className="text-xs text-ink whitespace-pre-wrap leading-relaxed">
+      <div className="text-sm text-ink whitespace-pre-wrap leading-relaxed">
         {c.body}
       </div>
       {canFlag && (
@@ -366,7 +364,7 @@ function CommentRow({
           <button
             type="button"
             onClick={onFlag}
-            className="text-[10px] uppercase text-ink-faint hover:text-signal cursor-pointer transition-colors"
+            className="text-xs text-ink-faint hover:text-signal cursor-pointer transition-colors"
           >
             ⚑ Report
           </button>

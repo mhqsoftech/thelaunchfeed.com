@@ -860,146 +860,54 @@ export default function ProfileClientView({
     <MainLayoutShell>
       <div className="space-y-5 sm:space-y-6 pb-16 font-mono text-ink">
         <h1 className="sr-only">Your Profile</h1>
-        {/* ── Sticky Tab Header & Attached Preview Sub-Strip ── */}
-        <div className="sticky -top-4 z-30 bg-void -mt-4 pt-4 border-b border-hairline shrink-0">
-          {/* Wraps instead of overflowing: with the side rails the column can be
-              ~640px, so the action buttons drop to their own right-aligned row. */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 sm:gap-x-4 pb-2.5">
-            {/* Left cluster: back-nav + tab buttons */}
-            <div className="w-full sm:w-auto min-w-0 flex items-center gap-1.5 sm:gap-3">
-              {/* Mobile compact back button */}
-              <Link
-                href="/"
-                title="Back to Launch Feed"
-                className="sm:hidden h-7 w-7 border border-hairline bg-surface hover:bg-raised text-ink flex items-center justify-center shrink-0 text-xs font-mono font-bold transition-colors"
-              >
-                ←
-              </Link>
-
-              {/* Desktop full back link */}
-              <Link
-                href="/"
-                className="hidden sm:flex text-xs font-mono text-ink-dim hover:text-ink items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap"
-              >
-                ← Back to Launch Feed
-              </Link>
-              <span className="hidden sm:block h-4 w-px bg-hairline shrink-0" aria-hidden />
-
-              {/* 4 Tabs: fit 100% of remaining width on mobile */}
-              <div className="flex-1 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1">
-                {(
-                  [
-                    { id: "products", label: "MY PRODUCTS", shortLabel: "Products" },
-                    { id: "subscriptions", label: "SUBSCRIPTIONS", shortLabel: "Subs" },
-                    { id: "saved", label: "SAVED", shortLabel: "Saved" },
-                    { id: "settings", label: "SETTINGS", shortLabel: "Settings" },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(tab.id);
-                      setIsPreviewing(false);
-                    }}
-                    className={`h-7 px-1 sm:px-3 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0 whitespace-nowrap inline-flex items-center justify-center border text-center ${
-                      !isPreviewing && activeTab === tab.id
-                        ? "bg-signal/10 text-signal border-signal/50"
-                        : "text-ink-dim hover:text-ink hover:border-ink-dim border-hairline bg-transparent"
-                    }`}
-                  >
-                    <span className="sm:hidden">{tab.shortLabel}</span>
-                    <span className="hidden sm:inline">{tab.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {initialIsAdmin && <Link href="/directory-orders" className="text-xs font-semibold text-signal hover:underline">Directory orders →</Link>}
-            {/* Action buttons: Single row across 100% mobile width */}
-            <div className="w-full grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:justify-end sm:w-auto sm:ml-auto sm:items-center sm:gap-1.5">
-              <button
-                type="button"
-                onClick={() => setIsPreviewing(!isPreviewing)}
-                className={`h-7 px-1.5 sm:px-3 text-[10px] sm:text-[11px] font-mono font-bold border transition-colors shrink-0 inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap text-center ${
-                  isPreviewing
-                    ? "border-signal/60 bg-signal/15 text-signal"
-                    : "border-signal/40 bg-signal/5 text-signal hover:bg-signal/10"
-                }`}
-              >
-                {isPreviewing ? (
-                  <>
-                    <span className="sm:hidden">← Dashboard</span>
-                    <span className="hidden sm:inline">← Back to Dashboard</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="sm:hidden">Preview</span>
-                    <span className="hidden sm:inline">Preview Public Profile</span>
-                  </>
-                )}
-              </button>
-
-              {isAdmin ? (
-                <Link
-                  href="/admin"
-                  className="h-7 px-1.5 sm:px-3 text-[10px] sm:text-[11px] font-mono font-bold border border-hairline bg-surface text-ink hover:border-signal hover:text-signal transition-colors shrink-0 inline-flex items-center justify-center gap-1 whitespace-nowrap text-center"
-                  title="Admin Dashboard"
-                >
-                  <svg
-                    className="w-3.5 h-3.5 text-signal shrink-0"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M12 2L3 7v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V7l-9-5z" />
-                    <circle cx="12" cy="11" r="2" />
-                    <path d="M12 16v1" />
-                  </svg>
-                  <span className="sm:hidden">Admin</span>
-                  <span className="hidden sm:inline">Dashboard</span>
+        <div className="@container sticky -top-4 z-30 bg-void -mt-4 pt-4 border-b border-hairline font-sans">
+          <div className="flex items-center gap-1.5 @lg:gap-3 pb-2.5 text-[13px] font-medium">
+            <Link href="/" aria-label="Back to Launch Feed" title="Back to Launch Feed"
+              className="flex h-9 min-w-8 gap-1.5 items-center text-ink-dim hover:text-ink mr-auto">
+              <ProfileIcon path="M20 12H4m7-7-7 7 7 7" />
+              <span className="hidden @xl:inline">Launch Feed</span>
+            </Link>
+            <button type="button" onClick={() => setIsPreviewing(!isPreviewing)}
+              title={isPreviewing ? "Exit preview" : "Preview public profile"} aria-pressed={isPreviewing}
+              className="inline-flex h-9 min-w-8 justify-center items-center gap-1.5 text-ink-dim hover:text-signal aria-pressed:text-signal cursor-pointer">
+              <ProfileIcon path="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" />
+              <span className={isAdmin ? "sr-only @md:not-sr-only" : ""}>{isPreviewing ? "Exit preview" : "Preview"}{!isPreviewing && <span className="hidden @2xl:inline"> profile</span>}</span>
+            </button>
+            <span aria-hidden className="hidden @md:block w-px h-5 bg-hairline" />
+            {isAdmin ? (
+              <>
+                <Link href="/admin" title="Admin Dashboard" className="inline-flex h-9 px-2.5 @lg:px-3 items-center gap-1.5 rounded-xl border border-hairline bg-card hover:border-signal/50">
+                  <ProfileIcon path="M12 2 3 6v6q0 7 9 10 9-3 9-10V6L12 2ZM8 12l3 3 5-6" />
+                  <span className="hidden @sm:inline">Dashboard</span><span className="@sm:hidden">Admin</span>
                 </Link>
-              ) : (
-                <Link
-                  href="/submit"
-                  className="h-7 px-1.5 sm:px-3 text-[10px] sm:text-[11px] font-mono font-bold bg-signal text-void hover:bg-signal/80 transition-colors shrink-0 inline-flex items-center justify-center gap-1 whitespace-nowrap text-center"
-                >
-                  <span className="sm:hidden">+ Launch</span>
-                  <span className="hidden sm:inline">+ Launch New</span>
+                <Link href="/directory-orders" className="inline-flex h-9 items-center px-2.5 @lg:px-3 rounded-xl gap-1.5 bg-signal-dim text-signal font-semibold hover:bg-signal/15 border border-signal/25">
+                  <ProfileIcon path="M8 5H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M8 3h8v4H8zM8 14l3 3 5-6" />
+                  <span><span className="hidden @xs:inline">Directory </span><span className="@xs:lowercase">Orders</span></span>
                 </Link>
-              )}
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="h-7 px-1.5 sm:px-3 text-[10px] sm:text-[11px] font-mono font-bold border border-hairline text-ink-dim hover:text-signal hover:border-signal/50 transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center whitespace-nowrap text-center"
-              >
-                Logout
-              </button>
-            </div>
+              </>
+            ) : (
+              <Link href="/submit" className="inline-flex h-9 items-center rounded-xl px-3 bg-signal text-on-signal font-semibold hover:opacity-90">+ Launch<span className="hidden @md:inline">&nbsp;product</span></Link>
+            )}
+            <button type="button" onClick={handleLogout} title="Log out" aria-label="Log out"
+              className="grid size-9 place-items-center rounded-xl text-ink-dim hover:text-signal hover:bg-surface cursor-pointer">
+              <ProfileIcon path="M10 3H4v18h6m-1-9h12m-5-5 5 5-5 5" />
+            </button>
           </div>
-
-          {/* Attached Minimal Preview Sub-Strip */}
-          {isPreviewing && (
-            <div className="py-1.5 border-t border-hairline/60 flex items-center justify-between gap-2 font-mono">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-signal shrink-0" />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-signal truncate">
-                  Preview Mode · Live Profile
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsPreviewing(false)}
-                className="text-[10px] uppercase font-bold text-ink-dim hover:text-signal transition-colors cursor-pointer shrink-0"
-              >
-                Exit ✕
+          <nav aria-label="Profile sections" className="flex items-center justify-between @md:justify-start @md:gap-6 @xl:gap-8">
+            {([
+              ["products", "My products", "M12 2 2 7v10l10 5 10-5V7L12 2ZM2 7l10 5 10-5m-10 5v10M7 4.5l10 5"],
+              ["subscriptions", "Subscriptions", "M2 5h20v14H2zM2 10h20M6 15h3"],
+              ["saved", "Saved", "M5 3h14v18l-7-5-7 5z"],
+              ["settings", "Settings", "M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z"],
+            ] as const).map(([id, label, path]) => (
+              <button key={id} type="button" onClick={() => { setActiveTab(id); setIsPreviewing(false); }}
+                aria-current={!isPreviewing && activeTab === id ? "page" : undefined}
+                className="inline-flex items-center h-11 @md:px-1 gap-2 rounded-none border-b-2 -mb-px border-transparent text-xs @sm:text-sm font-medium text-ink-dim hover:text-ink aria-[current=page]:text-signal aria-[current=page]:border-signal cursor-pointer">
+                <span className="hidden @md:inline"><ProfileIcon path={path} /></span>
+                {id === "products" ? <span><span className="hidden @sm:inline">My </span><span className="@sm:lowercase">Products</span></span> : label}
               </button>
-            </div>
-          )}
+            ))}
+          </nav>
         </div>
 
         {/* ═════════════════════════════════════════
@@ -1039,10 +947,10 @@ export default function ProfileClientView({
              ═══════════════════════════ */
           <div className="space-y-5 sm:space-y-6">
             {/* Profile Hero Card */}
-            <div className="border border-hairline bg-surface/40 p-4 sm:p-6 md:p-8 space-y-4">
+            <div className="rounded-2xl border border-hairline bg-card p-4 sm:p-6 space-y-4 font-sans">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-hairline pb-4">
                 <div className="flex items-start gap-3 sm:gap-4 min-w-0">
-                  <div className="w-12 h-12 sm:w-16 sm:h-16 bg-ink text-void border border-hairline shrink-0 rounded-lg flex items-center justify-center font-mono font-bold text-lg sm:text-2xl overflow-hidden">
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 bg-signal-dim text-signal border border-hairline shrink-0 rounded-full flex items-center justify-center font-semibold text-lg sm:text-2xl overflow-hidden">
                     {image || session.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img width="64" height="64"
@@ -1056,17 +964,17 @@ export default function ProfileClientView({
                   </div>
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h1 className="font-mono text-lg sm:text-2xl font-bold text-ink truncate leading-tight">
+                      <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-ink truncate leading-tight">
                         {session.name}
                       </h1>
-                      <span className="text-xs font-mono text-ink-dim shrink-0">
+                      <span className="text-sm text-ink-dim truncate">
                         {session.handle}
                       </span>
                     </div>
                     <p className="text-xs font-semibold text-signal">
                       {session.title}
                     </p>
-                    <p className="text-xs text-ink-dim max-w-lg leading-relaxed break-words hidden sm:block">
+                    <p className="text-sm text-ink-dim max-w-lg leading-relaxed break-words hidden sm:block">
                       {session.bio}
                     </p>
                   </div>
@@ -1169,7 +1077,7 @@ export default function ProfileClientView({
                     </a>
                   )}
                 </div>
-                <div className="text-[11px] font-mono text-ink-faint">
+                <div className="text-[11px] font-mono text-ink-faint [overflow-wrap:anywhere]">
                   Account ID:{" "}
                   <span className="text-ink">{session.id}</span>
                 </div>
@@ -2985,4 +2893,9 @@ export default function ProfileClientView({
       )}
     </MainLayoutShell>
   );
+}
+
+
+function ProfileIcon({ path }: { path: string }) {
+  return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={path} /></svg>;
 }

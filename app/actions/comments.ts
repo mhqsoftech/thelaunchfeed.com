@@ -20,19 +20,7 @@ export async function invalidateCommentsCache(_slug?: string) {
   return;
 }
 
-export async function listCommentsForSlug(productSlug: string): Promise<
-  Array<
-    Comment & {
-      userName: string;
-      userHandle: string;
-      userEmail: string;
-      userImage: string | null;
-      isFounder: boolean;
-      /** The author has a public founder page (public profile + a live product). */
-      hasFounderPage: boolean;
-    }
-  >
-> {
+export async function listCommentsForSlug(productSlug: string) {
   const normSlug = productSlug.toLowerCase().trim();
 
   const product = await prisma.product.findUnique({
@@ -59,26 +47,25 @@ export async function listCommentsForSlug(productSlug: string): Promise<
       isDeleted: false,
     },
     orderBy: { createdAt: "asc" },
-    include: {
+    select: {
+      id: true, parentId: true, body: true, createdAt: true, isFlagged: true, userId: true,
       user: {
         select: {
           id: true,
           name: true,
           username: true,
-          email: true,
           image: true,
           isProfilePublic: true,
-          _count: { select: { products: { where: { status: "LIVE" } } } },
+          _count: { select: { products: { where: { status: "LIVE", launchedAt: { lte: new Date() } } } } },
         },
       },
     },
   });
 
   const result = rows.map((r) => ({
-    ...r,
+    id: r.id, body: r.body, createdAt: r.createdAt, userId: r.userId, parentId: r.parentId, isFlagged: r.isFlagged,
     userName: r.user.name || r.user.username,
     userHandle: `@${r.user.username}`,
-    userEmail: r.user.email,
     userImage: r.user.image,
     isFounder: founderIds.has(r.userId) || founderIds.has(r.user.id),
     hasFounderPage: r.user.isProfilePublic && r.user._count.products > 0,

@@ -87,7 +87,12 @@ export async function toggleBookmark(productId: string): Promise<{ saved: boolea
   const user = await requireUser();
   await assertLiveProduct(productId);
 
-  const current = new Set(user.savedProductIds ?? []);
+  // An auth session may predate the previous toggle, even on a different server.
+  const { savedProductIds } = await prisma.user.findUniqueOrThrow({
+    where: { id: user.id },
+    select: { savedProductIds: true },
+  });
+  const current = new Set(savedProductIds);
   let saved: boolean;
   if (current.has(productId)) {
     current.delete(productId);
@@ -101,6 +106,7 @@ export async function toggleBookmark(productId: string): Promise<{ saved: boolea
     data: { savedProductIds: Array.from(current) },
   });
 
+  invalidateUserSessionCache(user.id);
   revalidatePath("/profile");
   return { saved };
 }

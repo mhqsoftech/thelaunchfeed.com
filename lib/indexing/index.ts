@@ -1,58 +1,19 @@
 /**
  * Web Search Indexing Engine for The Launch Feed
  *
- * Coordinates Google Web Search Indexing API (v3) and IndexNow protocol submissions.
- * Enforces Google's strict 200 requests/day quota and tracks all submissions in WebIndexingLog.
+ * Notifies participating search engines through IndexNow and tracks those
+ * notifications in WebIndexingLog. Google Search discovers pages through the
+ * sitemap and standard crawling.
  */
 
 import { prisma } from "@/lib/db";
-import { publishGoogleUrlNotification, IndexingNotificationType, GoogleIndexingResult } from "./google";
-import { submitToIndexNow, IndexNowResult } from "./indexnow";
+import { submitToIndexNow, type IndexNowResult } from "./indexnow";
 
-export const DAILY_GOOGLE_QUOTA = 200;
+export type IndexingNotificationType = "URL_UPDATED" | "URL_DELETED";
+
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com")
   .replace(/^http:\/\/localhost(:\d+)?/, "https://thelaunchfeed.com")
   .replace(/\/+$/, "");
-
-export interface DailyQuotaStatus {
-  usedToday: number;
-  limit: number;
-  remaining: number;
-  resetAt: Date;
-}
-
-/**
- * Calculates current UTC day boundaries and gets Google Indexing quota used today
- */
-export async function getDailyQuotaStatus(): Promise<DailyQuotaStatus> {
-  const now = new Date();
-  const startOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
-  const endOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0, 0));
-
-  let usedToday = 0;
-  try {
-    if (prisma?.webIndexingLog?.count) {
-      usedToday = await prisma.webIndexingLog.count({
-        where: {
-          engine: "GOOGLE",
-          submittedAt: { gte: startOfDay },
-          status: { in: ["SUCCESS", "FAILED"] },
-        },
-      });
-    }
-  } catch (err) {
-    console.warn("[web-indexing] Failed to query daily quota:", err);
-  }
-
-  const remaining = Math.max(0, DAILY_GOOGLE_QUOTA - usedToday);
-
-  return {
-    usedToday,
-    limit: DAILY_GOOGLE_QUOTA,
-    remaining,
-    resetAt: endOfDay,
-  };
-}
 
 /**
  * Normalizes a URL to full absolute production URL
@@ -71,17 +32,15 @@ export function normalizeUrl(pathOrUrl: string): string {
 
 export interface SubmitUrlOptions {
   type?: IndexingNotificationType;
-  engines?: ("GOOGLE" | "INDEXNOW")[];
 }
 
 export interface SubmissionResultSummary {
   url: string;
-  google?: GoogleIndexingResult | { skipped: boolean; reason: string };
   indexnow?: IndexNowResult;
 }
 
 /**
- * Submits a single URL to Google Web Indexing API and IndexNow
+ * Submits a single URL through IndexNow.
  */
 export async function submitUrl(
   rawUrl: string,
@@ -89,111 +48,47 @@ export async function submitUrl(
 ): Promise<SubmissionResultSummary> {
   const url = normalizeUrl(rawUrl);
   const type = options.type || "URL_UPDATED";
-  const engines = options.engines || ["GOOGLE", "INDEXNOW"];
 
   const summary: SubmissionResultSummary = { url };
 
-  // 1. Google Web Indexing API (Strict 200/day quota)
-  if (engines.includes("GOOGLE")) {
-    const quota = await getDailyQuotaStatus();
+  const inResult = await submitToIndexNow(url);
+  summary.indexnow = inResult;
 
-    if (quota.remaining <= 0) {
-      // Quota exhausted for today
-      try {
-        if (prisma?.webIndexingLog?.create) {
-          await prisma.webIndexingLog.create({
-            data: {
-              url,
-              engine: "GOOGLE",
-              type,
-              status: "SKIPPED_QUOTA",
-              errorMessage: `Daily quota of ${DAILY_GOOGLE_QUOTA} URLs reached for today. Will sync on next cycle.`,
-            },
-          });
-        }
-      } catch (logErr) {
-        console.warn("[web-indexing] Log create warning:", logErr);
-      }
-
-      summary.google = {
-        skipped: true,
-        reason: `Daily quota of ${DAILY_GOOGLE_QUOTA} URLs reached.`,
-      };
-    } else {
-      const gResult = await publishGoogleUrlNotification(url, type);
-      summary.google = gResult;
-
-      try {
-        if (prisma?.webIndexingLog?.create) {
-          await prisma.webIndexingLog.create({
-            data: {
-              url,
-              engine: "GOOGLE",
-              type,
-              status: gResult.success ? "SUCCESS" : "FAILED",
-              httpStatus: gResult.httpStatus,
-              responseBody: gResult.responseBody ? JSON.stringify(gResult.responseBody).slice(0, 4000) : null,
-              errorMessage: gResult.errorMessage || null,
-            },
-          });
-        }
-      } catch (logErr) {
-        console.warn("[web-indexing] Log create warning:", logErr);
-      }
+  try {
+    if (prisma?.webIndexingLog?.create) {
+      await prisma.webIndexingLog.create({
+        data: {
+          url,
+          engine: "INDEXNOW",
+          type,
+          status: inResult.success ? "SUCCESS" : "FAILED",
+          httpStatus: inResult.httpStatus,
+          responseBody: inResult.responseBody ? JSON.stringify(inResult.responseBody).slice(0, 4000) : null,
+          errorMessage: inResult.errorMessage || null,
+        },
+      });
     }
-  }
-
-  // 2. IndexNow Protocol (Bing, Yandex, etc.)
-  if (engines.includes("INDEXNOW")) {
-    const inResult = await submitToIndexNow(url);
-    summary.indexnow = inResult;
-
-    try {
-      if (prisma?.webIndexingLog?.create) {
-        await prisma.webIndexingLog.create({
-          data: {
-            url,
-            engine: "INDEXNOW",
-            type,
-            status: inResult.success ? "SUCCESS" : "FAILED",
-            httpStatus: inResult.httpStatus,
-            responseBody: inResult.responseBody ? JSON.stringify(inResult.responseBody).slice(0, 4000) : null,
-            errorMessage: inResult.errorMessage || null,
-          },
-        });
-      }
-    } catch (logErr) {
-      console.warn("[web-indexing] Log create warning:", logErr);
-    }
+  } catch (logErr) {
+    console.warn("[web-indexing] Log create warning:", logErr);
   }
 
   return summary;
 }
 
 /**
- * Submits a batch of URLs with rate limiting and quota enforcement (Max 200 latest for Google)
+ * Submits a batch of URLs to IndexNow.
  */
 export async function submitBatch(
   rawUrls: string[],
   options: SubmitUrlOptions = {}
 ): Promise<{
   total: number;
-  googleSubmitted: number;
-  googleSkippedQuota: number;
-  googleFailed: number;
   indexNowSubmitted: number;
   results: SubmissionResultSummary[];
 }> {
   const uniqueUrls = Array.from(new Set(rawUrls.map(normalizeUrl)));
   const results: SubmissionResultSummary[] = [];
-
-  let googleSubmitted = 0;
-  let googleSkippedQuota = 0;
-  let googleFailed = 0;
   let indexNowSubmitted = 0;
-
-  const quota = await getDailyQuotaStatus();
-  let availableGoogleQuota = quota.remaining;
 
   const logsToPersist: Array<{
     url: string;
@@ -205,66 +100,20 @@ export async function submitBatch(
     errorMessage?: string | null;
   }> = [];
 
-  // Submit to IndexNow in bulk first (IndexNow supports multi-URL batch)
-  if (!options.engines || options.engines.includes("INDEXNOW")) {
-    const inBatchResult = await submitToIndexNow(uniqueUrls);
-    if (inBatchResult.success) {
-      indexNowSubmitted = uniqueUrls.length;
-    }
-    for (const u of uniqueUrls) {
-      logsToPersist.push({
-        url: u,
-        engine: "INDEXNOW",
-        type: options.type || "URL_UPDATED",
-        status: inBatchResult.success ? "SUCCESS" : "FAILED",
-        httpStatus: inBatchResult.httpStatus,
-        responseBody: inBatchResult.responseBody ? JSON.stringify(inBatchResult.responseBody).slice(0, 4000) : null,
-        errorMessage: inBatchResult.errorMessage || null,
-      });
-    }
-  }
-
-  // Submit to Google Indexing API in paced sequential / mini-batch manner
+  // IndexNow accepts the URL batch in one request.
+  const inBatchResult = await submitToIndexNow(uniqueUrls);
+  if (inBatchResult.success) indexNowSubmitted = uniqueUrls.length;
   for (const url of uniqueUrls) {
-    if (options.engines && !options.engines.includes("GOOGLE")) {
-      continue;
-    }
-
-    if (availableGoogleQuota <= 0) {
-      googleSkippedQuota++;
-      logsToPersist.push({
-        url,
-        engine: "GOOGLE",
-        type: options.type || "URL_UPDATED",
-        status: "SKIPPED_QUOTA",
-        errorMessage: `Daily quota of ${DAILY_GOOGLE_QUOTA} reached.`,
-      });
-      results.push({
-        url,
-        google: { skipped: true, reason: `Daily limit of ${DAILY_GOOGLE_QUOTA} reached.` },
-      });
-      continue;
-    }
-
-    availableGoogleQuota--;
-    const gResult = await publishGoogleUrlNotification(url, options.type || "URL_UPDATED");
-    if (gResult.success) {
-      googleSubmitted++;
-    } else {
-      googleFailed++;
-    }
-
+    results.push({ url, indexnow: inBatchResult });
     logsToPersist.push({
       url,
-      engine: "GOOGLE",
+      engine: "INDEXNOW",
       type: options.type || "URL_UPDATED",
-      status: gResult.success ? "SUCCESS" : "FAILED",
-      httpStatus: gResult.httpStatus,
-      responseBody: gResult.responseBody ? JSON.stringify(gResult.responseBody).slice(0, 4000) : null,
-      errorMessage: gResult.errorMessage || null,
+      status: inBatchResult.success ? "SUCCESS" : "FAILED",
+      httpStatus: inBatchResult.httpStatus,
+      responseBody: inBatchResult.responseBody ? JSON.stringify(inBatchResult.responseBody).slice(0, 4000) : null,
+      errorMessage: inBatchResult.errorMessage || null,
     });
-
-    results.push({ url, google: gResult });
   }
 
   // Persist all accumulated logs in a single batch insert
@@ -280,9 +129,6 @@ export async function submitBatch(
 
   return {
     total: uniqueUrls.length,
-    googleSubmitted,
-    googleSkippedQuota,
-    googleFailed,
     indexNowSubmitted,
     results,
   };
@@ -298,25 +144,21 @@ export async function submitBatch(
  *     `updatedAt` can't mean "content changed" here: votes and the 5-minute
  *     rank sync touch it constantly, which is why the old "latest updated"
  *     list re-sent the same pages every day;
- *   • Google gets at most the remaining daily quota, and URLs over it simply
- *     wait for the next run instead of being logged as SKIPPED_QUOTA.
+ *   • Google discovery is handled through the sitemap; IndexNow handles
+ *     notifications to participating search engines.
  * Settings live in AppSetting["web_indexing_config"], so no schema change.
  */
 
 const CONFIG_KEY = "web_indexing_config";
 const INDEXNOW_MAX_PER_RUN = 500;
 
-export type IndexingEngine = "GOOGLE" | "INDEXNOW";
+export type IndexingEngine = "INDEXNOW";
 
 export interface IndexingRunSummary {
   at: string;
   source: "schedule" | "endpoint" | "manual";
   paused: boolean;
-  due: { google: number; indexNow: number };
-  googleSubmitted: number;
-  googleFailed: number;
-  /** Due for Google but over today's quota: left for the next run. */
-  googleDeferred: number;
+  due: { indexNow: number };
   indexNowSubmitted: number;
 }
 
@@ -375,14 +217,26 @@ export async function collectPlatformUrls(): Promise<string[]> {
     "/founders",
     "/badges",
     "/submit",
+    "/launch-guide",
+    "/product-hunt-alternative",
+    "/pricing",
+    "/cited-by-ai",
     "/about",
     "/contact",
     "/privacy",
     "/terms",
   ];
   const [categories, products, founders] = await Promise.all([
-    prisma.category.findMany({ select: { slug: true }, orderBy: { createdAt: "desc" } }),
-    prisma.product.findMany({ where: { status: "LIVE" }, select: { slug: true }, orderBy: { launchedAt: "desc" } }),
+    prisma.category.findMany({
+      where: { products: { some: { status: "LIVE", launchedAt: { lte: new Date() } } } },
+      select: { slug: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.product.findMany({
+      where: { status: "LIVE", launchedAt: { lte: new Date() } },
+      select: { slug: true },
+      orderBy: { launchedAt: "desc" },
+    }),
     prisma.user.findMany({
       where: { isProfilePublic: true, username: { not: "" }, products: { some: { status: "LIVE", launchedAt: { lte: new Date() } } } },
       select: { username: true },
@@ -409,23 +263,23 @@ export async function planDueUrls(
   now = new Date()
 ): Promise<string[]> {
   const sent = await prisma.webIndexingLog.groupBy({
-    by: ["url"],
-    where: { engine, status: "SUCCESS" },
+    by: ["url", "status"],
+    where: { engine },
     _max: { submittedAt: true },
   });
-  const lastSent = new Map<string, number>();
+  const lastSent = new Map<string, { at: number; status: string }>();
   for (const s of sent) {
     const t = s._max.submittedAt?.getTime() ?? 0;
     const k = urlKey(s.url);
-    if (t > (lastSent.get(k) ?? 0)) lastSent.set(k, t);
+    if (t > (lastSent.get(k)?.at ?? 0)) lastSent.set(k, { at: t, status: s.status });
   }
   const cutoff = resubmitDays > 0 ? now.getTime() - resubmitDays * 86_400_000 : -Infinity;
   const fresh: string[] = [];
   const stale: Array<{ url: string; at: number }> = [];
   for (const url of candidates) {
-    const at = lastSent.get(urlKey(url));
-    if (at === undefined) fresh.push(url);
-    else if (at < cutoff) stale.push({ url, at });
+    const last = lastSent.get(urlKey(url));
+    if (!last || last.status !== "SUCCESS") fresh.push(url);
+    else if (last.at < cutoff) stale.push({ url, at: last.at });
   }
   stale.sort((a, b) => a.at - b.at);
   return [...fresh, ...stale.map((s) => s.url)];
@@ -435,11 +289,8 @@ export async function planDueUrls(
 export async function countDueUrls() {
   const config = await getIndexingConfig();
   const candidates = await collectPlatformUrls();
-  const [google, indexNow] = await Promise.all([
-    planDueUrls("GOOGLE", candidates, config.resubmitDays),
-    planDueUrls("INDEXNOW", candidates, config.resubmitDays),
-  ]);
-  return { total: candidates.length, google: google.length, indexNow: indexNow.length };
+  const indexNow = await planDueUrls("INDEXNOW", candidates, config.resubmitDays);
+  return { total: candidates.length, indexNow: indexNow.length };
 }
 
 /**
@@ -461,34 +312,22 @@ export async function runIndexingSync({
       at,
       source,
       paused: true,
-      due: { google: 0, indexNow: 0 },
-      googleSubmitted: 0,
-      googleFailed: 0,
-      googleDeferred: 0,
+      due: { indexNow: 0 },
       indexNowSubmitted: 0,
     };
   }
 
   const candidates = await collectPlatformUrls();
-  const [googleDue, indexNowDue] = await Promise.all([
-    planDueUrls("GOOGLE", candidates, config.resubmitDays),
-    planDueUrls("INDEXNOW", candidates, config.resubmitDays),
-  ]);
-  const quota = await getDailyQuotaStatus();
-  const googleNow = googleDue.slice(0, quota.remaining);
+  const indexNowDue = await planDueUrls("INDEXNOW", candidates, config.resubmitDays);
   const indexNowNow = indexNowDue.slice(0, INDEXNOW_MAX_PER_RUN);
 
-  const g = googleNow.length ? await submitBatch(googleNow, { type: "URL_UPDATED", engines: ["GOOGLE"] }) : null;
-  const n = indexNowNow.length ? await submitBatch(indexNowNow, { type: "URL_UPDATED", engines: ["INDEXNOW"] }) : null;
+  const n = indexNowNow.length ? await submitBatch(indexNowNow, { type: "URL_UPDATED" }) : null;
 
   const summary: IndexingRunSummary = {
     at,
     source,
     paused: false,
-    due: { google: googleDue.length, indexNow: indexNowDue.length },
-    googleSubmitted: g?.googleSubmitted ?? 0,
-    googleFailed: g?.googleFailed ?? 0,
-    googleDeferred: Math.max(0, googleDue.length - googleNow.length),
+    due: { indexNow: indexNowDue.length },
     indexNowSubmitted: n?.indexNowSubmitted ?? 0,
   };
   // Re-read so a Pause clicked during the run isn't overwritten.

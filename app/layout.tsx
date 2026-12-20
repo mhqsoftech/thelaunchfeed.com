@@ -1,8 +1,11 @@
+import { BrowseFrame } from "./MainLayoutShell";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { doto, geistSans, geistMono } from "./fonts";
 import SessionBridge from "./components/SessionBridge";
 import CookieConsentBanner from "./components/CookieConsentBanner";
+import AnalyticsScripts from "./components/AnalyticsScripts";
+import WebVitals from "./components/WebVitals";
 import { organizationNode, websiteNode } from "@/lib/seo/schema";
 import "./globals.css";
 
@@ -99,68 +102,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: themeInitScript }}
         />
-        {/* Google Consent Mode v2 Default Init */}
-        <Script
-          id="google-consent-mode-init"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              var adsDenied = {
-                'ad_storage': 'denied',
-                'ad_user_data': 'denied',
-                'ad_personalization': 'denied',
-                'wait_for_update': 500
-              };
-              var stored = null;
-              try { stored = JSON.parse(localStorage.getItem('tlf_cookie_consent')); } catch(e) {}
-              if (stored && typeof stored.analytics === 'boolean') {
-                // The visitor already chose in the cookie banner: honour it everywhere.
-                gtag('consent', 'default', Object.assign({ 'analytics_storage': stored.analytics ? 'granted' : 'denied' }, adsDenied));
-              } else {
-                // No choice yet: analytics stays off in the EEA, UK and Switzerland
-                // until consent; elsewhere it is on (visitors can still reject).
-                gtag('consent', 'default', Object.assign({
-                  'analytics_storage': 'denied',
-                  'region': ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']
-                }, adsDenied));
-                gtag('consent', 'default', Object.assign({ 'analytics_storage': 'granted' }, adsDenied));
-              }
-            `,
-          }}
-        />
-        {/* Google tag (gtag.js) */}
-        <Script
-          strategy="afterInteractive"
-          src="https://www.googletagmanager.com/gtag/js?id=G-0SNJ5D2ZK4"
-        />
-        <Script
-          id="google-analytics"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-0SNJ5D2ZK4');
-            `,
-          }}
-        />
-        {/* Microsoft Clarity */}
-        <Script
-          id="microsoft-clarity"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function(c,l,a,r,i,t,y){
-                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-              })(window, document, "clarity", "script", "y3x2emb0lf");
-            `,
-          }}
-        />
       </head>
       <body className="min-h-full flex flex-col bg-void text-ink font-sans">
         <a
@@ -180,8 +121,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <SessionBridge />
         <CookieConsentBanner />
+        <AnalyticsScripts />
+        <WebVitals />
         {/* Page shells (MainLayoutShell) render the <header>/<main id="main">/<footer> landmarks. */}
-        <div className="flex-1 flex flex-col">{children}</div>
+        <div className="flex-1 flex flex-col"><BrowseFrame>{children}</BrowseFrame></div>
       </body>
     </html>
   );

@@ -4,14 +4,12 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import {
-  getDailyQuotaStatus,
   runIndexingSync,
   getIndexingConfig,
   updateIndexingConfig,
   countDueUrls,
   submitUrl,
   submitBatch,
-  DAILY_GOOGLE_QUOTA,
   type IndexingRunSummary,
 } from "@/lib/indexing";
 
@@ -28,18 +26,6 @@ export interface IndexingLogEntry {
 }
 
 export interface IndexingOverviewData {
-  quota: {
-    usedToday: number;
-    limit: number;
-    remaining: number;
-    resetAt: string;
-  };
-  authStatus: {
-    hasGoogleCredentials: boolean;
-    hasWebIndexingApiKey: boolean;
-    hasIndexNowKey: boolean;
-    googleAuthMode: "SERVICE_ACCOUNT" | "API_KEY" | "NONE";
-  };
   stats: {
     totalSubmissions: number;
     successSubmissions: number;
@@ -53,7 +39,7 @@ export interface IndexingOverviewData {
     resubmitDays: number;
     lastRun: IndexingRunSummary | null;
     nextRunAt: string;
-    due: { total: number; google: number; indexNow: number };
+    due: { total: number; indexNow: number };
   };
 }
 
@@ -64,19 +50,15 @@ function nextSyncSlot(now = new Date()) {
 }
 
 /**
- * Loads indexing overview, daily quota status, and recent audit logs
+ * Loads IndexNow overview and recent notification audit logs.
  */
 export async function getIndexingOverviewAction(): Promise<IndexingOverviewData> {
   await requireAdmin();
 
-  const [quota, config, due] = await Promise.all([
-    getDailyQuotaStatus(),
+  const [config, due] = await Promise.all([
     getIndexingConfig(),
-    countDueUrls().catch(() => ({ total: 0, google: 0, indexNow: 0 })),
+    countDueUrls().catch(() => ({ total: 0, indexNow: 0 })),
   ]);
-
-  const hasApiKey = Boolean(process.env.WEB_INDEXING_API_KEY?.trim());
-  const hasIndexNow = Boolean(process.env.WEB_INDEXING_API_KEY?.trim() || process.env.INDEXNOW_KEY?.trim());
 
   let totalSubmissions = 0;
   let successSubmissions = 0;
@@ -110,18 +92,6 @@ export async function getIndexingOverviewAction(): Promise<IndexingOverviewData>
   }
 
   return {
-    quota: {
-      usedToday: quota?.usedToday ?? 0,
-      limit: quota?.limit ?? DAILY_GOOGLE_QUOTA,
-      remaining: quota?.remaining ?? DAILY_GOOGLE_QUOTA,
-      resetAt: quota?.resetAt ? quota.resetAt.toISOString() : new Date().toISOString(),
-    },
-    authStatus: {
-      hasGoogleCredentials: hasApiKey,
-      hasWebIndexingApiKey: hasApiKey,
-      hasIndexNowKey: hasIndexNow,
-      googleAuthMode: hasApiKey ? "API_KEY" : "NONE",
-    },
     stats: {
       totalSubmissions,
       successSubmissions,
@@ -180,7 +150,7 @@ export async function syncDeployIndexingAction() {
 /**
  * Submits a custom single URL or batch of URLs on demand
  */
-export async function submitCustomUrlsAction(rawInput: string, engineChoice: "ALL" | "GOOGLE" | "INDEXNOW" = "ALL") {
+export async function submitCustomUrlsAction(rawInput: string) {
   await requireAdmin();
 
   const lines = rawInput
@@ -192,19 +162,12 @@ export async function submitCustomUrlsAction(rawInput: string, engineChoice: "AL
     throw new Error("NO_URLS_PROVIDED");
   }
 
-  const engines: ("GOOGLE" | "INDEXNOW")[] =
-    engineChoice === "GOOGLE"
-      ? ["GOOGLE"]
-      : engineChoice === "INDEXNOW"
-        ? ["INDEXNOW"]
-        : ["GOOGLE", "INDEXNOW"];
-
   if (lines.length === 1) {
-    const res = await submitUrl(lines[0], { type: "URL_UPDATED", engines });
+    const res = await submitUrl(lines[0], { type: "URL_UPDATED" });
     revalidatePath("/admin");
     return { count: 1, single: res };
   } else {
-    const res = await submitBatch(lines, { type: "URL_UPDATED", engines });
+    const res = await submitBatch(lines, { type: "URL_UPDATED" });
     revalidatePath("/admin");
     return { count: lines.length, batch: res };
   }
@@ -217,7 +180,6 @@ export interface PlatformUrlEntry {
   title: string;
   subtitle?: string;
   type: "PRODUCT" | "FOUNDER" | "CATEGORY" | "STATIC";
-  updatedAt: string;
   isSubmitted: boolean;
   submissionCount: number;
   lastStatus: "SUCCESS" | "FAILED" | "SKIPPED_QUOTA" | "NEVER";
@@ -237,8 +199,8 @@ export interface PlatformUrlsData {
 }
 
 /**
- * Fetches all platform URLs (Products, Founders, Categories, Static pages)
- * and audits whether each URL has been submitted for web indexing.
+ * Fetches public platform URLs and audits which ones have been sent through
+ * IndexNow. Google discovery comes from the sitemap and standard crawling.
  */
 export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
   await requireAdmin();
@@ -259,7 +221,7 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
       lastStatus: "SUCCESS" | "FAILED" | "SKIPPED_QUOTA" | "NEVER";
       lastSubmittedAt: string;
       lastEngine: string;
-      /** At least one successful submission to any engine. */
+      /** At least one successful IndexNow notification. */
       succeeded: boolean;
     }
   >();
@@ -267,6 +229,7 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
   try {
     if (prisma?.webIndexingLog) {
       const logs = await prisma.webIndexingLog.findMany({
+        where: { engine: "INDEXNOW" },
         select: {
           url: true,
           engine: true,
@@ -289,7 +252,6 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
         } else {
           const entry = logMap.get(norm)!;
           entry.count++;
-          if (log.status === "SUCCESS") entry.succeeded = true;
         }
       }
     }
@@ -302,8 +264,18 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
   // 2. Core Static Pages
   const staticPages = [
     { path: "/", title: "Homepage Leaderboard & Feed", subtitle: "Main live discovery board" },
+    { path: "/leaderboard/weekly", title: "Weekly Leaderboard", subtitle: "Top launches this week" },
+    { path: "/leaderboard/monthly", title: "Monthly Leaderboard", subtitle: "Top launches this month" },
+    { path: "/leaderboard/yearly", title: "Yearly Leaderboard", subtitle: "Top launches this year" },
+    { path: "/leaderboard/all-time", title: "All-time Leaderboard", subtitle: "Hall of fame" },
+    { path: "/categories", title: "Product Categories", subtitle: "Browse live products by category" },
     { path: "/founders", title: "Founders Leaderboard", subtitle: "Public makers directory" },
     { path: "/submit", title: "Submit a Product", subtitle: "Product launch submission portal" },
+    { path: "/launch-guide", title: "Launch Guide", subtitle: "Product launch resources" },
+    { path: "/product-hunt-alternative", title: "Product Hunt Alternative", subtitle: "How The Launch Feed works" },
+    { path: "/pricing", title: "Pricing", subtitle: "Launch promotion options" },
+    { path: "/cited-by-ai", title: "Cited by AI", subtitle: "Documented AI search appearances" },
+    { path: "/badges", title: "Launch Badges", subtitle: "Product and leaderboard badges" },
     { path: "/about", title: "About The Launch Feed", subtitle: "Mission, story, and ecosystem" },
     { path: "/contact", title: "Contact Support", subtitle: "Inquiries & maker support" },
     { path: "/privacy", title: "Privacy Policy", subtitle: "Data privacy & user security" },
@@ -320,7 +292,6 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
       title: p.title,
       subtitle: p.subtitle,
       type: "STATIC",
-      updatedAt: new Date().toISOString(),
       isSubmitted: Boolean(logInfo?.succeeded),
       submissionCount: logInfo?.count ?? 0,
       lastStatus: logInfo?.lastStatus ?? "NEVER",
@@ -332,7 +303,8 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
   // 3. Categories
   try {
     const categories = await prisma.category.findMany({
-      select: { id: true, name: true, slug: true, createdAt: true },
+      where: { products: { some: { status: "LIVE", launchedAt: { lte: new Date() } } } },
+      select: { id: true, name: true, slug: true },
       orderBy: { name: "asc" },
     });
 
@@ -347,7 +319,6 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
         title: `${c.name} Category`,
         subtitle: `Category archive feed (/category/${c.slug})`,
         type: "CATEGORY",
-        updatedAt: (c.createdAt || new Date()).toISOString(),
         isSubmitted: Boolean(logInfo?.succeeded),
         submissionCount: logInfo?.count ?? 0,
         lastStatus: logInfo?.lastStatus ?? "NEVER",
@@ -362,14 +333,12 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
   // 4. Products (LIVE)
   try {
     const products = await prisma.product.findMany({
-      where: { status: "LIVE" },
+      where: { status: "LIVE", launchedAt: { lte: new Date() } },
       select: {
         id: true,
         name: true,
         slug: true,
         tagline: true,
-        updatedAt: true,
-        launchedAt: true,
         category: { select: { name: true } },
       },
       orderBy: [{ updatedAt: "desc" }, { launchedAt: "desc" }],
@@ -386,7 +355,6 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
         title: p.name,
         subtitle: p.tagline || (p.category?.name ? `${p.category.name} · /product/${p.slug}` : `Product launch page (/product/${p.slug})`),
         type: "PRODUCT",
-        updatedAt: (p.updatedAt || p.launchedAt || new Date()).toISOString(),
         isSubmitted: Boolean(logInfo?.succeeded),
         submissionCount: logInfo?.count ?? 0,
         lastStatus: logInfo?.lastStatus ?? "NEVER",
@@ -402,7 +370,7 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
   try {
     const founders = await prisma.user.findMany({
       where: { isProfilePublic: true, username: { not: "" }, products: { some: { status: "LIVE", launchedAt: { lte: new Date() } } } },
-      select: { id: true, name: true, username: true, title: true, bio: true, updatedAt: true, createdAt: true },
+      select: { id: true, name: true, username: true, title: true, bio: true },
       orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
     });
 
@@ -418,7 +386,6 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
         title: u.name || `@${cleanUsername}`,
         subtitle: u.title || u.bio || `Founder profile (/founder/${cleanUsername})`,
         type: "FOUNDER",
-        updatedAt: (u.updatedAt || u.createdAt || new Date()).toISOString(),
         isSubmitted: Boolean(logInfo?.succeeded),
         submissionCount: logInfo?.count ?? 0,
         lastStatus: logInfo?.lastStatus ?? "NEVER",
@@ -452,26 +419,19 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
 /**
  * Submits an explicit list of selected URLs
  */
-export async function submitSelectedUrlsAction(urls: string[], engineChoice: "ALL" | "GOOGLE" | "INDEXNOW" = "ALL") {
+export async function submitSelectedUrlsAction(urls: string[]) {
   await requireAdmin();
 
   if (!urls || urls.length === 0) {
     throw new Error("NO_URLS_SELECTED");
   }
 
-  const engines: ("GOOGLE" | "INDEXNOW")[] =
-    engineChoice === "GOOGLE"
-      ? ["GOOGLE"]
-      : engineChoice === "INDEXNOW"
-        ? ["INDEXNOW"]
-        : ["GOOGLE", "INDEXNOW"];
-
   if (urls.length === 1) {
-    const res = await submitUrl(urls[0], { type: "URL_UPDATED", engines });
+    const res = await submitUrl(urls[0], { type: "URL_UPDATED" });
     revalidatePath("/admin");
     return { count: 1, single: res };
   } else {
-    const res = await submitBatch(urls, { type: "URL_UPDATED", engines });
+    const res = await submitBatch(urls, { type: "URL_UPDATED" });
     revalidatePath("/admin");
     return { count: urls.length, batch: res };
   }
@@ -480,25 +440,24 @@ export async function submitSelectedUrlsAction(urls: string[], engineChoice: "AL
 /**
  * Submits all unsubmitted URLs on the platform up to the given engine's capacity
  */
-export async function submitAllUnsubmittedUrlsAction(engineChoice: "ALL" | "GOOGLE" | "INDEXNOW" = "ALL") {
+export async function submitAllUnsubmittedUrlsAction() {
   await requireAdmin();
 
   const overview = await getPlatformUrlsAction();
   const unsubmittedUrls = overview.urls.filter((u) => !u.isSubmitted).map((u) => u.url);
 
   if (unsubmittedUrls.length === 0) {
-    return { count: 0, message: "All existing platform URLs are already submitted for indexing." };
+    return { count: 0, message: "All public platform URLs have already been notified through IndexNow." };
   }
 
-  return await submitSelectedUrlsAction(unsubmittedUrls, engineChoice);
+  return await submitSelectedUrlsAction(unsubmittedUrls);
 }
 
 /**
- * Instantly auto-discovers all LIVE products across the database and submits
- * their public product, category, badges, and founder pages for indexing.
+ * Instantly auto-discovers published LIVE products and notifies IndexNow about
+ * their public product, category, and founder pages.
  */
 export async function autoDiscoverAndIndexLiveProductsAction(
-  engineChoice: "ALL" | "GOOGLE" | "INDEXNOW" = "ALL",
   forceAll: boolean = false
 ) {
   await requireAdmin();
@@ -516,7 +475,7 @@ export async function autoDiscoverAndIndexLiveProductsAction(
 
   // 1. Query all LIVE products directly from DB
   const products = await prisma.product.findMany({
-    where: { status: "LIVE" },
+    where: { status: "LIVE", launchedAt: { lte: new Date() } },
     select: {
       id: true,
       name: true,
@@ -535,10 +494,10 @@ export async function autoDiscoverAndIndexLiveProductsAction(
     };
   }
 
-  // 2. Fetch logged URLs
+  // 2. Fetch URLs already notified through IndexNow
   const existingLogs = await prisma.webIndexingLog
     .findMany({
-      where: { status: "SUCCESS" },
+      where: { engine: "INDEXNOW", status: "SUCCESS" },
       select: { url: true },
     })
     .catch(() => []);
@@ -565,14 +524,7 @@ export async function autoDiscoverAndIndexLiveProductsAction(
 
   const uniqueUrls = Array.from(new Set(urlsToSubmit));
 
-  const engines: ("GOOGLE" | "INDEXNOW")[] =
-    engineChoice === "GOOGLE"
-      ? ["GOOGLE"]
-      : engineChoice === "INDEXNOW"
-        ? ["INDEXNOW"]
-        : ["GOOGLE", "INDEXNOW"];
-
-  const batchRes = await submitBatch(uniqueUrls, { type: "URL_UPDATED", engines });
+  const batchRes = await submitBatch(uniqueUrls, { type: "URL_UPDATED" });
 
   revalidatePath("/admin");
   return {

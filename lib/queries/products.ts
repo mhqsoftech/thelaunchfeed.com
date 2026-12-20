@@ -425,7 +425,7 @@ export const getProductBySlug = cache(async function getProductBySlug(slug: stri
       owner: {
         select: {
           id: true,
-          email: true,
+          showRevenuePublic: true,
           username: true,
           name: true,
           image: true,
@@ -442,22 +442,15 @@ export const getProductBySlug = cache(async function getProductBySlug(slug: stri
         include: {
           connection: {
             select: {
-              provider: true,
+              provider: true, status: true,
             },
-          },
-        },
-      },
-      makers: {
-        include: {
-          user: {
-            select: { username: true, name: true, image: true },
           },
         },
       },
     },
   });
 
-  if (!p || p.status !== "LIVE") return null;
+  if (!p || p.status !== "LIVE" || !p.launchedAt || p.launchedAt > new Date()) return null;
   const result = {
     ...p,
     websiteUrl: formatProductWebsiteUrl(p.websiteUrl),
@@ -476,66 +469,33 @@ export async function getSimilarProducts(categoryId?: string | null, excludeProd
     return cached.data;
   }
 
-  let rawSimilar = await prisma.product.findMany({
+  const select = {
+    id: true, slug: true, name: true, tagline: true, logoUrl: true, voteCount: true,
+    category: { select: { name: true } },
+  } as const;
+  const published = { status: "LIVE" as const, launchedAt: { lte: new Date() } };
+  const rawSimilar = await prisma.product.findMany({
     where: {
-      status: "LIVE",
+      ...published,
       ...(excludeProductId ? { id: { not: excludeProductId } } : {}),
       ...(categoryId ? { categoryId } : {}),
     },
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-      tagline: true,
-      logoUrl: true,
-      voteCount: true,
-      category: { select: { name: true } },
-      owner: { select: { name: true, username: true } },
-      revenue: { select: { isVerified: true, mrrCents: true } },
-    },
+    select,
     orderBy: { voteCount: "desc" },
     take: 10,
   });
-
-  if (rawSimilar.length < 4) {
-    const existingIds = excludeProductId ? [excludeProductId, ...rawSimilar.map((s) => s.id)] : rawSimilar.map((s) => s.id);
-    const additional = await prisma.product.findMany({
-      where: {
-        status: "LIVE",
-        id: { notIn: existingIds },
-      },
-      select: {
-        id: true,
-        slug: true,
-        name: true,
-        tagline: true,
-        logoUrl: true,
-        voteCount: true,
-        category: { select: { name: true } },
-        owner: { select: { name: true, username: true } },
-        revenue: { select: { isVerified: true, mrrCents: true } },
-      },
+  if (categoryId && rawSimilar.length < 4) {
+    const ids = rawSimilar.map(s => s.id);
+    if (excludeProductId) ids.push(excludeProductId);
+    rawSimilar.push(...await prisma.product.findMany({
+      where: { ...published, id: { notIn: ids } },
+      select,
       orderBy: { voteCount: "desc" },
       take: 10 - rawSimilar.length,
-    });
-    rawSimilar = [...rawSimilar, ...additional];
+    }));
   }
-
-  const mapped = rawSimilar.map((s) => ({
-    id: s.id,
-    slug: s.slug,
-    name: s.name,
-    tagline: s.tagline,
-    logoUrl: s.logoUrl,
-    voteCount: s.voteCount,
-    categoryName: s.category?.name || "General",
-    maker: s.owner?.username ? `@${s.owner.username}` : undefined,
-    mrr:
-      s.revenue?.isVerified && s.revenue.mrrCents > 0
-        ? s.revenue.mrrCents >= 100000
-          ? `$${(s.revenue.mrrCents / 100000).toFixed(1)}K/mo`
-          : `$${(s.revenue.mrrCents / 100).toFixed(0)}/mo`
-        : null,
+  const mapped = rawSimilar.map(({category, ...product}) => ({
+    ...product, categoryName: category?.name || "General",
   }));
 
   similarProductsCache.set(cacheKey, { data: mapped, timestamp: Date.now() });

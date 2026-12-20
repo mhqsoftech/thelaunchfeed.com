@@ -18,11 +18,9 @@ export const revalidate = 60; // 1 minute revalidation for real-time freshness
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").replace(/\/+$/, "");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-
   const [products, users, categories] = await Promise.all([
     prisma.product.findMany({
-      where: { status: "LIVE" },
+      where: { status: "LIVE", launchedAt: { lte: new Date() } },
       select: {
         slug: true,
         updatedAt: true,
@@ -30,7 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         createdAt: true,
         voteCount: true,
       },
-      orderBy: { launchedAt: "desc" },
+      orderBy: { updatedAt: "desc" },
       take: 5000,
     }),
     prisma.user.findMany({
@@ -48,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         slug: true,
         createdAt: true,
         products: {
-          where: { status: "LIVE" },
+          where: { status: "LIVE", launchedAt: { lte: new Date() } },
           orderBy: { updatedAt: "desc" },
           take: 1,
           select: { updatedAt: true, launchedAt: true },
@@ -58,91 +56,81 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   // Exact live timestamps for root and leaderboard pages
-  const latestProductTimestamp = products[0]?.updatedAt || products[0]?.launchedAt || products[0]?.createdAt || now;
-  const latestFounderTimestamp = users[0]?.updatedAt || users[0]?.createdAt || now;
+  const latestProductTimestamp = products[0]?.updatedAt || products[0]?.launchedAt || products[0]?.createdAt;
+  const latestFounderTimestamp = users[0]?.updatedAt || users[0]?.createdAt;
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${APP_URL}/`,
-      lastModified: new Date(latestProductTimestamp),
+      ...(latestProductTimestamp ? { lastModified: new Date(latestProductTimestamp) } : {}),
       changeFrequency: "hourly",
       priority: 1.0,
     },
     ...(["weekly", "monthly", "yearly", "all-time"] as const).map((period) => ({
       url: `${APP_URL}/leaderboard/${period}`,
-      lastModified: new Date(latestProductTimestamp),
+      ...(latestProductTimestamp ? { lastModified: new Date(latestProductTimestamp) } : {}),
       changeFrequency: (period === "weekly" ? "daily" : period === "monthly" ? "daily" : "weekly") as "daily" | "weekly",
       priority: period === "weekly" ? 0.9 : 0.8,
     })),
     {
       url: `${APP_URL}/categories`,
-      lastModified: new Date(latestProductTimestamp),
+      ...(latestProductTimestamp ? { lastModified: new Date(latestProductTimestamp) } : {}),
       changeFrequency: "daily",
       priority: 0.8,
     },
     {
       url: `${APP_URL}/founders`,
-      lastModified: new Date(latestFounderTimestamp),
+      ...(latestFounderTimestamp ? { lastModified: new Date(latestFounderTimestamp) } : {}),
       changeFrequency: "daily",
       priority: 0.8,
     },
     {
       url: `${APP_URL}/submit`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.7,
     },
     {
       url: `${APP_URL}/launch-guide`,
-      lastModified: new Date("2026-11-05T00:00:00Z"),
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${APP_URL}/product-hunt-alternative`,
-      lastModified: new Date("2026-11-05T00:00:00Z"),
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${APP_URL}/pricing`,
-      lastModified: new Date("2026-12-17T00:00:00Z"),
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${APP_URL}/cited-by-ai`,
-      lastModified: new Date("2026-11-17T00:00:00Z"),
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: `${APP_URL}/badges`,
-      lastModified: new Date("2026-11-05T00:00:00Z"),
       changeFrequency: "monthly",
       priority: 0.6,
     },
     {
       url: `${APP_URL}/about`,
-      lastModified: new Date("2026-08-15T00:00:00Z"),
       changeFrequency: "monthly",
       priority: 0.6,
     },
     {
       url: `${APP_URL}/contact`,
-      lastModified: new Date("2026-08-15T00:00:00Z"),
       changeFrequency: "monthly",
       priority: 0.6,
     },
     {
       url: `${APP_URL}/privacy`,
-      lastModified: new Date("2026-08-15T00:00:00Z"),
       changeFrequency: "monthly",
       priority: 0.4,
     },
     {
       url: `${APP_URL}/terms`,
-      lastModified: new Date("2026-08-15T00:00:00Z"),
       changeFrequency: "monthly",
       priority: 0.4,
     },
@@ -150,10 +138,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Exact timestamp when product was launched or updated
   const productRoutes: MetadataRoute.Sitemap = products.map((p) => {
-    const lastMod = p.updatedAt || p.launchedAt || p.createdAt || now;
+    const lastMod = p.updatedAt || p.launchedAt || p.createdAt;
     return {
       url: `${APP_URL}/product/${encodeURIComponent(p.slug)}`,
-      lastModified: new Date(lastMod),
+      ...(lastMod ? { lastModified: new Date(lastMod) } : {}),
       changeFrequency: "daily" as const,
       priority: Math.min(0.95, Math.max(0.5, 0.5 + (p.voteCount || 0) / 500)),
     };
@@ -163,10 +151,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const founderRoutes: MetadataRoute.Sitemap = users
     .filter((u) => u.username && u.username.trim().length > 0)
     .map((u) => {
-      const lastMod = u.updatedAt || u.createdAt || now;
+      const lastMod = u.updatedAt || u.createdAt;
       return {
         url: `${APP_URL}/founder/${encodeURIComponent(u.username.replace(/^@/, "").trim())}`,
-        lastModified: new Date(lastMod),
+        ...(lastMod ? { lastModified: new Date(lastMod) } : {}),
         changeFrequency: "weekly" as const,
         priority: 0.6,
       };
@@ -176,10 +164,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Empty categories are noindex (thin pages), so leave them out too.
   const categoryRoutes: MetadataRoute.Sitemap = categories.filter((c) => c.products.length > 0).map((c) => {
     const latestProductInCategory = c.products[0];
-    const lastMod = latestProductInCategory?.updatedAt || latestProductInCategory?.launchedAt || c.createdAt || now;
+    const lastMod = latestProductInCategory?.updatedAt || latestProductInCategory?.launchedAt;
     return {
       url: `${APP_URL}/category/${encodeURIComponent(c.slug)}`,
-      lastModified: new Date(lastMod),
+      ...(lastMod ? { lastModified: new Date(lastMod) } : {}),
       changeFrequency: "daily" as const,
       priority: 0.7,
     };

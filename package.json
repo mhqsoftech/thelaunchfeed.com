@@ -14,7 +14,9 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "indexing:sync": "tsx scripts/submit-indexing.ts",
-    "email:disable-tracking": "tsx scripts/disable-resend-tracking.ts"
+    "email:disable-tracking": "tsx scripts/disable-resend-tracking.ts",
+    "db:local": "pg_ctl -D .local-db -o \"-p 54329\" -l .local-db/log.txt start",
+    "db:local:stop": "pg_ctl -D .local-db stop"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1109.0",
@@ -29,7 +31,7 @@
     "geist": "^1.7.2",
     "jimp": "^1.6.1",
     "jose": "^5.9.6",
-    "next": "16.3.0",
+    "next": "16.5.3",
     "next-devtools-mcp": "^0.4.0",
     "pg": "^8.23.0",
     "pino": "^10.3.1",
@@ -53,7 +55,7 @@
     "@types/react-dom": "^19",
     "@types/turndown": "^5.0.6",
     "eslint": "^9",
-    "eslint-config-next": "16.3.0",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "tsx": "^4.23.12",
     "typescript": "^5"

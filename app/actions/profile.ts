@@ -97,22 +97,30 @@ export async function updateProfile(input: UpdateProfileInput) {
       websiteUrl: true,
       twitterHandle: true,
       githubHandle: true,
+      isProfilePublic: true,
     },
   });
 
   revalidatePath("/profile");
   revalidatePath(`/founder/${updated.username}`);
 
-  // Automated Web Search Indexing (Google Indexing API & IndexNow)
-  try {
-    const { submitBatch } = await import("@/lib/indexing");
-    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").replace(/\/+$/, "");
-    await submitBatch([
-      `${appUrl}/founder/${encodeURIComponent(updated.username.replace(/^@/, "").trim())}`,
-      `${appUrl}/founders`,
-    ]);
-  } catch (err) {
-    console.error("[web-indexing] failed for profile update:", err);
+  // Only public founder profiles with a launched product are indexable.
+  if (updated.isProfilePublic) {
+    try {
+      const liveProducts = await prisma.product.count({
+        where: { ownerId: user.id, status: "LIVE", launchedAt: { lte: new Date() } },
+      });
+      if (liveProducts > 0) {
+        const { submitBatch } = await import("@/lib/indexing");
+        const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").replace(/\/+$/, "");
+        await submitBatch([
+          `${appUrl}/founder/${encodeURIComponent(updated.username.replace(/^@/, "").trim())}`,
+          `${appUrl}/founders`,
+        ]);
+      }
+    } catch (err) {
+      console.error("[web-indexing] failed for profile update:", err);
+    }
   }
 
   return updated;

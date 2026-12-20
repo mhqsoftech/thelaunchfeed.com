@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
+import type { DirectoryEmbedItem } from "./actions/directoryEmbeds";
 import { usePathname } from "next/navigation";
 import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
 import FeaturedOnFooterBar from "./components/FeaturedOnFooterBar";
 import { openCookieSettings } from "./lib/cookieConsent";
-import { NextLaunchCountdown } from "@/components/ui/NextLaunchCountdown";
 import { RocketIcon, RocketLaunchLink, RocketLauncherFab } from "@/components/ui/RocketLaunch";
 import { useLocalLaunchTime } from "@/components/ui/LaunchTime";
 import { OutboundLink } from "@/components/ui/OutboundLink";
@@ -40,10 +40,7 @@ type LayoutProduct = {
   id: string;
   slug: string;
   name: string;
-  tagline: string;
   votes: number;
-  maker: string;
-  makerName: string;
   category: string;
   logoUrl?: string | null;
 };
@@ -62,35 +59,28 @@ type LayoutCache = {
   rotating: LayoutSlot[];
   /** Sidebar Spotlight bookings that are live right now (max 4). */
   rail?: LayoutSlot[];
-  weeklyProducts: LayoutProduct[];
+  directoryEmbeds: DirectoryEmbedItem[];
   monthlyProducts: LayoutProduct[];
   topFounders: LayoutFounder[];
   categories?: LayoutCategory[];
 };
 
-// Module-level cache so client-side navigations never flash empty rails.
-let memoryLayoutCache: LayoutCache | null = null;
+// Share the same request between mount, navigation and tab focus.
+let cachedLayout: LayoutCache | undefined;
+let refreshedAt = 0;
+let pendingLayout: Promise<LayoutCache> | undefined;
 
-function readLayoutCache(): LayoutCache | null {
-  if (memoryLayoutCache) return memoryLayoutCache;
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = sessionStorage.getItem("tlf-layout-cache-v2");
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<LayoutCache>;
-    memoryLayoutCache = {
-      featured: parsed.featured ?? [],
-      rotating: parsed.rotating ?? [],
-      rail: parsed.rail ?? [],
-      weeklyProducts: parsed.weeklyProducts ?? [],
-      monthlyProducts: parsed.monthlyProducts ?? [],
-      topFounders: parsed.topFounders ?? [],
-      categories: parsed.categories,
-    };
-    return memoryLayoutCache;
-  } catch {
-    return null;
-  }
+function loadLayout() {
+  if (cachedLayout && Date.now() - refreshedAt < 60_000) return Promise.resolve(cachedLayout);
+  return pendingLayout ??= fetch("/api/layout-data")
+    .then(async response => {
+      if (!response.ok) throw new Error("Could not load layout");
+      const data: LayoutCache = await response.json();
+      cachedLayout = data;
+      refreshedAt = Date.now();
+      return data;
+    })
+    .finally(() => { pendingLayout = undefined; });
 }
 
 const DEFAULT_CATEGORIES: LayoutCategory[] = [
@@ -173,7 +163,7 @@ function SlotLink({
 
 /** Spotlight lists (sidebar + right rail): one hairline container, rows
  *  divided by rules, no per-row cards. */
-const SPOT_LIST = "rounded-xl border border-hairline bg-card divide-y divide-hairline overflow-hidden";
+const SPOT_LIST = "rounded-xl bg-surface/40 divide-y divide-hairline/70 overflow-hidden";
 const SPOT_ROW =
   "group flex items-center gap-2.5 h-12 px-3 hover:bg-surface focus-visible:bg-surface focus-visible:outline-offset-[-2px] transition-colors";
 
@@ -188,18 +178,19 @@ function Avatar({
   size?: number;
   round?: boolean;
 }) {
+  const [failed, setFailed] = useState<string>();
+  const [loaded, setLoaded] = useState<string>();
   return (
     <span
-      className={`shrink-0 overflow-hidden border border-hairline bg-surface flex items-center justify-center text-[10px] font-mono font-bold text-ink-dim ${
+      className={`relative shrink-0 overflow-hidden border border-hairline bg-surface flex items-center justify-center text-[10px] font-mono font-bold text-signal ${
         round ? "rounded-full" : "rounded-lg"
       }`}
       style={{ width: size, height: size }}
     >
-      {src ? (
+      <span aria-hidden className="absolute inset-0 grid place-items-center">{name.substring(0, 1).toUpperCase()}</span>
+      {src && src !== failed && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" className="w-full h-full object-cover" />
-      ) : (
-        name.substring(0, 2).toUpperCase()
+        <img src={src} onError={() => setFailed(src)} onLoad={() => setLoaded(src)} ref={img => { if (img?.complete && img.naturalWidth) setLoaded(src); }} alt="" width={size} height={size} loading="lazy" decoding="async" className={`absolute inset-0 w-full h-full object-cover ${loaded === src ? "opacity-100" : "opacity-0"}`} />
       )}
     </span>
   );
@@ -328,7 +319,45 @@ function MobileSpotlight({ slots }: { slots: LayoutSlot[] }) {
 
 /* ─────────────────────────── shell ─────────────────────────── */
 
-export default function MainLayoutShell({
+// This boundary lives above loading.tsx so navigation only swaps the page content.
+// Standalone flows (admin, sign-in, submission wizard) keep their own layout.
+const InsideFrame = React.createContext(false);
+
+export function BrowseFrame({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const singleColumn = /^\/(about|badges|cited-by-ai|contact|directory-orders|launch-guide|pricing|privacy|product-hunt-alternative|terms)(\/|$)/.test(path);
+  if (!singleColumn && path !== "/" && !/^\/(leaderboard|categories|category|founder|founders|product|profile)(\/|$)/.test(path)) {
+    return children;
+  }
+  return (
+    <InsideFrame.Provider value={true}>
+      <ShellContent rails={!singleColumn}>{children}</ShellContent>
+    </InsideFrame.Provider>
+  );
+}
+
+export default function MainLayoutShell(props: React.ComponentProps<typeof ShellContent>) {
+  return React.useContext(InsideFrame) ? props.children : <ShellContent {...props} />;
+}
+
+function NavigationLink(props: React.ComponentProps<typeof Link>) {
+  const [intent, setIntent] = useState(false);
+  const prepare = () => setIntent(true);
+  return (
+    <Link {...props} prefetch={intent ? true : null} onMouseEnter={prepare} onFocus={prepare} onTouchStart={prepare}
+      className={`relative ${props.className}`}>
+      {props.children}
+      <NavigationPending />
+    </Link>
+  );
+}
+
+function NavigationPending() {
+  const { pending } = useLinkStatus();
+  return pending ? <span role="status" aria-label="Loading" className="absolute inset-x-2 bottom-0 h-0.5 bg-signal rounded-full motion-safe:animate-pulse" /> : null;
+}
+
+function ShellContent({
   children,
   leftSidebar,
   rails = true,
@@ -373,14 +402,10 @@ export default function MainLayoutShell({
   const inputRef = useRef<HTMLInputElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
 
-  const [mounted, setMounted] = useState(false);
-  const [isLoadingLayout, setIsLoadingLayout] = useState(true);
-  const [featured, setFeatured] = useState<LayoutSlot[]>([]);
-  const [rotating, setRotating] = useState<LayoutSlot[]>([]);
-  const [rail, setRail] = useState<LayoutSlot[]>([]);
-  const [monthlyProducts, setMonthlyProducts] = useState<LayoutProduct[]>([]);
-  const [categories, setCategories] = useState<LayoutCategory[]>(DEFAULT_CATEGORIES);
-  const [topFounders, setTopFounders] = useState<LayoutFounder[]>([]);
+  const [data, setData] = useState<LayoutCache>();
+  const isLoadingLayout = !data;
+  const { featured = [], rotating = [], rail = [], monthlyProducts = [], topFounders = [], directoryEmbeds = [] } = data ?? {};
+  const categories = data?.categories?.length ? data.categories : DEFAULT_CATEGORIES;
   const [rightRailTab, setRightRailTab] = useState<"categories" | "founders">("categories");
 
   // Global search across products + founders (debounced).
@@ -392,71 +417,33 @@ export default function MainLayoutShell({
       return;
     }
     setIsSearching(true);
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: controller.signal });
         if (res.ok) setSearchResults(await res.json());
       } catch (err) {
-        console.error("Global search query failed:", err);
+        if (!controller.signal.aborted) console.error("Global search query failed:", err);
       } finally {
-        setIsSearching(false);
+        if (!controller.signal.aborted) setIsSearching(false);
       }
     }, 150);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); controller.abort(); };
   }, [searchQuery]);
 
-  // Layout data (spotlight slots, rails) with stale-while-revalidate caching.
   useEffect(() => {
-    setMounted(true);
-    const cached = readLayoutCache();
-    if (cached) {
-      setFeatured(cached.featured);
-      setRotating(cached.rotating);
-      setRail(cached.rail ?? []);
-      setMonthlyProducts(cached.monthlyProducts);
-      if (cached.topFounders.length) setTopFounders(cached.topFounders);
-      if (cached.categories?.length) setCategories(cached.categories);
-      setIsLoadingLayout(false);
-    }
-
     let cancelled = false;
-    (async () => {
-      try {
-        const r = await fetch("/api/layout-data");
-        if (!r.ok) return;
-        const data = await r.json();
-        if (cancelled) return;
-        const weekly: LayoutProduct[] = data.weeklyProducts ?? data.topProducts ?? [];
-        const monthly: LayoutProduct[] = data.monthlyProducts ?? data.topProducts ?? [];
-        const next: LayoutCache = {
-          featured: data.featured ?? [],
-          rotating: data.rotating ?? [],
-          rail: data.rail ?? [],
-          weeklyProducts: weekly,
-          monthlyProducts: monthly,
-          topFounders: data.topFounders ?? [],
-          categories: Array.isArray(data.categories) && data.categories.length > 0 ? data.categories : undefined,
-        };
-        memoryLayoutCache = next;
-        try {
-          sessionStorage.setItem("tlf-layout-cache-v2", JSON.stringify(next));
-        } catch {}
-        setFeatured(next.featured);
-        setRotating(next.rotating);
-        setRail(next.rail ?? []);
-        setMonthlyProducts(monthly);
-        if (next.topFounders.length) setTopFounders(next.topFounders);
-        if (next.categories) setCategories(next.categories);
-      } catch (err) {
-        console.error("Layout data fetch error:", err);
-      } finally {
-        if (!cancelled) setIsLoadingLayout(false);
-      }
-    })();
+    if (cachedLayout) setData(cachedLayout);
+    const refresh = () => {
+      loadLayout().then(next => { if (!cancelled) setData(next); }).catch(console.error);
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", refresh);
     };
-  }, []);
+  }, [pathname]);
 
   // Theme + session sync.
   useEffect(() => {
@@ -485,7 +472,7 @@ export default function MainLayoutShell({
       const typing = (e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable=true]");
       if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing)) {
         e.preventDefault();
-        if (window.matchMedia("(min-width: 1024px)").matches) {
+        if (window.matchMedia("(min-width: 1280px)").matches) {
           inputRef.current?.focus();
         } else {
           setMobileSearchOpen(true);
@@ -537,17 +524,13 @@ export default function MainLayoutShell({
 
   // Keep html scroll-padding in sync with the pinned header height.
   useEffect(() => {
-    document.documentElement.style.setProperty("--tlf-header-h", `${mounted && featured.length > 0 ? 100 : 60}px`);
-  }, [mounted, featured.length]);
+    document.documentElement.style.setProperty("--tlf-header-h", `${featured.length > 0 ? 100 : 60}px`);
+  }, [featured.length]);
 
   // Deep links like /?q=notion (the WebSite SearchAction target) open search.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("q");
-    if (q) setSearchQuery(q);
-  }, []);
-
-  // Close the mobile search sheet on navigation.
-  useEffect(() => {
+    setSearchQuery(q || "");
     setMobileSearchOpen(false);
   }, [pathname]);
 
@@ -560,10 +543,9 @@ export default function MainLayoutShell({
   };
   const clearSearch = () => updateSearch("");
 
-  const railProducts = monthlyProducts;
-  const railGroups = (() => {
+  const railGroups = React.useMemo(() => {
     const map = new Map<string, LayoutProduct[]>();
-    railProducts.forEach((p) => {
+    monthlyProducts.forEach((p) => {
       const cat = p.category || "General";
       if (!map.has(cat)) map.set(cat, []);
       map.get(cat)!.push(p);
@@ -573,14 +555,13 @@ export default function MainLayoutShell({
       return {
         name,
         slug: matched?.slug || slugify(name),
-        top: [...prods].sort((a, b) => b.votes - a.votes).slice(0, 5),
+        top: prods.slice(0, 5),
       };
     });
-  })();
-
+  }, [monthlyProducts, categories]);
 
   const searching = searchQuery.trim().length > 0;
-  const showFeatured = mounted && featured.length > 0;
+  const showFeatured = featured.length > 0;
   const headerH = showFeatured ? 100 : 60;
 
   /* ─────────── search field (shared by desktop + mobile) ─────────── */
@@ -720,7 +701,7 @@ export default function MainLayoutShell({
   const sponsoredSlots = (
     <section
       aria-labelledby="sponsored-slots-heading"
-      className="space-y-2.5"
+      className="rounded-2xl border border-hairline bg-card p-3 space-y-3"
       onMouseEnter={() => setRailPaused(true)}
       onMouseLeave={() => setRailPaused(false)}
       onFocus={() => setRailPaused(true)}
@@ -773,12 +754,15 @@ export default function MainLayoutShell({
   );
 
   const leftRail = leftSidebar ?? (
-    <div className="space-y-7">
+    <div className="space-y-5">
     {sponsoredSlots}
-    <nav aria-label="Top products by category" className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-ink">Top by category</h2>
-        <span className="px-2.5 py-1 rounded-full bg-surface border border-hairline text-[11px] font-medium text-ink-dim">This month</span>
+    <nav aria-label="Top products by category" className="rounded-2xl border border-hairline bg-card p-3 space-y-3.5">
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] uppercase tracking-[0.13em] text-signal font-semibold">Discover</p>
+          <h2 className="mt-0.5 text-sm tracking-tight font-semibold text-ink">Top by category</h2>
+        </div>
+        <span className="shrink-0 px-2.5 py-1 rounded-full bg-surface border border-hairline text-[10px] font-medium text-ink-dim">This month</span>
       </div>
 
       {isLoadingLayout && railGroups.length === 0 ? (
@@ -789,8 +773,8 @@ export default function MainLayoutShell({
         </div>
       ) : railGroups.length > 0 ? (
         railGroups.map((group) => (
-          <div key={group.name} className="space-y-1">
-            <div className="flex items-baseline justify-between gap-2 px-1">
+          <div key={group.name} className="space-y-1 rounded-xl bg-surface/25 p-2">
+            <div className="flex items-baseline justify-between gap-2 px-1.5 pb-0.5">
               <h3 className="text-[13px] font-semibold text-ink truncate">{group.name}</h3>
               <Link href={`/category/${group.slug}`} className="shrink-0 text-[11px] font-medium text-signal hover:underline">
                 All
@@ -800,8 +784,9 @@ export default function MainLayoutShell({
               {group.top.map((p, i) => (
                 <li key={p.id}>
                   <Link
+                    prefetch={false}
                     href={`/product/${p.slug || slugify(p.name)}`}
-                    className="group flex items-center gap-2.5 px-1.5 py-1.5 rounded-lg hover:bg-surface transition-colors"
+                    className="group flex items-center gap-2.5 px-1.5 py-1.5 rounded-lg hover:bg-card transition-colors"
                   >
                     <span className={`w-4 text-center font-mono text-[11px] ${i === 0 ? "text-signal font-bold" : "text-ink-faint"}`}>{i + 1}</span>
                     <Avatar src={p.logoUrl} name={p.name} size={24} />
@@ -827,7 +812,7 @@ export default function MainLayoutShell({
 
   const spotlightBlock =
     spotlight.length > 0 ? (
-      <section aria-labelledby="spotlight-heading" className="space-y-2">
+      <section aria-labelledby="spotlight-heading" className="rounded-2xl border border-hairline bg-card p-3 space-y-3">
         <div className="flex items-center justify-between">
           <h2 id="spotlight-heading" className="text-sm font-semibold text-ink">
             Spotlight
@@ -855,8 +840,15 @@ export default function MainLayoutShell({
   const rightRail = (
     <div className="space-y-6">
       {spotlightBlock}
-      <section className="space-y-3">
-        <div role="tablist" aria-label="Browse" className="flex p-0.5 rounded-full bg-surface border border-hairline text-xs font-medium">
+      <section className="rounded-2xl border border-hairline bg-card p-3 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] uppercase tracking-[0.13em] text-signal font-semibold">Explore</p>
+            <h2 className="mt-0.5 text-sm tracking-tight font-semibold text-ink">Find your next favorite</h2>
+          </div>
+          <span aria-hidden className="grid size-8 place-items-center rounded-xl bg-signal-dim text-signal text-sm">✦</span>
+        </div>
+        <div role="tablist" aria-label="Browse" className="flex p-0.5 rounded-xl bg-surface border border-hairline text-xs font-medium">
           {(["categories", "founders"] as const).map((t) => (
             <button
               key={t}
@@ -864,7 +856,7 @@ export default function MainLayoutShell({
               type="button"
               aria-selected={rightRailTab === t}
               onClick={() => setRightRailTab(t)}
-              className={`flex-1 px-3 py-1.5 rounded-full transition-colors ${rightRailTab === t ? "bg-card text-ink shadow-[var(--shadow-card)]" : "text-ink-dim hover:text-ink"}`}
+              className={`flex-1 px-2 py-2 rounded-lg transition-colors ${rightRailTab === t ? "bg-card text-signal shadow-[var(--shadow-card)]" : "text-ink-dim hover:text-ink"}`}
             >
               {t === "categories" ? "Categories" : "Top founders"}
             </button>
@@ -875,8 +867,9 @@ export default function MainLayoutShell({
             {categories.map((c) => (
               <li key={c.slug}>
                 <Link
+                  prefetch={false}
                   href={`/category/${c.slug}`}
-                  className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[13px] transition-colors ${
+                  className={`flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl text-[13px] transition-colors ${
                     pathname === `/category/${c.slug}` ? "bg-signal-dim text-signal font-semibold" : "text-ink hover:bg-surface"
                   }`}
                 >
@@ -899,9 +892,9 @@ export default function MainLayoutShell({
               ? Array.from({ length: 8 }).map((_, i) => <li key={i} className="h-10 rounded-lg bg-surface animate-pulse" />)
               : topFounders.slice(0, 25).map((f, i) => (
                   <li key={f.id || f.username}>
-                    <Link href={`/founder/${f.username}`} className="group flex items-center gap-2.5 px-1.5 py-1.5 rounded-lg hover:bg-surface transition-colors">
-                      <span className={`w-5 text-center font-mono text-[11px] ${i < 3 ? "text-signal font-bold" : "text-ink-faint"}`}>{i + 1}</span>
-                      <Avatar src={f.image} name={f.name || f.username} size={26} round />
+                    <Link prefetch={false} href={`/founder/${f.username}`} className="group flex items-center gap-2.5 px-1.5 py-2 rounded-xl hover:bg-surface transition-colors">
+                      <span className={`grid size-6 place-items-center rounded-full border border-hairline bg-card font-mono text-[10px] ${i < 3 ? "text-signal font-bold" : "text-ink-faint"}`}>{i + 1}</span>
+                      <Avatar src={f.image} name={f.name || f.username} size={30} round />
                       <span className="flex-1 min-w-0">
                         <span className="block text-[13px] text-ink truncate group-hover:text-signal">{f.name || f.username}</span>
                         <span className="block text-[11px] text-ink-faint truncate">@{f.username}</span>
@@ -986,7 +979,7 @@ export default function MainLayoutShell({
             {NAV_ITEMS.map((item) => {
               const active = item.match(pathname);
               return (
-                <Link
+                <NavigationLink
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
@@ -995,7 +988,7 @@ export default function MainLayoutShell({
                   }`}
                 >
                   {item.label}
-                </Link>
+                </NavigationLink>
               );
             })}
           </nav>
@@ -1017,10 +1010,10 @@ export default function MainLayoutShell({
             >
               <Icon d={ICONS.search} />
             </button>
-            <Link href="/pricing" aria-current={pathname === "/pricing" ? "page" : undefined}
+            <NavigationLink href="/pricing" aria-current={pathname === "/pricing" ? "page" : undefined}
               className="inline-flex items-center h-9 sm:h-10 px-2 sm:px-3 rounded-full border border-hairline text-xs sm:text-sm font-semibold hover:border-signal hover:text-signal aria-[current=page]:text-signal">
               Pricing
-            </Link>
+            </NavigationLink>
             <LaunchButton />
             {userSession ? (
               <Link
@@ -1084,36 +1077,6 @@ export default function MainLayoutShell({
       {/* Footer */}
       <footer className="tlf-footer border-t border-hairline tlf-safe-bottom">
         <div className="mx-auto max-w-[1600px] px-4 lg:px-6 pt-12 pb-0 space-y-12">
-          {/* Launch call-to-action */}
-          <div className="relative overflow-hidden rounded-[28px] border border-hairline bg-card px-5 py-7 sm:px-10 sm:py-9 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-            <div className="tlf-prep-glow pointer-events-none absolute inset-x-0 top-0 h-48" aria-hidden />
-            <div className="relative space-y-2 max-w-2xl">
-              <h2 className="text-[22px] sm:text-[28px] font-semibold tracking-tight leading-tight text-ink text-balance">
-                Put it in front of makers at the next 6:00 AM IST batch.
-              </h2>
-              <p className="text-sm sm:text-[15px] text-ink-dim leading-relaxed">
-                Free launches earn a dofollow backlink and a shot at the weekly and monthly boards. Paid launches add 30 days
-                of spotlight.
-              </p>
-            </div>
-            <div className="relative flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
-              <NextLaunchCountdown variant="compact" />
-              {/* Phones: two equal buttons side by side; wider screens: inline. */}
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-                <RocketLaunchLink className="tlf-prep-btn inline-flex items-center justify-center gap-2 h-11 px-2.5 sm:px-5 rounded-full text-white text-[13px] sm:text-sm font-semibold whitespace-nowrap">
-                  <RocketIcon className="tlf-rk-icon hidden sm:block w-4 h-4 shrink-0" />
-                  Launch your product
-                </RocketLaunchLink>
-                <Link
-                  href="/leaderboard/weekly"
-                  className="inline-flex items-center justify-center h-11 px-2.5 sm:px-5 rounded-full border border-hairline bg-card text-[13px] sm:text-sm font-medium text-ink whitespace-nowrap transition-colors hover:border-ink-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-void"
-                >
-                  This week&apos;s best
-                </Link>
-              </div>
-            </div>
-          </div>
-
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-x-8 gap-y-10 px-1">
             <div className="col-span-2 space-y-4 lg:pr-8">
               <Link href="/" className="inline-flex items-center gap-2" aria-label="The Launch Feed — home">
@@ -1193,7 +1156,7 @@ export default function MainLayoutShell({
             />
           </div>
 
-          <FeaturedOnFooterBar />
+          <FeaturedOnFooterBar embeds={directoryEmbeds} />
 
           <div className="relative z-10 flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-6 border-t border-hairline text-xs text-ink-faint">
             <p>© {new Date().getFullYear()} The Launch Feed. All rights reserved.</p>
@@ -1313,14 +1276,14 @@ function FooterColumn({
 function MobileTab({ href, label, icon, active }: { href: string; label: string; icon: string; active: boolean }) {
   return (
     <li>
-      <Link
+      <NavigationLink
         href={href}
         aria-current={active ? "page" : undefined}
         className={`w-full h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${active ? "text-signal" : "text-ink-dim"}`}
       >
         <Icon d={icon} className="w-[22px] h-[22px]" />
         {label}
-      </Link>
+      </NavigationLink>
     </li>
   );
 }

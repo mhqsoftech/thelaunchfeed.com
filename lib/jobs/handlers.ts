@@ -391,13 +391,9 @@ export const registry: JobRegistry = {
       // Only pages each engine hasn't successfully received yet (or that are
       // past the re-send window): a launch must not re-send the homepage and
       // category every day.
-      const [google, indexNow] = await Promise.all([
-        planDueUrls("GOOGLE", urls, config.resubmitDays),
-        planDueUrls("INDEXNOW", urls, config.resubmitDays),
-      ]);
-      const g = google.length ? await submitBatch(google, { type, engines: ["GOOGLE"] }) : null;
-      const n = indexNow.length ? await submitBatch(indexNow, { type, engines: ["INDEXNOW"] }) : null;
-      return { google: g?.googleSubmitted ?? 0, indexNow: n?.indexNowSubmitted ?? 0 };
+      const indexNow = await planDueUrls("INDEXNOW", urls, config.resubmitDays);
+      const n = indexNow.length ? await submitBatch(indexNow, { type }) : null;
+      return { indexNow: n?.indexNowSubmitted ?? 0 };
     },
   },
 
