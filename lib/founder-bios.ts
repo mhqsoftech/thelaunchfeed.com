@@ -14,7 +14,7 @@ export async function queueMissingFounderBios() {
         AND p.status = 'LIVE' AND p."launchedAt" <= NOW())
       AND NOT EXISTS (SELECT 1 FROM "JobQueue" j WHERE j.name = 'founder.bio'
         AND j.payload->>'userId' = u.id
-        AND (j.status IN ('PENDING','RUNNING') OR (j."createdAt" > NOW() - INTERVAL '1 day' AND j."dedupeKey" LIKE 'founder.bio:v3:%')))
+        AND (j.status IN ('PENDING','RUNNING') OR (j."createdAt" > NOW() - INTERVAL '1 day' AND j."dedupeKey" LIKE 'founder.bio:v4:%')))
     ORDER BY u."createdAt", u.id LIMIT 60
   `;
   const day = new Date().toISOString().slice(0, 10);
@@ -22,7 +22,7 @@ export async function queueMissingFounderBios() {
   const { count } = await prisma.jobQueue.createMany({
     data: rows.map(({ id }) => ({
       name: "founder.bio", payload: { userId: id }, priority: -5, maxAttempts: 2,
-      dedupeKey: `founder.bio:v3:${day}:${id}`,
+      dedupeKey: `founder.bio:v4:${day}:${id}`,
     })),
     skipDuplicates: true,
   });
@@ -81,6 +81,7 @@ Use only the supplied public product facts. Avoid personal information, opinions
     let copy = phrase.trim().replace(/\.$/, "");
     if (copy.startsWith(products[i].name + ",")) copy = copy.slice(products[i].name.length + 1).trim();
     if (!copy) continue;
+    copy = copy.replace(/\bhelps you\b/gi, "helps users").replace(/\byour\b/gi, "their");
     if (!/^an? /i.test(copy)) return skip("article");
     if (copy.length > 190 || copy.split(/\s+/).length < 4) return skip("length");
     if (/[<>@{}\[\]\r\n:/\\]|\w\.\w|https?|www\./i.test(copy) ||

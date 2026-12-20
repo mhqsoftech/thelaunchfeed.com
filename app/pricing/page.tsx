@@ -1,3 +1,4 @@
+import { ordersPaused } from "@/lib/directory-orders/settings";
 import type { Metadata } from "next";
 import Link from "next/link";
 import MainLayoutShell from "@/app/MainLayoutShell";
@@ -16,7 +17,7 @@ import {
 import { RAIL_DAYS_PER_BLOCK, RAIL_PRICE_PER_BLOCK_CENTS } from "@/lib/rail-spotlight-shared";
 import { connection } from "next/server";
 import { directoryAccess } from "@/lib/directory-orders/access";
-import { packages, orderFormPath } from "@/lib/directory-orders/shared";
+import { packages, orderFormPath, pausedMessage } from "@/lib/directory-orders/shared";
 
 const PATH = "/pricing";
 const PAGE_URL = `${SITE_URL}${PATH}`;
@@ -128,6 +129,7 @@ const FAQS: Faq[] = [
 export default async function PricingPage() {
   await connection();
   const { user: directoryAdmin } = await directoryAccess();
+  const paused = !!directoryAdmin && await ordersPaused();
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -216,9 +218,9 @@ export default async function PricingPage() {
                         "Live status and screenshot proof for each submission",
                       ].map(detail => <li className="flex gap-2" key={detail}><span className="text-signal" aria-hidden>✓</span>{detail}</li>)}
                     </ul>
-                    <Link href={orderFormPath(quantity)} className="flex mt-auto justify-center items-center h-11 rounded-full bg-signal text-white text-sm font-semibold hover:brightness-110">
+                    {paused ? <p role="status" className="mt-auto text-sm text-signal font-medium">{pausedMessage}</p> : <Link href={orderFormPath(quantity)} className="flex mt-auto justify-center items-center h-11 rounded-full bg-signal text-white text-sm font-semibold hover:brightness-110">
                       Choose {quantity} submissions →
-                    </Link>
+                    </Link>}
                   </article>
                 ))}
               </div>

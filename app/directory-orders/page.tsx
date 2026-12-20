@@ -12,8 +12,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   if (!user) notFound();
   return (
     <MainLayoutShell rails={false}>
-      <section className="max-w-5xl mx-auto px-4 py-8 space-y-5 text-ink">
-        <h1 className="font-display text-3xl font-bold">My directory orders</h1>
+      <section className="max-w-5xl mx-auto py-3 space-y-6 text-ink">
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">Directory orders</h1>
         <OrderDashboard orderId={order} cancelled={!!cancelled} canEdit catalog={catalog} />
       </section>
     </MainLayoutShell>

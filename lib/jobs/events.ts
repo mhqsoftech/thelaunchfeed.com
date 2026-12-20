@@ -8,6 +8,7 @@ export type JobEvents = {
   "submission.created": { submissionId: string };
   "submission.rejected": { submissionId: string; reason: string };
   "product.launched": { productId: string };
+  "directory.complete": { id: string; logId: string };
   "comment.posted": { commentId: string; productId: string };
   "email.send.requested": {
     templateId: string;

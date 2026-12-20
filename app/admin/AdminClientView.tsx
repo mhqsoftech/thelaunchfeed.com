@@ -653,12 +653,14 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
                           className={[
                             "relative w-full h-9 flex items-center gap-2.5 rounded-md text-[13px] font-medium transition-colors cursor-pointer",
                             sidebarCollapsed ? "px-0 justify-center" : "px-2.5",
-                            active
+                            t.id === "orders"
+                              ? active ? "bg-signal text-on-signal font-semibold" : "bg-signal-dim text-signal ring-1 ring-inset ring-signal/25 hover:ring-signal font-semibold"
+                              : active
                               ? "bg-void text-ink shadow-card ring-1 ring-hairline"
                               : "text-ink-dim hover:text-ink hover:bg-raised/60",
                           ].join(" ")}
                         >
-                          <TabIcon id={t.id} className={`w-4 h-4 shrink-0 ${active ? "text-signal" : "text-current"}`} />
+                          <TabIcon id={t.id} className={`w-4 h-4 shrink-0 ${active && t.id !== "orders" ? "text-signal" : "text-current"}`} />
                           {!sidebarCollapsed && <span className="truncate flex-1 text-left">{t.label}</span>}
                           {badge > 0 &&
                             (sidebarCollapsed ? (

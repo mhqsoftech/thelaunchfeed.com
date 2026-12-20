@@ -990,7 +990,7 @@ export default function MainLayoutShell({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`whitespace-nowrap px-2 xl:px-3 py-2 rounded-full text-sm min-[1440px]:text-[15px] 2xl:px-3.5 font-medium transition-colors ${
+                  className={`whitespace-nowrap px-1 min-[1120px]:px-2 xl:px-3 py-2 rounded-full text-[13px] min-[1120px]:text-sm min-[1440px]:text-[15px] 2xl:px-3.5 font-medium transition-colors ${
                     active ? "text-ink bg-surface" : "text-ink-dim hover:text-ink hover:bg-surface/70"
                   }`}
                 >

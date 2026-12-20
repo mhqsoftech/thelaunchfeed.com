@@ -776,10 +776,24 @@ model DirectoryOrder {
   createdAt     DateTime       @default(now())
   paidAt        DateTime?
   updatedAt     DateTime       @updatedAt
+  completionLogId String?
+  listing       Json?
+  assets        DirectoryAsset[]
   tasks         DirectoryTask[]
 
   @@index([ownerId, createdAt])
   @@index([status, paidAt])
+}
+
+// Private order files. Position zero is the logo, 1–5 are screenshots.
+model DirectoryAsset {
+  id       String         @id @default(cuid())
+  orderId  String
+  order    DirectoryOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  position Int
+  image    Bytes
+
+  @@unique([orderId, position])
 }
 
 enum DirectoryStage {

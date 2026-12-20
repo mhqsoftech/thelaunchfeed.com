@@ -1,3 +1,5 @@
+import { queueCompletion } from "@/lib/directory-orders/completion";
+import { kick } from "@/lib/jobs/queue";
 import { z } from "zod";
 import sharp from "sharp";
 import { directoryAccess } from "@/lib/directory-orders/access";
@@ -90,7 +92,7 @@ export async function PATCH(request: Request, context: Context) {
   if (submitted(stage) && !submitted(task.stage) && !proof) return error("Attach a submission screenshot first.");
 
   try {
-    await prisma.$transaction(async tx => {
+    const mail = await prisma.$transaction(async tx => {
       await tx.directoryOrder.update({ where: { id, status: "PAID" }, data: { updatedAt: new Date() } });
       await tx.directoryTask.update({
         where: { id: taskId, orderId: id, version },
@@ -99,7 +101,9 @@ export async function PATCH(request: Request, context: Context) {
           events: { create: { actorId: user.id, stage, domain, note, listingUrl: listingUrl || null, hasProof: !!proof, proof } },
         },
       });
+      if (submitted(stage) && !submitted(task.stage)) return queueCompletion(tx, id);
     });
+    if (mail === "queued") kick();
     return Response.json({ saved: true });
   } catch (e) {
     const code = (e as { code?: string }).code;

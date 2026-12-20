@@ -1,6 +1,6 @@
 "use client";
 
-import { packages, orderFormPath } from "@/lib/directory-orders/shared";
+import { packages, orderFormPath, pausedMessage } from "@/lib/directory-orders/shared";
 import { LaunchTime, LocalReleaseDate } from "@/components/ui/LaunchTime";
 import { withLaunchTime } from "@/components/ui/withLaunchTime";
 import React, { useState, useEffect } from "react";
@@ -524,12 +524,14 @@ export default function SubmitClientView({
   onSaveProduct,
   isEmbeddedMode = false,
   directoryAccess = false,
+  directoryPaused = false,
   footer,
 }: {
   initialProductData?: any;
   onSaveProduct?: (updatedProduct: any) => void;
   isEmbeddedMode?: boolean;
   directoryAccess?: boolean;
+  directoryPaused?: boolean;
   /** Server-rendered content under the form (the page's FAQ). */
   footer?: React.ReactNode;
 } = {}) {
@@ -3845,6 +3847,7 @@ export default function SubmitClientView({
               </section>
             )}
 
+            {directoryPaused && !isEmbeddedMode && <p role="status" className="rounded-xl border border-hairline bg-surface p-4 text-sm">{pausedMessage}</p>}
             {directoryAccess && !isEmbeddedMode && (!isEditMode || editTarget?.status === "DRAFT") && (
               <fieldset className="rounded-xl border border-hairline bg-card p-4 sm:p-6 space-y-3 font-sans">
                 <h2 className="font-semibold">Add manual directory submissions</h2>

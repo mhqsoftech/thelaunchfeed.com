@@ -459,6 +459,10 @@ export const registry: JobRegistry = {
     },
   },
 
+  "directory.complete": {
+    priority: 100,
+    run: async payload => (await import("@/lib/directory-orders/completion")).deliverCompletion(payload),
+  },
   "cron.founder-bios": {
     priority: -5,
     run: async () => (await import("@/lib/founder-bios")).queueMissingFounderBios(),

@@ -34,3 +34,25 @@ export function submissionDue(start: string, quantity: number) {
   }
   return date.toLocaleDateString("en-US", { timeZone: "UTC", dateStyle: "medium" });
 }
+
+export const pausedMessage = "Currently not accepting directory submission orders.";
+export const defaultMail = {
+  subject: "{{product}} · {{quantity}} directory submissions complete",
+  body: "Hi {{name}},\n\nWe’ve submitted {{product}} to {{quantity}} directories. You can review every submission, its current status and screenshot proof in your order.\n\nThanks for launching with us!\nThe Launch Feed",
+};
+export type MailTemplate = typeof defaultMail;
+export type DirectorySettings = { paused: boolean; automatic: boolean; template: MailTemplate };
+export function fillTemplate(template: MailTemplate, values: { product: string; quantity: number; name: string }) {
+  const format = (text: string) => text.replace(/\{\{(name|quantity|product)\}\}/g,
+    (_, key: keyof typeof values) => String(values[key]).replace(/[\r\n]+/g, " "));
+  return { subject: format(template.subject).slice(0, 240), body: format(template.body) };
+}
+
+export const listingLabels = {
+  tagline: "Tagline", category: "Category", keywords: "Keywords", audience: "Target audience",
+  features: "Key features", pricing: "Pricing model", plans: "Plans and starting price",
+  platforms: "Supported platforms", demoUrl: "Product demo URL", pricingUrl: "Pricing URL",
+  maker: "Founder or company", companyLocation: "Company location", contact: "Public contact email",
+  socialUrl: "Social profile URL", githubUrl: "Repository URL", exclusions: "Directories to skip",
+  notes: "Private instructions",
+};

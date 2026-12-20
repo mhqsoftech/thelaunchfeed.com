@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { packages, orderFormPath, stages, submitted, submissionDue } from "@/lib/directory-orders/shared";
+import { Brief, Completion, Controls, useSettings } from "./OrderControls";
+import { pausedMessage, packages, orderFormPath, stages, submitted, submissionDue } from "@/lib/directory-orders/shared";
 import type { Order, Task } from "@/lib/directory-orders/queries";
 import { btn, primary, secondary, cardPad, pill, input, notice } from "@/app/admin/ui";
 import { Catalog, UpdateTask } from "./OrderTools";
 
-type Summary = Pick<Order, "id" | "name" | "amountCents" | "createdAt" | "quantity" | "status"> & { _count: { tasks: number } };
+type Summary = Pick<Order, "id" | "name" | "amountCents" | "createdAt" | "paidAt" | "quantity" | "status"> & { _count: { tasks: number } };
 const api = "/api/directory-orders";
 const when = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -20,6 +21,7 @@ export type DirectoryCatalog = typeof import("@/lib/directory-orders/catalog.jso
 type Props = { catalog: DirectoryCatalog; admin?: boolean; orderId?: string; cancelled?: boolean; canEdit?: boolean };
 
 export default function OrderDashboard({ catalog: sites, admin = false, orderId, cancelled, canEdit }: Props) {
+  const settings = useSettings();
   const options = useMemo(() => [...sites].sort((a, b) => a.name.localeCompare(b.name)), [sites]);
   const [adminSelection, setSelected] = useState<string>();
   const selected = admin ? adminSelection : orderId;
@@ -49,40 +51,73 @@ export default function OrderDashboard({ catalog: sites, admin = false, orderId,
     <div className="space-y-4">
       {admin
         ? <button className={btn + " " + secondary} onClick={() => setSelected(undefined)}>← All orders</button>
-        : <Link className="text-sm text-signal font-semibold" href="/directory-orders">← My orders</Link>}
+        : <Link className="inline-block mb-3 text-sm text-signal font-semibold" href="/directory-orders">← My orders</Link>}
       <OrderView options={options} key={selected} id={selected} edit={!!(admin || canEdit)} cancelled={cancelled} />
     </div>
   );
   const visible = orders?.filter(o => (o.name + " " + o.id).toLowerCase().includes(query.toLowerCase()));
+  const active = orders?.filter(o => o.status === "PAID" && o._count.tasks < o.quantity) ?? [];
+  const completed = orders?.filter(o => o.status === "PAID" && o._count.tasks === o.quantity).length ?? 0;
   return (
-    <div className="space-y-4 text-sm text-ink">
-      <div className="flex gap-2 items-center flex-wrap">
-        {admin && <button className={btn + " " + secondary} onClick={() => showCatalog(!catalog)}>
-          {catalog ? "← Order queue" : "Browse directories"}
-        </button>}
-        {admin ? packages.map(plan => (
-          <Link key={plan.quantity} href={orderFormPath(plan.quantity)} className={btn + " " + primary}>
-            + {plan.quantity} submissions · $0
-          </Link>
-        )) : <Link className={btn + " " + primary} href="/pricing#directories">Order submissions</Link>}
-      </div>
+    <div className="space-y-6 text-sm text-ink">
+      {admin && <Controls state={settings} />}
+      <section className="relative isolate overflow-hidden rounded-2xl border border-hairline bg-card shadow-card p-5 sm:p-7">
+        <div aria-hidden="true" className="absolute -z-10 inset-y-0 right-0 w-2/3 text-signal-bright opacity-30"
+          style={{ backgroundImage: "radial-gradient(currentColor 1.25px, transparent 1.5px)", backgroundSize: "9px 9px", maskImage: "radial-gradient(ellipse at top right, black, transparent 70%)" }} />
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h2 className="text-lg font-semibold tracking-tight">{admin ? "Order queue" : "Your submissions"}</h2>
+          <div className="flex gap-2 flex-wrap">
+            {admin && <button className={btn + " " + secondary} onClick={() => showCatalog(!catalog)}>{catalog ? "← Order queue" : "Browse directories"}</button>}
+            {settings.settings?.paused === false && <Link className="inline-flex items-center rounded-full py-2.5 px-4 font-semibold text-[13px] bg-signal text-on-signal hover:brightness-110" href="/pricing#directories">+ New order</Link>}
+          </div>
+        </div>
+        <dl className="grid grid-cols-3 mt-6 sm:mt-8 gap-2">
+          {([["Active orders", active.length], ["Left to submit", active.reduce((sum, o) => sum + o.quantity - o._count.tasks, 0)], ["Completed", completed]] as const).map(([label, n], i) => (
+            <div key={label} className="flex flex-col-reverse justify-end gap-1">
+              <dt className="text-xs sm:text-sm text-ink-dim">{label}</dt>
+              <dd className={`text-3xl sm:text-4xl tracking-tight tabular-nums font-semibold ${i === 1 ? "text-signal" : ""}`}>{orders ? n : "–"}</dd>
+            </div>
+          ))}
+        </dl>
+        {settings.settings?.paused && <p role="status" className="mt-5 font-medium text-signal">{pausedMessage}</p>}
+        {!admin && settings.error && <p role="alert">{settings.error}</p>}
+      </section>
       {catalog ? <Catalog options={options} /> : <>
-        <input aria-label="Find order" className={input + " w-full"} placeholder="Search by product or order ID" value={query} onChange={e => setQuery(e.target.value)} />
+        <div className="flex flex-wrap justify-between items-center gap-3">
+          <h2 className="text-xl font-semibold tracking-tight">All orders <span className="font-mono text-sm text-ink-dim">{orders?.length}</span></h2>
+          <input aria-label="Find order" className={input + " w-full sm:w-72 !rounded-full !px-4 !bg-card"} placeholder="Search product or order ID" value={query} onChange={e => setQuery(e.target.value)} />
+        </div>
         {error && <p role="alert">{error}</p>}
         {!orders && !error && <p>Loading orders…</p>}
-        {visible?.length === 0 && <p className={cardPad}>{query ? "No matching orders." : "No directory orders yet."}</p>}
-        {visible?.map(o => {
+        {visible?.length === 0 && <div className="py-10 px-5 bg-card rounded-2xl border border-dashed border-hairline text-center">
+          <p className="text-lg font-semibold">{query ? "No matching orders" : "No orders yet"}</p>
+          <p className="mt-1 text-ink-dim">{query ? "Try a different name or order ID." : "Your directory progress and screenshot proof will appear here."}</p>
+        </div>}
+        <div className="space-y-3">{visible?.map(o => {
+          const complete = o.status === "PAID" && o._count.tasks === o.quantity;
           const body = <>
-            <div className="min-w-0 break-words">
-              <strong className="text-base">{o.name}</strong>
-              <p className="mt-1 text-xs text-ink-dim">{when(o.createdAt)} · {o.amountCents ? "$" + o.amountCents / 100 + " test" : "Complimentary · $0"} · {o.id}</p>
+            <span className="hidden sm:grid size-12 shrink-0 place-items-center rounded-xl bg-surface font-display text-2xl font-bold">{o.name.slice(0,2).toUpperCase()}</span>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-base font-semibold break-words group-hover:text-signal">{o.name}</h3>
+              <p className="mt-1 text-xs text-ink-dim">{o.quantity} directories · {o.amountCents ? "$" + o.amountCents / 100 + " test" : "Complimentary"} · {o.paidAt && !complete ? "Due " + submissionDue(o.paidAt, o.quantity) : when(o.createdAt)}</p>
             </div>
-            <span className={pill(o._count.tasks === o.quantity ? "good" : "signal")}>{progress(o)} →</span>
+            <div className="w-full sm:w-48 space-y-2">
+              <span className={complete ? "text-verified" : "text-ink-dim"}>{progress(o)}</span>
+              <div className="bg-raised h-1.5 rounded-full"><div className={`h-full rounded-full ${complete ? "bg-verified" : "bg-signal"}`} style={{ width: o._count.tasks / o.quantity * 100 + "%" }} /></div>
+            </div>
+            <span aria-hidden="true" className="hidden sm:block pl-2 text-xl group-hover:text-signal">→</span>
           </>;
-          const style = cardPad + " w-full flex flex-wrap justify-between gap-3 items-center text-left hover:border-signal cursor-pointer";
+          const style = cardPad + " group w-full flex flex-wrap justify-between gap-4 items-center text-left hover:border-signal/50 hover:shadow-lift transition-all cursor-pointer";
           return admin ? <button key={o.id} onClick={() => setSelected(o.id)} className={style}>{body}</button>
             : <Link key={o.id} href={"/directory-orders?order=" + o.id} className={style}>{body}</Link>;
-        })}
+        })}</div>
+        {settings.settings?.paused === false && !query && <div className="grid sm:grid-cols-2 gap-4">
+          {packages.map(p => <Link key={p.quantity} href={orderFormPath(p.quantity)} className="rounded-xl p-5 bg-surface border border-hairline hover:border-signal/50">
+            <span className="flex justify-between gap-3 font-semibold text-base">{p.quantity} manual submissions <span className="text-signal">${p.price} ↗</span></span>
+            <p className="mt-2 text-ink-dim text-[13px]">Within {p.days} business days · Screenshot proof</p>
+            <p className="mt-2 font-medium text-verified">Complimentary for admins · $0</p>
+          </Link>)}
+        </div>}
       </>}
     </div>
   );
@@ -142,27 +177,36 @@ function OrderView({ options, id, edit, cancelled }: { options: DirectoryCatalog
   return (
     <div className="space-y-4 text-sm">
       {error && <p role="alert" className={notice("bad")}>{error}</p>}
-      <section className={cardPad + " space-y-3"}>
-        <div className="flex flex-wrap gap-3 items-center justify-between">
-          <h2 className="text-xl font-bold break-all">{order.name}</h2>
-          <span className={pill("signal")}>{order.amountCents ? "$" + order.amountCents / 100 + " · Dodo test" : "Admin · Complimentary $0"}</span>
-        </div>
-        <a className="text-signal break-all" href={order.websiteUrl} target="_blank" rel="noreferrer">{order.websiteUrl} ↗</a>
-        <details open={edit}>
-          <summary className="cursor-pointer font-semibold">Product brief</summary>
-          <p className="whitespace-pre-wrap break-words my-2">{order.brief}</p>
-          {order.assetUrl && <a className="text-signal" target="_blank" rel="noreferrer" href={order.assetUrl}>Logo or media kit ↗</a>}
-          {edit && <p className="text-ink-dim break-all mt-2">{order.owner.name} · {order.owner.email}</p>}
-        </details>
-        {order.status === "PAID" && order.paidAt && <>
-          <div className="flex justify-between flex-wrap gap-2 border-t border-hairline pt-4">
-            <strong aria-live="polite">{done} of {order.quantity} submitted</strong>
-            <span>{remaining ? "Submit by " + submissionDue(order.paidAt, order.quantity) : "Submissions complete"}</span>
+      <section className="bg-card border border-hairline rounded-2xl p-5 sm:p-7 shadow-card">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <span className={pill("signal")}>{order.amountCents ? "$" + order.amountCents / 100 + " · Dodo test" : "Admin · Complimentary $0"}</span>
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight break-words my-2">{order.name}</h2>
+            <a className="text-ink-dim text-sm hover:text-signal break-all" href={order.websiteUrl} target="_blank" rel="noreferrer">{order.websiteUrl} ↗</a>
           </div>
-          <progress aria-label="Submission progress" value={done} max={order.quantity} className="w-full h-2 accent-[var(--color-signal)]" />
-          <p className="text-xs text-ink-dim">Submission progress refreshes every 5 seconds. Open a directory to view its updates and screenshot proof.</p>
+          {order.status === "PAID" && <div className="size-20 sm:size-24 rounded-full p-2 shrink-0"
+            style={{ background: `conic-gradient(var(--color-${remaining ? "signal" : "verified"}) ${done / order.quantity * 100}%, var(--color-raised) 0)` }}>
+            <div className="rounded-full size-full bg-card grid place-items-center font-mono font-semibold text-lg">{Math.floor(done / order.quantity * 100)}%</div>
+          </div>}
+        </div>
+        {order.status === "PAID" && order.paidAt && <>
+          <div className="flex justify-between items-baseline flex-wrap gap-2 mt-6 pt-5 border-t border-hairline">
+            <strong aria-live="polite" className="font-semibold text-lg">{done} of {order.quantity} submitted</strong>
+            <span className="text-ink-dim">{remaining ? "Submit by " + submissionDue(order.paidAt, order.quantity) : "Submissions complete"}</span>
+          </div>
+          <div className="flex gap-px mt-3" aria-hidden="true">
+            {order.tasks.map(t => <span key={t.id} className={`h-5 flex-1 rounded-sm ${submitted(t.stage) ? "bg-verified" : t.stage === "WORKING" ? "bg-signal" : t.stage === "BLOCKED" ? "bg-amber-500" : "bg-raised"}`} />)}
+          </div>
+          <div className="mt-3 flex gap-x-4 gap-y-1 flex-wrap text-xs text-ink-dim">
+            <span>Queued · {order.tasks.filter(t => t.stage === "QUEUED").length}</span>
+            <span className="text-signal">In progress · {order.tasks.filter(t => t.stage === "WORKING").length}</span>
+            <span>Blocked · {order.tasks.filter(t => t.stage === "BLOCKED").length}</span>
+            <span className="text-verified">Submitted · {done}</span>
+          </div>
         </>}
       </section>
+      <Brief order={order} />
+      {edit && order.status === "PAID" && !remaining && <Completion order={order} refresh={refresh} />}
       {order.status !== "PAID" ? <div className={cardPad + " space-y-3"}>
         {order.status === "PENDING" ? <>
           <p>{cancelled ? "Checkout cancelled. No submissions have started." : "Awaiting payment confirmation. Work starts after payment clears."}</p>
@@ -170,11 +214,12 @@ function OrderView({ options, id, edit, cancelled }: { options: DirectoryCatalog
           <Link href={orderFormPath(order.quantity)} className="ml-3 text-signal">New checkout</Link>
         </> : <p>Payment status · {order.status}</p>}
       </div> : <>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap items-center">
           <button className={btn + " " + (timeline ? secondary : primary)} onClick={() => showTimeline(false)}>Directories ({order.quantity})</button>
           <button className={btn + " " + (timeline ? primary : secondary)} onClick={() => showTimeline(true)}>Timeline ({events.length + 1})</button>
+          <span className="sm:ml-auto text-xs text-ink-dim">Updates every 5 seconds</span>
         </div>
-        {timeline ? <ol className={cardPad + " space-y-4"}>
+        {timeline ? <ol className={cardPad + " space-y-6"}>
           {events.map(event => <li key={event.id}><Activity event={event} /></li>)}
           <li className="border-l-2 border-signal pl-4"><strong>{order.amountCents ? "Payment confirmed" : "Complimentary order started"}</strong> · {when(order.paidAt!)}
             <p>{order.quantity} submissions queued for directory matching.</p>
@@ -192,11 +237,11 @@ function OrderView({ options, id, edit, cancelled }: { options: DirectoryCatalog
             {filtered.map(task => {
               const proof = task.events.find(e => e.hasProof);
               return <div key={task.id}>
-                <div className="flex items-center gap-2 p-3">
+                <div className="flex items-center gap-2 px-3 py-4 sm:px-5 hover:bg-surface/50">
                   <button className="flex flex-1 min-w-0 flex-wrap gap-2 items-center cursor-pointer text-left" aria-expanded={opened === task.id}
                     onClick={() => setOpened(opened === task.id ? "" : task.id)}>
                     <span className="font-mono text-ink-faint text-xs">{String(task.position).padStart(2, "0")}</span>
-                    <span className="flex-1 break-all">{task.domain || "Awaiting match"}</span>
+                    <span className="flex-1 break-words min-w-20">{task.domain || "Awaiting match"}</span>
                     <span className={pill(task.stage === "DECLINED" || task.stage === "BLOCKED" ? "warn" : submitted(task.stage) ? "good" : "neutral")}>{stages[task.stage]}</span>
                     <span className="text-signal">{edit ? "Update" : "Details"} {opened === task.id ? "−" : "+"}</span>
                   </button>

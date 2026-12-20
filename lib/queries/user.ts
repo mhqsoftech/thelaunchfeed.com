@@ -41,11 +41,11 @@ export async function getSuggestedFounders(excludeUsername: string, limit = 6) {
     orderBy: { createdAt: "desc" },
     select: {
       username: true, name: true, image: true,
-      products: { where: published, take: 1, orderBy: { voteCount: "desc" }, select: { name: true } },
+      products: { where: published, take: 1, orderBy: { voteCount: "desc" }, select: { name: true, logoUrl: true, category: { select: { name: true } } } },
     },
   });
   return users.map(u => ({
-    username: u.username, name: u.name || u.username, image: u.image, featuredProductName: u.products[0]?.name,
+    username: u.username, name: u.name || u.username, image: u.image, featuredProduct: u.products[0],
   }));
 }
 

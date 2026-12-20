@@ -22,7 +22,7 @@ function FounderAvatar({
   className?: string;
   fallbackClassName?: string;
 }) {
-  const [error, setError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string>();
   const initials =
     name
       .split(/\s+/)
@@ -32,7 +32,7 @@ function FounderAvatar({
       .slice(0, 2)
       .toUpperCase() || name.slice(0, 2).toUpperCase();
 
-  if (!src || error) {
+  if (!src || failedSrc === src) {
     return <span className={fallbackClassName}>{initials}</span>;
   }
 
@@ -44,7 +44,8 @@ function FounderAvatar({
       loading="lazy"
       decoding="async"
       className={className}
-      onError={() => setError(true)}
+      ref={image => { if (image?.complete && !image.naturalWidth) setFailedSrc(src); }}
+      onError={() => setFailedSrc(src)}
     />
   );
 }
@@ -200,22 +201,36 @@ export function FounderProfileContent({ founder, suggestedFounders = [], onExitP
         </section>
         {founder.chart && <div className="mt-8"><VerifiedRevenueChart {...founder.chart} /></div>}
       </article>
-      {suggestedFounders.length > 0 && <section>
+      {suggestedFounders.length > 0 && <section aria-labelledby="other-founders" className="pt-2">
         <div className="flex items-baseline justify-between gap-2 mb-4">
-          <h2 className="text-lg font-semibold text-ink tracking-tight">More founders</h2>
-          <Link href="/founders" className="text-sm text-signal hover:underline">View all →</Link>
+          <h2 id="other-founders" className="text-xl font-semibold text-ink tracking-tight">More founders</h2>
+          <Link href="/founders" className="text-sm font-medium text-signal hover:underline">View all →</Link>
         </div>
-        <ul className="grid sm:grid-cols-2 gap-x-5 gap-y-4">
-          {suggestedFounders.map(s => (
-            <li key={s.username} className="min-w-0">
-              <Link href={`/founder/${s.username}`} className="group flex gap-3 items-center">
-                <div className="size-10 shrink-0 grid place-items-center rounded-full overflow-hidden bg-surface">
-                  <FounderAvatar name={s.name} src={s.image} />
+        <ul className="grid sm:grid-cols-2 gap-3 sm:gap-4">
+          {suggestedFounders.map(({ username, name, image, featuredProduct: product }) => (
+            <li key={username} className="min-w-0">
+              <Link href={`/founder/${encodeURIComponent(username)}`} className="group relative block rounded-2xl border border-hairline bg-card shadow-card overflow-hidden p-4 sm:p-5 hover:border-signal/50 hover:shadow-lift transition-all">
+                <span className="absolute right-0 top-0 h-24 w-28 text-signal opacity-15 group-hover:opacity-30 transition-opacity" aria-hidden="true"
+                  style={{ backgroundImage: "radial-gradient(currentColor 1px, transparent 1.5px)", backgroundSize: "8px 8px", maskImage: "radial-gradient(ellipse at top right, black 10%, transparent 73%)" }} />
+                <div className="flex items-center gap-3">
+                  <div className="size-14 shrink-0 grid place-items-center rounded-full overflow-hidden bg-signal-dim ring-1 ring-hairline">
+                    <FounderAvatar name={name} src={image} fallbackClassName="font-display font-black text-signal text-xl" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-semibold tracking-tight text-ink group-hover:text-signal truncate">{name}</h3>
+                    <p className="text-[13px] text-ink-dim truncate">@{username}</p>
+                  </div>
+                  <span aria-hidden="true" className="text-ink-dim group-hover:text-signal text-xl group-hover:-translate-y-0.5 transition-transform">↗</span>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-ink group-hover:text-signal truncate">{s.name}</p>
-                  <p className="text-xs text-ink-dim truncate">{s.featuredProductName}</p>
-                </div>
+                {product && <div className="flex items-center mt-4 gap-2.5 rounded-xl px-3 py-2.5 bg-surface/70">
+                  <span className="shrink-0 bg-card border border-hairline rounded-lg size-8 grid place-items-center overflow-hidden">
+                    <FounderAvatar src={product.logoUrl} name={product.name} fallbackClassName="text-[11px] font-semibold text-ink-dim" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-ink font-medium">{product.name}</p>
+                    {product.category && <p className="truncate text-xs text-ink-dim">{product.category.name}</p>}
+                  </div>
+                </div>}
               </Link>
             </li>
           ))}

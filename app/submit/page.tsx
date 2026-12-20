@@ -1,3 +1,4 @@
+import { ordersPaused } from "@/lib/directory-orders/settings";
 import { connection } from "next/server";
 import { directoryAccess } from "@/lib/directory-orders/access";
 import { Suspense } from "react";
@@ -59,6 +60,7 @@ export const metadata: Metadata = {
 export default async function SubmitPage() {
   await connection();
   const { user: directoryAdmin } = await directoryAccess();
+  const paused = !!directoryAdmin && await ordersPaused();
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -87,7 +89,7 @@ export default async function SubmitPage() {
           </div>
         }
       >
-        <SubmitClientView directoryAccess={!!directoryAdmin} footer={<FaqSection faqs={SUBMIT_FAQS} heading="Questions about launching" />} />
+        <SubmitClientView directoryAccess={!!directoryAdmin && !paused} directoryPaused={paused} footer={<FaqSection faqs={SUBMIT_FAQS} heading="Questions about launching" />} />
       </Suspense>
     </>
   );
