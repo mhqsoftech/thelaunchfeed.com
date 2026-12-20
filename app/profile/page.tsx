@@ -1,6 +1,6 @@
 import React from "react";
 import ProfileClientView from "./ProfileClientView";
-import { getCurrentUser, isAdminEmail } from "@/lib/auth";
+import { getCurrentUser, isAdminUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { listMyProducts, type MyProduct } from "@/app/actions/profile";
 import { batchHydrateSavedAndUpvoted, type InteractionProduct } from "@/app/actions/interactions";
@@ -25,7 +25,7 @@ export default async function ProfilePage() {
   try {
     const user = await getCurrentUser();
     if (user) {
-      isAdmin = isAdminEmail(user.email);
+      isAdmin = isAdminUser(user);
       const [products, votes] = await Promise.all([
         listMyProducts(),
         prisma.vote.findMany({

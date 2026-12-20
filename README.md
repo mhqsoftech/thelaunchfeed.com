@@ -139,7 +139,7 @@ Fill in `.env.local`. Every variable is documented in [`.env.example`](.env.exam
 | `NEXT_PUBLIC_APP_URL` | Public site URL, e.g. `http://localhost:3000` |
 | `APP_SECRET` | Session signing secret (`openssl rand -hex 32`) |
 | `TOKEN_ENCRYPTION_KEY` | Encrypts stored revenue-provider keys (`openssl rand -base64 32`) |
-| `ADMIN_EMAIL` | The account that gets access to `/admin` |
+| `ADMIN_EMAIL` | Grants admin access alongside users with the database role `ADMIN` |
 
 Payments, email, storage, AI, social and indexing keys are optional for local development; their features stay off until configured.
 
@@ -156,6 +156,23 @@ npm run dev        # http://localhost:3000
 
 > [!TIP]
 > Scheduled jobs (publishing due launches, leaderboards, badge audits…) don't run during `npm run dev` unless you set `JOBS_INPROCESS=true`.
+
+## Manual directory orders
+
+Directory submissions are admin-only pending Dodo review. The server checks access on the pricing and submission pages, order forms, APIs and proof downloads. Admins start private orders from `/pricing#directories` or `/admin#orders` and skip payment. The optional add-on in `/submit` opens the same form with the customer's launch details after the launch is queued. Each batch has its own checkout. The two packages cover 50 submissions for $49 within five business days or 110 for $99 within ten. The clock starts on confirmation and counts weekdays from the next UTC day. Deadlines cover submission only.
+
+### Test payments after approval
+
+- Set `DODO_PAYMENTS_ENV=test_mode`, a test `DODO_PAYMENTS_API_KEY` for THE LAUNCH FEED, and `NEXT_PUBLIC_APP_URL` for the running site. Product and brand IDs are in [payment.ts](lib/directory-orders/payment.ts). Directory orders never use the launch simulator or live checkout.
+- For automatic callbacks, configure the test endpoint `/api/webhooks/dodo` on a publicly reachable HTTPS site for `payment.succeeded` and `refund.succeeded`. Set `DODO_PAYMENTS_WEBHOOK_SECRET` to that endpoint's signing secret. The checkout return also checks the saved session against Dodo, so a buyer returning to localhost can activate an order with a test key alone.
+- The MCP connection manages the test products separately from the application's credentials. Review [Dodo’s merchant acceptance policy](https://docs.dodopayments.com/miscellaneous/merchant-acceptance) before considering real charges for human-delivered services.
+- Run `node --env-file=.env.local --import tsx --test tests/directory-orders.test.ts` after setting up the schema. Payment responses are simulated. The database tests use temporary records only when the configured database host is localhost.
+
+### Fulfillment
+
+Admins can start either package at $0 from `/admin#orders` or the normal order form. Customer checkout remains disabled even if Dodo credentials are configured. The dashboard shows confirmed batches, customer briefs and the [directory catalog](lib/directory-orders/catalog.json). The catalog records sources and dates from [Submit by Hand](https://submitbyhand.com/directories). Public submission links were checked on December 20, 2026. Some forms require sign-in, and eligibility varies by product. Recheck fees, badges, reciprocal links and permission to submit on behalf of the owner. Choose another site if needed.
+
+Assign each slot to a distinct domain. Attach a redacted PNG, JPEG or WebP of up to 4 MB to record a submission. Proof is stored privately in PostgreSQL and served only to the order owner and admins. Admins see updates at `/directory-orders` every five seconds while the page is visible. Changes to published or declined status preserve the original submission and proof.
 
 ## Scripts
 

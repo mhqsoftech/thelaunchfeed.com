@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser, isAdminEmail } from "@/lib/auth";
+import { getCurrentUser, isAdminUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +53,7 @@ export async function GET() {
         name: u.name || u.username,
         handle: `@${u.username}`,
         email: u.email,
-        role: isAdminEmail(u.email) ? "admin" : "founder",
+        role: isAdminUser(u) ? "admin" : "founder",
         avatar: initials || "U",
         image: u.image,
         title: u.title || "",

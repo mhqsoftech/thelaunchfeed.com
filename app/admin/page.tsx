@@ -1,4 +1,6 @@
-import React from "react";
+import { connection } from "next/server";
+import { getCurrentUser, isAdminUser } from "@/lib/auth";
+import catalog from "@/lib/directory-orders/catalog.json";
 import AdminClientView from "./AdminClientView";
 
 export const metadata = {
@@ -7,7 +9,9 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminPage() {
-  const adminEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
-  return <AdminClientView adminEmail={adminEmail} />;
+export default async function AdminPage() {
+  await connection();
+  const user = await getCurrentUser();
+  const adminId = user && isAdminUser(user) ? user.id : null;
+  return <AdminClientView adminId={adminId} directoryCatalog={adminId ? catalog : []} />;
 }

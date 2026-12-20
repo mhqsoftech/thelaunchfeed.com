@@ -49,6 +49,7 @@ model User {
   submissions        Submission[]        @relation("SubmissionOwner")
   revenueConnections RevenueConnection[]
   featuredPurchases  FeaturedPurchase[]
+  directoryOrders    DirectoryOrder[]
   emailsAsRecipient  EmailLog[]          @relation("EmailRecipient")
   flagsRaised        CommentFlag[]       @relation("FlagRaiser")
 
@@ -754,4 +755,68 @@ model OutboundClickDaily {
 
   @@id([productId, day, source])
   @@index([day])
+}
+
+// Private service orders live independently of a public launch and its review.
+model DirectoryOrder {
+  id            String         @id @default(cuid())
+  ownerId       String
+  owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  submissionId  String?
+  name          String
+  websiteUrl    String
+  brief         String         @db.Text
+  assetUrl      String?
+  quantity      Int
+  amountCents   Int
+  productId     String
+  sessionId     String?        @unique
+  paymentId     String?        @unique
+  status        PurchaseStatus @default(PENDING)
+  createdAt     DateTime       @default(now())
+  paidAt        DateTime?
+  updatedAt     DateTime       @updatedAt
+  tasks         DirectoryTask[]
+
+  @@index([ownerId, createdAt])
+  @@index([status, paidAt])
+}
+
+enum DirectoryStage {
+  QUEUED
+  WORKING
+  BLOCKED
+  SUBMITTED
+  LIVE
+  DECLINED
+}
+
+model DirectoryTask {
+  id        String           @id @default(cuid())
+  orderId   String
+  order     DirectoryOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  position  Int
+  domain    String?
+  stage     DirectoryStage   @default(QUEUED)
+  version   Int              @default(0)
+  events    DirectoryEvent[]
+
+  @@unique([orderId, position])
+  @@unique([orderId, domain])
+}
+
+model DirectoryEvent {
+  id         String         @id @default(cuid())
+  taskId     String
+  task       DirectoryTask  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  actorId    String
+  domain     String
+  stage      DirectoryStage
+  note       String
+  listingUrl String?
+  hasProof   Boolean        @default(false)
+  proof      Bytes?
+  createdAt  DateTime       @default(now())
+
+  @@index([taskId, createdAt])
 }

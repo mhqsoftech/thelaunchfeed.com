@@ -58,6 +58,7 @@ export function getDb(): PrismaClient {
   if (
     !current ||
     typeof (current as any).directoryLead?.findMany !== "function" ||
+    typeof current.directoryOrder?.findMany !== "function" ||
     typeof (current as any).badgeVerification?.findMany !== "function"
   ) {
     const { client, pool } = createPrismaClient();

@@ -974,7 +974,7 @@ export default function MainLayoutShell({
 
       {/* Site header */}
       <header className="relative h-[60px] border-b border-hairline bg-void/85 backdrop-blur-xl supports-[backdrop-filter]:bg-void/75">
-        <div className="mx-auto h-full max-w-[1600px] px-4 lg:px-6 flex items-center gap-3 lg:gap-6 min-[1440px]:gap-7">
+        <div className="mx-auto h-full max-w-[1600px] px-4 lg:px-6 flex items-center gap-2 sm:gap-3 xl:gap-5 min-[1440px]:gap-7">
           <Link href="/" className="flex items-center gap-2 min-[1440px]:gap-2.5 shrink-0 min-[1440px]:[&>svg]:w-[26px] min-[1440px]:[&>svg]:h-[26px]" aria-label="The Launch Feed — home">
             <LaunchFeedLogo size={22} />
             <span className="font-display font-black text-[15px] sm:text-[17px] min-[1440px]:text-[20px] tracking-wide text-ink uppercase leading-none whitespace-nowrap">
@@ -990,7 +990,7 @@ export default function MainLayoutShell({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`whitespace-nowrap px-3 py-2 rounded-full text-sm min-[1440px]:text-[15px] 2xl:px-3.5 font-medium transition-colors ${
+                  className={`whitespace-nowrap px-2 xl:px-3 py-2 rounded-full text-sm min-[1440px]:text-[15px] 2xl:px-3.5 font-medium transition-colors ${
                     active ? "text-ink bg-surface" : "text-ink-dim hover:text-ink hover:bg-surface/70"
                   }`}
                 >
@@ -1017,6 +1017,10 @@ export default function MainLayoutShell({
             >
               <Icon d={ICONS.search} />
             </button>
+            <Link href="/pricing" aria-current={pathname === "/pricing" ? "page" : undefined}
+              className="inline-flex items-center h-9 sm:h-10 px-2 sm:px-3 rounded-full border border-hairline text-xs sm:text-sm font-semibold hover:border-signal hover:text-signal aria-[current=page]:text-signal">
+              Pricing
+            </Link>
             <LaunchButton />
             {userSession ? (
               <Link

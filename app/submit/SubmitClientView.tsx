@@ -1,5 +1,6 @@
 "use client";
 
+import { packages, orderFormPath } from "@/lib/directory-orders/shared";
 import { LaunchTime, LocalReleaseDate } from "@/components/ui/LaunchTime";
 import { withLaunchTime } from "@/components/ui/withLaunchTime";
 import React, { useState, useEffect } from "react";
@@ -522,11 +523,13 @@ export default function SubmitClientView({
   initialProductData,
   onSaveProduct,
   isEmbeddedMode = false,
+  directoryAccess = false,
   footer,
 }: {
   initialProductData?: any;
   onSaveProduct?: (updatedProduct: any) => void;
   isEmbeddedMode?: boolean;
+  directoryAccess?: boolean;
   /** Server-rendered content under the form (the page's FAQ). */
   footer?: React.ReactNode;
 } = {}) {
@@ -579,7 +582,19 @@ export default function SubmitClientView({
   // their profile's Products tab, which lists drafts and queued launches.
   // replace(), not assign(): Back must not return to ?auto_submit=1 / a
   // checkout-return URL and re-run those flows.
-  const goToProfile = (notice: "queued" | "draft" | "paid" | "unpaid") => {
+  const [directoryCount, setDirectoryCount] = useState(0);
+  const goToProfile = (notice: "queued" | "draft" | "paid" | "unpaid", submissionId?: string) => {
+    if (directoryAccess && submissionId) {
+      let count = directoryCount;
+      try {
+        count ||= Number(sessionStorage.getItem("tlf_directory_count"));
+        sessionStorage.removeItem("tlf_directory_count");
+      } catch {}
+      if (packages.some(plan => plan.quantity === count)) {
+        window.location.replace(orderFormPath(count, submissionId));
+        return;
+      }
+    }
     window.location.replace(`/profile?tab=products&notice=${notice}`);
   };
 
@@ -705,7 +720,7 @@ export default function SubmitClientView({
               localStorage.removeItem("tlf_pending_submission");
               localStorage.removeItem("tlf_submit_draft");
             } catch {}
-            goToProfile("paid");
+            goToProfile("paid", subIdParam);
           } else {
             // Payment not confirmed — the launch stays a held draft.
             goToProfile("unpaid");
@@ -908,7 +923,7 @@ export default function SubmitClientView({
           productName: sub.name,
         });
         setSubmitted(true);
-        goToProfile("queued");
+        goToProfile("queued", sub.id);
       } catch (err) {
         console.error("[auto_submit] failed", err);
         setAutoSubmitStage("done");
@@ -1733,6 +1748,9 @@ export default function SubmitClientView({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmittingRef.current) return;
+    if (directoryAccess && !isEmbeddedMode) {
+      try { sessionStorage.setItem("tlf_directory_count", String(directoryCount)); } catch {}
+    }
 
     const parsedTags = parseTags(formData.tags);
     const parsedVideoUrl = normalizeVideoUrl(formData.videoUrl);
@@ -1893,7 +1911,7 @@ export default function SubmitClientView({
           }
           setQueuedSubmission({ id: upd.id, scheduledFor: upd.scheduledFor.toString(), launchTier });
           setSubmitted(true);
-          goToProfile("queued");
+          goToProfile("queued", upd.id);
           return;
         } else if (editTarget.kind === "product" && editTarget.productId) {
           const upd = await updateMyProduct(editTarget.productId, fields);
@@ -1998,7 +2016,7 @@ export default function SubmitClientView({
 
       setQueuedSubmission({ id: sub.id, scheduledFor: sub.scheduledFor.toString(), launchTier: 0 });
       setSubmitted(true);
-      goToProfile("queued");
+      goToProfile("queued", sub.id);
     } catch (err) {
       console.error("[submit] failed", err);
       const errMsg = err instanceof Error ? err.message : "Submission failed — please try again.";
@@ -3825,6 +3843,21 @@ export default function SubmitClientView({
                   })}
                 </div>
               </section>
+            )}
+
+            {directoryAccess && !isEmbeddedMode && (!isEditMode || editTarget?.status === "DRAFT") && (
+              <fieldset className="rounded-xl border border-hairline bg-card p-4 sm:p-6 space-y-3 font-sans">
+                <h2 className="font-semibold">Add manual directory submissions</h2>
+                <p className="text-sm text-ink-dim">Complimentary for admins. Includes progress updates and screenshot proof. Review your add-on separately after your launch is queued.</p>
+                <div className="grid sm:grid-cols-3 gap-2">
+                  {[{ quantity: 0, price: 0, days: 0 }, ...packages].map(({ quantity, price, days }) => (
+                    <label key={quantity} className={`flex items-center gap-2 text-sm border rounded-lg p-3 cursor-pointer ${directoryCount === quantity ? "border-signal bg-signal/5" : "border-hairline"}`}>
+                      <input type="radio" name="directoryCount" value={quantity} checked={directoryCount === quantity} onChange={() => setDirectoryCount(quantity)} />
+                      {quantity ? `${quantity} submissions · $${price} · within ${days} business days` : "No add-on"}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             )}
 
             {/* Free launch requirements — badge + 3 upvotes */}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reconcileOrder } from "@/lib/directory-orders/payment";
 import crypto from "crypto";
 import { activatePlacementSlot, PlacementTier } from "@/lib/dodopayments";
 import { prisma } from "@/lib/db";
@@ -64,6 +65,21 @@ export async function POST(req: Request) {
 
     const eventType = payload.type || payload.event_type || payload.event;
     const data = payload.data || payload;
+
+    // Directory payments have their own order table and never activate launch slots.
+    const directoryId = data.metadata?.directoryOrderId;
+    if (eventType === "payment.succeeded" && typeof directoryId === "string") {
+      const order = await prisma.directoryOrder.findUnique({ where: { id: directoryId } });
+      if (order && order.status === "PENDING" && !(await reconcileOrder(order))) {
+        return NextResponse.json({ error: "PAYMENT_NOT_CONFIRMED" }, { status: 503 });
+      }
+      return NextResponse.json({ received: true });
+    }
+    if (eventType === "refund.succeeded" && typeof data.payment_id === "string") {
+      const order = await prisma.directoryOrder.findUnique({ where: { paymentId: data.payment_id } });
+      if (order) await reconcileOrder(order);
+      return NextResponse.json({ received: true });
+    }
 
     if (
       eventType === "payment.succeeded" ||

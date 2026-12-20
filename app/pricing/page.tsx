@@ -14,6 +14,9 @@ import {
   type Faq,
 } from "@/lib/seo/facts";
 import { RAIL_DAYS_PER_BLOCK, RAIL_PRICE_PER_BLOCK_CENTS } from "@/lib/rail-spotlight-shared";
+import { connection } from "next/server";
+import { directoryAccess } from "@/lib/directory-orders/access";
+import { packages, orderFormPath } from "@/lib/directory-orders/shared";
 
 const PATH = "/pricing";
 const PAGE_URL = `${SITE_URL}${PATH}`;
@@ -122,7 +125,9 @@ const FAQS: Faq[] = [
   FAQ_BACKLINK,
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  await connection();
+  const { user: directoryAdmin } = await directoryAccess();
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -158,17 +163,71 @@ export default function PricingPage() {
       <div className="max-w-5xl mx-auto py-6 sm:py-10 px-4 sm:px-6 space-y-6 text-ink">
         <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Pricing" }]} />
 
-        <header className="max-w-3xl">
-          <h1 className="font-display font-black uppercase tracking-wide text-[28px] sm:text-[40px] leading-[1.04]">
-            Launch free, or get seen for 30 days
-          </h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-ink-dim">
-            {withLaunchTime(
-              `Every product can launch for free. Paid options are one-time payments with no subscription: they skip the badge and upvote steps, go live as soon as payment clears, and keep your product in front of every visitor for 30 days.`,
-            )}
-          </p>
-        </header>
+        {!directoryAdmin ? (
+          <header className="max-w-3xl">
+            <h1 className="font-display font-black uppercase tracking-wide text-[28px] sm:text-[40px] leading-[1.04]">
+              Launch free, or get seen for 30 days
+            </h1>
+            <p className="mt-3 text-[15px] leading-relaxed text-ink-dim">
+              {withLaunchTime(
+                `Every product can launch for free. Paid options are one-time payments with no subscription: they skip the badge and upvote steps, go live as soon as payment clears, and keep your product in front of every visitor for 30 days.`,
+              )}
+            </p>
+          </header>
+        ) : (
+          <>
+            <header className="max-w-3xl">
+              <h1 className="font-display font-black uppercase tracking-wide text-[28px] sm:text-[40px] leading-[1.04]">
+                Launch &amp; directory pricing
+              </h1>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-sm font-semibold text-signal">
+                <a href="#directories">Manual submissions ↓</a>
+                <a href="#launch">Launch plans ↓</a>
+                <Link href="/directory-orders">Track my orders →</Link>
+              </div>
+            </header>
 
+            <section id="directories" className="scroll-mt-6 space-y-4">
+              <div>
+                <h2 className="text-xl font-bold">Manual directory submissions</h2>
+                <p className="text-sm text-ink-dim mt-1 max-w-3xl leading-relaxed">
+                  Send us your product details and we’ll submit them by hand. Track every submission with a timestamp and screenshot.
+                  You can order without launching on The Launch Feed.
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {packages.map(({ quantity, price, days }) => (
+                  <article key={quantity} className={`flex flex-col rounded-2xl border p-5 sm:p-6 bg-card ${quantity === 110 ? "border-signal/50" : "border-hairline"}`}>
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="font-semibold text-lg">{quantity} directories</h3>
+                      <span className="text-xs font-mono text-ink-dim">${(price / quantity).toFixed(2)} each</span>
+                    </div>
+                    <p className="my-4 text-sm text-ink-dim">
+                      <strong className="font-display text-5xl text-ink mr-2">${price}</strong> USD once
+                    </p>
+                    <p className="mb-4 text-sm font-semibold leading-relaxed">
+                      We’ll submit your product to {quantity} directories within {days} business days of order confirmation.
+                    </p>
+                    <ul className="space-y-2 text-sm mb-5 text-ink-dim">
+                      {[
+                        "One product, submitted by hand",
+                        "Directories matched to your product",
+                        "No directory fees or required footer badges",
+                        "Live status and screenshot proof for each submission",
+                      ].map(detail => <li className="flex gap-2" key={detail}><span className="text-signal" aria-hidden>✓</span>{detail}</li>)}
+                    </ul>
+                    <Link href={orderFormPath(quantity)} className="flex mt-auto justify-center items-center h-11 rounded-full bg-signal text-white text-sm font-semibold hover:brightness-110">
+                      Choose {quantity} submissions →
+                    </Link>
+                  </article>
+                ))}
+              </div>
+              <p className="text-xs text-ink-dim leading-relaxed">Admin preview · Both packages are complimentary for admins. Business days run Monday through Friday.</p>
+            </section>
+
+            <h2 id="launch" className="text-xl font-bold pt-4 border-t border-hairline">Launch on The Launch Feed</h2>
+          </>
+        )}
         <ul className="grid gap-4 md:grid-cols-3">
           {PLANS.map((p) => (
             <li

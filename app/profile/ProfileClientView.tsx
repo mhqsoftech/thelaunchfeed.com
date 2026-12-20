@@ -915,6 +915,7 @@ export default function ProfileClientView({
               </div>
             </div>
 
+            {initialIsAdmin && <Link href="/directory-orders" className="text-xs font-semibold text-signal hover:underline">Directory orders →</Link>}
             {/* Action buttons: Single row across 100% mobile width */}
             <div className="w-full grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:justify-end sm:w-auto sm:ml-auto sm:items-center sm:gap-1.5">
               <button

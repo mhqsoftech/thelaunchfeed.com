@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import React, { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -107,6 +107,7 @@ import {
 } from "@/app/actions/adminUsers";
 import { ALL_SECTIONS } from "@/lib/sections";
 import BroadcastTab from "./BroadcastTab";
+import OrderDashboard, { type DirectoryCatalog } from "@/app/directory-orders/OrderDashboard";
 import DirectoryEmbedsTab from "./DirectoryEmbedsTab";
 import IndexingTab from "./IndexingTab";
 import OutreachTab from "./OutreachTab";
@@ -126,6 +127,7 @@ type Tab =
   | "revenue"
   | "featured"
   | "categories"
+  | "orders"
   | "embeds"
   | "indexing"
   | "outreach"
@@ -210,6 +212,7 @@ function TabIcon({ id, className = "w-4 h-4 shrink-0" }: { id: Tab; className?: 
           <line x1="7" y1="7" x2="7.01" y2="7" />
         </svg>
       );
+    case "orders":
     case "embeds":
       return (
         <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -282,6 +285,7 @@ const TABS: {
   { id: "moderation", label: "Moderation", group: "manage", desc: "Flagged comments awaiting a decision." },
   { id: "featured", label: "Featured & Rotating", group: "manage", desc: "Paid and custom spotlight placements." },
   { id: "categories", label: "Categories", group: "manage", desc: "The taxonomy products are filed under." },
+  { id: "orders", label: "Directory orders", group: "manage", desc: "Manage orders, match products to directories and upload submission proof." },
   { id: "embeds", label: "Directory Embeds", group: "manage", desc: "Badge embeds found on maker sites." },
   { id: "indexing", label: "Web Indexing", group: "manage", desc: "Search-engine submission status and history." },
   { id: "outreach", label: "Directory Outreach", group: "manage", desc: "Founder leads crawled from other directories." },
@@ -312,7 +316,7 @@ function parseTabFromLocation(): Tab {
   return "overview";
 }
 
-export default function AdminClientView({ adminEmail }: { adminEmail: string }) {
+export default function AdminClientView({ adminId, directoryCatalog }: { adminId: string | null; directoryCatalog: DirectoryCatalog }) {
   const router = useRouter();
   const [session, setSession] = useState<UserSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -363,10 +367,7 @@ export default function AdminClientView({ adminEmail }: { adminEmail: string }) 
     };
   }, []);
 
-  const isAdmin = useMemo(() => {
-    if (!session || !adminEmail) return false;
-    return session.email.trim().toLowerCase() === adminEmail;
-  }, [session, adminEmail]);
+  const isAdmin = !!adminId && session?.id === adminId;
 
   // Badge on the Submissions nav item; re-read whenever the tab changes so
   // it reflects publishes/rejects made in the queue.
@@ -398,23 +399,12 @@ export default function AdminClientView({ adminEmail }: { adminEmail: string }) 
     );
   }
 
-  if (!adminEmail) {
-    return (
-      <FullBleed>
-        <GateCard
-          title="Admin email isn't configured"
-          body="Set ADMIN_EMAIL in your environment and restart the server to enable the admin console."
-        />
-      </FullBleed>
-    );
-  }
-
   if (!session) {
     return (
       <FullBleed>
         <GateCard
           title="Sign in required"
-          body="You must be signed in with the configured admin account to access this area."
+          body="You must be signed in with an admin account to access this area."
           action={
             <Link
               href="/handler/sign-in?after_auth_return_to=/admin"
@@ -433,7 +423,7 @@ export default function AdminClientView({ adminEmail }: { adminEmail: string }) 
       <FullBleed>
         <GateCard
           title="Access denied"
-          body={`Signed in as ${session.email}. This console is restricted to the configured admin account.`}
+          body={`Signed in as ${session.email}. This console is restricted to admins.`}
           action={
             <button
               onClick={async () => {
@@ -738,6 +728,7 @@ export default function AdminClientView({ adminEmail }: { adminEmail: string }) 
             {tab === "moderation" && <ModerationTab />}
             {tab === "featured" && <FeaturedTab />}
             {tab === "categories" && <CategoriesTab />}
+            {tab === "orders" && <OrderDashboard admin catalog={directoryCatalog} />}
             {tab === "embeds" && <DirectoryEmbedsTab />}
             {tab === "indexing" && <IndexingTab />}
             {tab === "outreach" && <OutreachTab />}

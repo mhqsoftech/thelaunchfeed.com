@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+import { directoryAccess } from "@/lib/directory-orders/access";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import SubmitClientView from "./SubmitClientView";
@@ -54,7 +56,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function SubmitPage() {
+export default async function SubmitPage() {
+  await connection();
+  const { user: directoryAdmin } = await directoryAccess();
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -83,7 +87,7 @@ export default function SubmitPage() {
           </div>
         }
       >
-        <SubmitClientView footer={<FaqSection faqs={SUBMIT_FAQS} heading="Questions about launching" />} />
+        <SubmitClientView directoryAccess={!!directoryAdmin} footer={<FaqSection faqs={SUBMIT_FAQS} heading="Questions about launching" />} />
       </Suspense>
     </>
   );
