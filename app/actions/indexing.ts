@@ -401,7 +401,7 @@ export async function getPlatformUrlsAction(): Promise<PlatformUrlsData> {
   // 5. Founders (Public profiles)
   try {
     const founders = await prisma.user.findMany({
-      where: { isProfilePublic: true, username: { not: "" }, products: { some: { status: "LIVE" } } },
+      where: { isProfilePublic: true, username: { not: "" }, products: { some: { status: "LIVE", launchedAt: { lte: new Date() } } } },
       select: { id: true, name: true, username: true, title: true, bio: true, updatedAt: true, createdAt: true },
       orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
     });

@@ -281,9 +281,6 @@ export async function updateUsername(rawUsername: string): Promise<{
     });
   });
 
-  const { invalidateProfileCache } = await import("@/lib/queries/user");
-  invalidateProfileCache();
-
   revalidatePath("/profile");
   revalidatePath(`/founder/${previous}`);
   revalidatePath(`/founder/${next}`);

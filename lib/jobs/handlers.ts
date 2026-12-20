@@ -459,6 +459,16 @@ export const registry: JobRegistry = {
     },
   },
 
+  "cron.founder-bios": {
+    priority: -5,
+    run: async () => (await import("@/lib/founder-bios")).queueMissingFounderBios(),
+  },
+  "founder.bio": {
+    priority: -5,
+    maxAttempts: 2,
+    run: async ({ userId }) => (await import("@/lib/founder-bios")).fillFounderBio(userId),
+  },
+
   /* ── scheduled: publish due submissions (every minute) ── */
   "cron.publish-due": {
     priority: 100,

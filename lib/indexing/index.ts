@@ -384,7 +384,7 @@ export async function collectPlatformUrls(): Promise<string[]> {
     prisma.category.findMany({ select: { slug: true }, orderBy: { createdAt: "desc" } }),
     prisma.product.findMany({ where: { status: "LIVE" }, select: { slug: true }, orderBy: { launchedAt: "desc" } }),
     prisma.user.findMany({
-      where: { isProfilePublic: true, username: { not: "" }, products: { some: { status: "LIVE" } } },
+      where: { isProfilePublic: true, username: { not: "" }, products: { some: { status: "LIVE", launchedAt: { lte: new Date() } } } },
       select: { username: true },
       orderBy: { createdAt: "desc" },
     }),

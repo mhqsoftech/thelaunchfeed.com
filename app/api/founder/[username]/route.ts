@@ -9,11 +9,11 @@ export async function GET(
   { params }: { params: Promise<{ username: string }> }
 ) {
   const { username } = await params;
-  const clean = decodeURIComponent(username).trim();
+  const clean = username.trim();
   // The signed-in owner can preview their own page even before it is public
   // (no live product yet); everyone else gets 404 until it is.
   const viewer = await getCurrentUser().catch(() => null);
-  const built = await buildFounderViewWithSuggested(clean, 12, viewer?.id);
+  const built = await buildFounderViewWithSuggested(clean, 6, viewer?.id);
   if (!built) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  return NextResponse.json(built);
+  return NextResponse.json(built, { headers: { "Cache-Control": "private, no-store" } });
 }

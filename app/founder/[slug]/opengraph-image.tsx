@@ -8,16 +8,16 @@ export const alt = "Founder profile on The Launch Feed";
 
 export default async function FounderOgImage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug: rawSlug } = await params;
-  const slug = decodeURIComponent(rawSlug).trim();
+  const slug = rawSlug.trim();
   const f = await getPublicProfile(slug).catch(() => null);
 
   const name = f?.name || f?.username || "Founder";
   const products = f?.products || [];
-  const votes = products.reduce((s: number, p: any) => s + (p.voteCount || 0), 0);
+  const votes = products.reduce((s: number, p) => s + (p.voteCount || 0), 0);
   return ogCard({
     eyebrow: "Founder",
     title: name,
-    subtitle: f?.title || f?.bio || "Founder & software maker",
+    subtitle: f?.title || f?.bio?.slice(0, 140) || products[0]?.name || "The Launch Feed",
     image: f?.image || null,
     imageShape: "circle",
     fallbackInitials: name.slice(0, 2),

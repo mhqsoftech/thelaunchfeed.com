@@ -43,7 +43,7 @@ export const getTopFounders = cache(async function getTopFounders(limit: number 
     where: {
       isProfilePublic: true,
       // Only founders with a live product have a public founder page.
-      products: { some: { status: "LIVE" } },
+      products: { some: { status: "LIVE", launchedAt: { lte: new Date() } } },
     },
     take: Math.min(250, Math.max(50, limit * 2)),
     select: {
@@ -58,7 +58,7 @@ export const getTopFounders = cache(async function getTopFounders(limit: number 
       githubHandle: true,
       createdAt: true,
       products: {
-        where: { status: "LIVE" },
+        where: { status: "LIVE", launchedAt: { lte: new Date() } },
         orderBy: { voteCount: "desc" },
         take: 3,
         select: {

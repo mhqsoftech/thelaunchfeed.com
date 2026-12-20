@@ -34,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       take: 5000,
     }),
     prisma.user.findMany({
-      where: { isProfilePublic: true, products: { some: { status: "LIVE" } } },
+      where: { isProfilePublic: true, products: { some: { status: "LIVE", launchedAt: { lte: new Date() } } } },
       select: {
         username: true,
         updatedAt: true,

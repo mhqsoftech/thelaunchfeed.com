@@ -12,12 +12,13 @@ export async function GET(req: Request) {
     return NextResponse.json({ products: [], founders: [] });
   }
 
+  const published = { status: "LIVE" as const, launchedAt: { lte: new Date() } };
   try {
     const [products, users] = await Promise.all([
       // 1. Search across Products
       prisma.product.findMany({
         where: {
-          status: "LIVE",
+          ...published,
           OR: [
             { name: { contains: q, mode: "insensitive" } },
             { tagline: { contains: q, mode: "insensitive" } },
@@ -26,8 +27,8 @@ export async function GET(req: Request) {
             { tags: { hasSome: [q] } },
             { category: { name: { contains: q, mode: "insensitive" } } },
             { category: { slug: { contains: q, mode: "insensitive" } } },
-            { owner: { name: { contains: q, mode: "insensitive" } } },
-            { owner: { username: { contains: q, mode: "insensitive" } } },
+            { owner: { isProfilePublic: true, name: { contains: q, mode: "insensitive" } } },
+            { owner: { isProfilePublic: true, username: { contains: q, mode: "insensitive" } } },
           ],
         },
         orderBy: [{ voteCount: "desc" }, { launchedAt: "desc" }],
@@ -40,19 +41,20 @@ export async function GET(req: Request) {
           logoUrl: true,
           voteCount: true,
           category: { select: { slug: true, name: true } },
-          owner: { select: { name: true, username: true } },
+          owner: { select: { isProfilePublic: true, name: true, username: true } },
         },
       }),
 
       // 2. Search across Founders / Users
       prisma.user.findMany({
         where: {
+          isProfilePublic: true, products: { some: published },
           OR: [
             { name: { contains: q, mode: "insensitive" } },
             { username: { contains: q, mode: "insensitive" } },
             { title: { contains: q, mode: "insensitive" } },
             { bio: { contains: q, mode: "insensitive" } },
-            { products: { some: { name: { contains: q, mode: "insensitive" } } } },
+            { products: { some: { ...published, name: { contains: q, mode: "insensitive" } } } },
           ],
         },
         take: 12,
@@ -65,7 +67,7 @@ export async function GET(req: Request) {
           bio: true,
           createdAt: true,
           products: {
-            where: { status: "LIVE" },
+            where: published,
             select: { id: true, voteCount: true, name: true, slug: true },
           },
           _count: { select: { votes: true } },
@@ -82,8 +84,8 @@ export async function GET(req: Request) {
       votes: p.voteCount,
       category: p.category?.name ?? "General",
       categorySlug: p.category?.slug ?? "general",
-      maker: `@${p.owner.username || "builder"}`,
-      makerName: p.owner.name || p.owner.username,
+      maker: p.owner.isProfilePublic ? `@${p.owner.username}` : "",
+      makerName: p.owner.isProfilePublic ? p.owner.name || p.owner.username : "",
     }));
 
     const formattedFounders = users.map((u) => {

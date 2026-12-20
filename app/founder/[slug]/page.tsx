@@ -1,223 +1,106 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
-import { getPublicProfile } from "@/lib/queries/user";
-import { buildFounderViewWithSuggested } from "@/lib/queries/founderView";
+import { buildFounderViewWithSuggested, type ViewFounder } from "@/lib/queries/founderView";
 import { prisma } from "@/lib/db";
+import { founderLinks } from "@/lib/founder-links";
+import { breadcrumb, SITE_NAME, SITE_URL, WEBSITE_ID } from "@/lib/seo/schema";
 import FounderClientView from "./FounderClientView";
-import { breadcrumb, WEBSITE_ID } from "@/lib/seo/schema";
 
-/**
- * Every historical handle a founder has used is kept in UsernameRedirect.
- * If the slug isn't a live handle but matches a past one, 308 to the current
- * URL so inbound links (SEO, social cards, embeds) never break on rename.
- * Returns null when no redirect applies, letting the caller notFound().
- */
-async function resolveHistoricalUsername(cleanSlug: string): Promise<string | null> {
-  const key = cleanSlug.replace(/^@/, "").trim().toLowerCase();
-  if (!key) return null;
-  const redirect = await prisma.usernameRedirect.findFirst({
+export const dynamic = "force-dynamic";
+type Props = { params: Promise<{ slug: string }> };
+const pathFor = (username: string) => `/founder/${encodeURIComponent(username)}`;
+
+const resolveFounder = cache(async (slug: string) => {
+  const built = await buildFounderViewWithSuggested(slug);
+  if (built) {
+    if (slug !== built.view.username) permanentRedirect(pathFor(built.view.username));
+    return built;
+  }
+  const key = slug.trim().replace(/^@/, "");
+  const previous = await prisma.usernameRedirect.findFirst({
     where: { oldUsername: { equals: key, mode: "insensitive" } },
     select: { userId: true },
   });
-  if (!redirect) return null;
-  const current = await prisma.user.findUnique({
-    where: { id: redirect.userId },
-    select: { username: true, isProfilePublic: true, _count: { select: { products: { where: { status: "LIVE" } } } } },
-  });
-  if (!current || !current.isProfilePublic || current._count.products === 0) return null;
-  if (current.username.toLowerCase() === key) return null;
-  return current.username;
+  if (previous) {
+    const current = await prisma.user.findFirst({
+      where: {
+        id: previous.userId, isProfilePublic: true,
+        products: { some: { status: "LIVE", launchedAt: { lte: new Date() } } },
+      },
+      select: { username: true },
+    });
+    if (current && current.username !== slug) permanentRedirect(pathFor(current.username));
+  }
+  return null;
+});
+
+function snippet(text: string, limit: number) {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= limit) return clean;
+  return clean.slice(0, limit - 1).replace(/\s+\S*$/, "").trimEnd() + "…";
 }
 
-export const revalidate = 300;
+function profileMeta(f: ViewFounder) {
+  const names = f.products.slice(0, 2).map(p => p.name).join(" and ");
+  const title = `${snippet(f.name, 40)} · ${snippet(names, 38)} | ${SITE_NAME}`;
+  const summary = f.bio || `${f.name} launched ${names}. ${f.products[0].tagline}`;
+  const description = snippet(summary.includes(f.name) ? summary : `${f.name} (${f.handle}) — ${summary}`, 160);
+  return { title, description, url: SITE_URL + pathFor(f.username) };
+}
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const cleanSlug = decodeURIComponent(slug).trim();
-  let founder = await getPublicProfile(cleanSlug);
-  if (!founder) {
-    const currentUsername = await resolveHistoricalUsername(cleanSlug);
-    if (currentUsername) founder = await getPublicProfile(currentUsername);
-  }
-  if (!founder) {
-    return {
-      title: "Founder Not Found - The Launch Feed",
-      robots: { index: false, follow: false },
-    };
-  }
-
-  const name = founder.name || founder.username;
-  const handle = `@${founder.username}`;
-  const title = founder.title ? `${founder.title} · ` : "";
-  const productNames = founder.products.map((p: any) => p.name).join(", ");
-  const productSummary = productNames ? `Creator of ${productNames}.` : "";
-  const description = founder.bio
-    ? `${title}${founder.bio.slice(0, 160)}... ${productSummary}`
-    : `${name} (${handle}) founder profile on The Launch Feed. ${title}${productSummary} Explore launched products, specifications, and community rankings.`;
-
-  const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").replace(/\/+$/, "");
-  const canonicalUrl = `${siteUrl}/founder/${founder.username}`;
-  // Social card comes from ./opengraph-image.tsx (avatars are often AVIF).
-  const pageTitle = `${name} (${handle}) - Founder Profile | The Launch Feed`;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const built = await resolveFounder((await params).slug);
+  if (!built) return { title: "Founder unavailable", robots: { index: false, follow: false } };
+  const { title, description, url } = profileMeta(built.view);
   return {
-    title: pageTitle,
-    description,
-    keywords: [
-      name,
-      founder.username,
-      handle,
-      founder.title || "Tech Founder",
-      ...founder.products.map((p: any) => p.name),
-      ...founder.products.map((p: any) => p.category?.name || "Tech"),
-      "startup founder",
-      "software maker",
-      "developer tools",
-      "product launch",
-      "The Launch Feed",
-    ],
-    authors: [{ name, url: canonicalUrl }],
-    creator: name,
-    alternates: {
-      canonical: canonicalUrl,
-    },
-    openGraph: {
-      type: "profile",
-      url: canonicalUrl,
-      title: pageTitle,
-      description,
-      siteName: "The Launch Feed",
-    },
-    twitter: {
-      // Founder cards read best as a square avatar next to text.
-      card: founder.image ? "summary" : "summary_large_image",
-      title: pageTitle,
-      description,
-      creator: founder.twitterHandle ? `@${founder.twitterHandle.replace(/^@/, "")}` : undefined,
-    },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-      },
-    },
+    title, description, keywords: null, alternates: { canonical: url },
+    openGraph: { type: "profile", url, title, description, siteName: SITE_NAME, username: built.view.username },
+    twitter: { card: "summary_large_image", title, description, images: [`${url}/opengraph-image`] },
+    robots: { index: true, follow: true, googleBot: { "max-image-preview": "large", "max-snippet": -1 } },
   };
 }
 
-export default async function FounderPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const cleanSlug = decodeURIComponent(slug).trim();
-  const slugKey = cleanSlug.replace(/^@/, "").trim().toLowerCase();
-  const built = await buildFounderViewWithSuggested(cleanSlug);
-  if (!built) {
-    const currentUsername = await resolveHistoricalUsername(cleanSlug);
-    if (currentUsername) permanentRedirect(`/founder/${currentUsername}`);
-    notFound();
-  }
-  // Canonicalisation — getPublicProfile matches by email prefix and name
-  // too, so a fuzzy hit on an old handle would leave BOTH URLs returning 200
-  // and Google would flag them as duplicate content. Always send the browser
-  // (and crawlers) to the founder's live username.
-  if (built.view.username && built.view.username.toLowerCase() !== slugKey) {
-    permanentRedirect(`/founder/${built.view.username}`);
-  }
-  const { view, suggestedFounders } = built;
-  // Fetch the raw profile once more for schema-only fields (email domain, etc.)
-  const f = await getPublicProfile(cleanSlug);
-  if (!f) notFound();
-
-  const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").replace(/\/+$/, "");
-  const canonicalUrl = `${siteUrl}/founder/${f.username}`;
-  const ogImage = `${canonicalUrl}/opengraph-image`;
-  const topics = Array.from(
-    new Set(f.products.map((p: any) => p.category?.name).filter((x: unknown): x is string => typeof x === "string" && !!x))
-  );
-
-  const sameAsUrls = [
-    f.websiteUrl,
-    f.twitterHandle ? (f.twitterHandle.startsWith("http") ? f.twitterHandle : `https://x.com/${f.twitterHandle.replace(/^@/, "")}`) : null,
-    f.githubHandle ? (f.githubHandle.startsWith("http") ? f.githubHandle : `https://github.com/${f.githubHandle.replace(/^@/, "")}`) : null,
-  ].filter(Boolean);
-
-  const personId = `${canonicalUrl}#person`;
+export default async function FounderPage({ params }: Props) {
+  const built = await resolveFounder((await params).slug);
+  if (!built) notFound();
+  const { view: f, suggestedFounders } = built;
+  const { title, description, url } = profileMeta(f);
+  const personId = url + "#person";
+  const sameAs = founderLinks(f).map(link => link.url);
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "ProfilePage",
-        "@id": `${canonicalUrl}#profile`,
-        name: `${f.name || f.username} (@${f.username}) - Founder Profile | The Launch Feed`,
-        url: canonicalUrl,
-        inLanguage: "en",
-        isPartOf: { "@id": WEBSITE_ID },
-        about: { "@id": personId },
-        mainEntity: { "@id": personId },
-        primaryImageOfPage: { "@type": "ImageObject", url: ogImage, width: 1200, height: 630 },
-        breadcrumb: { "@id": `${canonicalUrl}#breadcrumb` },
-        ...(f.products.length
-          ? {
-              hasPart: {
-                "@type": "ItemList",
-                name: `Products launched by ${f.name || f.username}`,
-                numberOfItems: f.products.length,
-                itemListElement: f.products.map((p: any, i: number) => ({
-                  "@type": "ListItem",
-                  position: i + 1,
-                  item: {
-                    "@type": "SoftwareApplication",
-                    "@id": `${siteUrl}/product/${p.slug}#software`,
-                    name: p.name,
-                    url: `${siteUrl}/product/${p.slug}`,
-                    applicationCategory: p.category?.name || "BusinessApplication",
-                    author: { "@id": personId },
-                  },
-                })),
-              },
-            }
-          : {}),
-      },
-      {
-        "@type": "Person",
-        "@id": personId,
-        name: f.name || f.username,
-        alternateName: `@${f.username}`,
-        identifier: f.username,
-        url: canonicalUrl,
-        image: f.image || ogImage,
-        jobTitle: f.title || "Founder & Software Maker",
-        description: f.bio || undefined,
-        ...(sameAsUrls.length ? { sameAs: sameAsUrls } : {}),
-        ...(topics.length ? { knowsAbout: topics } : {}),
+        "@type": "ProfilePage", "@id": url + "#profile", url, name: title, description,
+        isPartOf: { "@id": WEBSITE_ID }, breadcrumb: { "@id": url + "#breadcrumb" },
+        mainEntity: {
+          "@type": "Person", "@id": personId, name: f.name, alternateName: f.handle,
+          url, identifier: f.username, description: f.bio || description,
+          image: f.image && /^https?:\/\//i.test(f.image) ? f.image : undefined,
+          jobTitle: f.title || undefined, sameAs: sameAs.length ? sameAs : undefined,
+        },
+        hasPart: f.products.map(p => ({
+          "@type": "CreativeWork", name: p.name, description: p.tagline,
+          url: `${SITE_URL}/product/${encodeURIComponent(p.slug)}`,
+          genre: p.category?.name, datePublished: p.launchedAt, creator: { "@id": personId },
+        })),
       },
       {
         ...breadcrumb([
-          { name: "Home", url: siteUrl },
-          { name: "Founders", url: `${siteUrl}/founders` },
-          { name: f.name || f.username, url: canonicalUrl },
+          { name: "Home", url: SITE_URL },
+          { name: "Founders", url: SITE_URL + "/founders" },
+          { name: f.name, url },
         ]),
-        "@id": `${canonicalUrl}#breadcrumb`,
+        "@id": url + "#breadcrumb",
       },
     ],
   };
-
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <FounderClientView slug={cleanSlug} founder={view} suggestedFounders={suggestedFounders} />
+      <script type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <FounderClientView founder={f} suggestedFounders={suggestedFounders} />
     </>
   );
 }

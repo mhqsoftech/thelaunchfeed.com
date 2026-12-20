@@ -22,6 +22,7 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 
 export const CRON_TASKS: Array<{ job: JobName; everyMs: number; description: string }> = [
+  { job: "cron.founder-bios", everyMs: 5 * MIN, description: "Fill empty public founder bios from published products" },
   { job: "cron.publish-due", everyMs: MIN, description: "Publish submissions whose launch time has passed" },
   { job: "cron.leaderboard", everyMs: 5 * MIN, description: "Sync weekly/monthly ranks, close those cycles, award & announce winners (no daily)" },
   { job: "cron.indexing-sync", everyMs: 6 * HOUR, description: "Submit fresh URLs to Google Indexing API & IndexNow" },

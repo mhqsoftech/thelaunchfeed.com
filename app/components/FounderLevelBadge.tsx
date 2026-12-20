@@ -214,6 +214,10 @@ export function getFounderScore(
     votesGiven * 1 +
     Math.min(ageDays, 90);
 
+  return founderLevelForPoints(points, ageDays);
+}
+
+export function founderLevelForPoints(points: number, ageDays = 0) {
   let currentLevel = FOUNDER_LEVELS[0];
   let nextLevel: FounderLevelInfo | null = FOUNDER_LEVELS[1];
 
