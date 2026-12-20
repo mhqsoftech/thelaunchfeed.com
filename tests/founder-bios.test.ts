@@ -40,7 +40,7 @@ test("public, launched, still empty at write time and only public facts sent", {
     assert.deepEqual(JSON.parse(body.messages[1].content), [{ product: "Daybook", tagline: "Team events calendar" }]);
     assert.equal(body.store, false);
     await beforeReply();
-    return reply(phrase);
+    return reply("A" + phrase.slice(1) + ".");
   });
   process.env.OPENAI_API_KEY = "fake";
   const run = () => fillFounderBio(user.id);
