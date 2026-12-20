@@ -8,7 +8,7 @@ import { founderLinks } from "../lib/founder-links";
 
 const phrase = "a calendar that helps teams plan events";
 function reply(copy: string) {
-  return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ phrases: [copy] }) } }] });
+  return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ product1: copy }) } }] });
 }
 
 test("unsafe links and invalid OpenAI responses are excluded", async t => {
@@ -37,7 +37,7 @@ test("public, launched, still empty at write time and only public facts sent", {
   t.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
     calls++;
     const body = JSON.parse(String(options.body));
-    assert.deepEqual(JSON.parse(body.messages[1].content), [{ product: "Daybook", tagline: "Team events calendar" }]);
+    assert.deepEqual(JSON.parse(body.messages[1].content), [{ product: "Daybook", tagline: "Team events calendar", features: ["Sync bookings"], audience: "Teams", description: "Manage meetings" }]);
     assert.equal(body.store, false);
     await beforeReply();
     return reply("A" + phrase.slice(1) + ".");
@@ -47,7 +47,7 @@ test("public, launched, still empty at write time and only public facts sent", {
   const change = (data: { bio?: string | null; isProfilePublic?: boolean; showRevenuePublic?: boolean }) =>
     prisma.user.update({ where: { id: user.id }, data });
   await run();
-  const data = { ownerId: user.id, websiteUrl: "https://example.org", tagline: "Team events calendar", name: "Daybook", slug: username };
+  const data = { ownerId: user.id, websiteUrl: "https://example.org", tagline: "Team events calendar", name: "Daybook", slug: username, description: "Manage meetings", details: { features: ["Sync bookings"], targetAudience: "Teams", supportEmail: "private@example.test", apiKey: "secret" } };
   await prisma.product.create({ data: { ...data, slug: username+"draft", status: "DRAFT", name: "Draft", launchedAt: new Date() } });
   const product = await prisma.product.create({ data: { ...data, launchedAt: new Date(Date.now()+3600000) } });
   await run();
