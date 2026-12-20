@@ -207,9 +207,9 @@ export function FounderProfileContent({ founder, suggestedFounders = [], onExitP
           <Link href="/founders" className="text-sm font-medium text-signal hover:underline">View all →</Link>
         </div>
         <ul className="grid sm:grid-cols-2 gap-3 sm:gap-4">
-          {suggestedFounders.map(({ username, name, image, featuredProduct: product }) => (
+          {suggestedFounders.map(({ username, name, image, bio }) => (
             <li key={username} className="min-w-0">
-              <Link href={`/founder/${encodeURIComponent(username)}`} className="group relative block rounded-2xl border border-hairline bg-card shadow-card overflow-hidden p-4 sm:p-5 hover:border-signal/50 hover:shadow-lift transition-all">
+              <Link href={`/founder/${encodeURIComponent(username)}`} className="group relative block h-full rounded-2xl border border-hairline bg-card shadow-card overflow-hidden p-4 sm:p-5 hover:border-signal/50 hover:shadow-lift transition-all">
                 <span className="absolute right-0 top-0 h-24 w-28 text-signal opacity-15 group-hover:opacity-30 transition-opacity" aria-hidden="true"
                   style={{ backgroundImage: "radial-gradient(currentColor 1px, transparent 1.5px)", backgroundSize: "8px 8px", maskImage: "radial-gradient(ellipse at top right, black 10%, transparent 73%)" }} />
                 <div className="flex items-center gap-3">
@@ -222,15 +222,7 @@ export function FounderProfileContent({ founder, suggestedFounders = [], onExitP
                   </div>
                   <span aria-hidden="true" className="text-ink-dim group-hover:text-signal text-xl group-hover:-translate-y-0.5 transition-transform">↗</span>
                 </div>
-                {product && <div className="flex items-center mt-4 gap-2.5 rounded-xl px-3 py-2.5 bg-surface/70">
-                  <span className="shrink-0 bg-card border border-hairline rounded-lg size-8 grid place-items-center overflow-hidden">
-                    <FounderAvatar src={product.logoUrl} name={product.name} fallbackClassName="text-[11px] font-semibold text-ink-dim" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm text-ink font-medium">{product.name}</p>
-                    {product.category && <p className="truncate text-xs text-ink-dim">{product.category.name}</p>}
-                  </div>
-                </div>}
+                {bio && <p className="mt-3.5 text-sm leading-relaxed text-ink-dim [overflow-wrap:anywhere]">{bio}</p>}
               </Link>
             </li>
           ))}

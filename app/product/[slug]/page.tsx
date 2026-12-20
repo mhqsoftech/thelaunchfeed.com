@@ -6,7 +6,15 @@ import { getProductBySlug, getSimilarProducts } from "@/lib/queries/products";
 import { listCommentsForSlug } from "@/app/actions/comments";
 import { getAccoladeDetails } from "@/lib/awards";
 import { computeAwardsForProductTimegated } from "@/lib/queries/awards";
-import ProductClientView, { type ViewProduct } from "./ProductClientView";
+import Link from "next/link";
+import { founderLinks } from "@/lib/founder-links";
+import { goHref } from "@/lib/outbound/links";
+import { OutboundLink } from "@/components/ui/OutboundLink";
+import PrimaryCTA from "@/components/ui/PrimaryCTA";
+import ProductComments from "@/app/components/ProductComments";
+import { ProductActions, ProductLogo, Awards, FounderTools, Revenue } from "./ProductClientView";
+import ProductGallery from "./ProductGallery";
+import { ProductDetails, RelatedProducts, externalUrl } from "./ProductDetails";
 import { breadcrumb, ORG_ID, WEBSITE_ID, SITE_URL, SITE_NAME } from "@/lib/seo/schema";
 
 export const revalidate = 300;
@@ -71,7 +79,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: pageTitle,
       description,
-      creator: product.owner.twitterHandle ? `@${product.owner.twitterHandle.replace(/^@/, "")}` : "@thelaunchfeed",
+      creator: product.owner.isProfilePublic && product.owner.twitterHandle ? `@${product.owner.twitterHandle.replace(/^@/, "")}` : "@thelaunchfeed",
     },
     robots: {
       index: true,
@@ -99,14 +107,15 @@ export default async function ProductPage({
 
   // Public render only — vote/save state hydrates client-side from /api/me
   // via SessionBridge, so the page can be ISR-cached at the edge.
-  const [similarProducts, initialComments] = await Promise.all([
+  const [similarProducts, initialComments, earned] = await Promise.all([
     getSimilarProducts(p.categoryId, p.id).catch(() => []),
     listCommentsForSlug(cleanSlug).catch(() => []),
+    computeAwardsForProductTimegated(p),
   ]);
-  const initialHasVoted = false;
-  const initialIsSaved = false;
 
-  const isRevenueVerified = !!p.revenue?.isVerified;
+  const maker = p.owner.isProfilePublic && p.owner.username ? p.owner : null;
+  const isRevenueVerified = !!(maker?.showRevenuePublic && p.revenue?.isVerified &&
+    p.revenue.displayMode === "EXACT" && p.revenue.connection?.status === "ACTIVE");
   const mrrCents = isRevenueVerified ? (p.revenue?.mrrCents ?? 0) : 0;
   const totalRevenueCents = isRevenueVerified ? (p.revenue?.totalRevenueCents ?? 0) : 0;
   let revenueFormatted = "";
@@ -123,76 +132,23 @@ export default async function ProductPage({
   const revenueProvider =
     rawProv.charAt(0).toUpperCase() + rawProv.slice(1).toLowerCase();
 
-  const rawAwards = await computeAwardsForProductTimegated(p);
-  const accolades = getAccoladeDetails(rawAwards, p.slug, { revenueFormatted });
-
-  const view: ViewProduct = {
-    id: p.id,
-    ownerId: p.ownerId,
-    slug: p.slug,
-    name: p.name,
-    tagline: p.tagline,
-    description: p.description ?? "",
-    websiteUrl: p.websiteUrl,
-    logoUrl: p.logoUrl ?? null,
-    screenshots: p.screenshots ?? [],
-    videoUrl: p.videoUrl ?? null,
-    tags: p.tags ?? [],
-    category: p.category?.name ?? "Uncategorized",
-    categorySlug: p.category?.slug ?? null,
-    launchedAt: new Date(p.launchedAt).toISOString().slice(0, 10),
-    updatedAt: (p as any).updatedAt ? new Date((p as any).updatedAt).toISOString() : null,
-    votes: p.voteCount,
-    maker: `@${p.owner.username}`,
-    makerName: p.owner.name || p.owner.username,
-    makerUsername: p.owner.username,
-    makerImage: p.owner.image ?? null,
-    makerTitle: p.owner.title ?? null,
-    makerBio: p.owner.bio ?? null,
-    makerTwitter: p.owner.twitterHandle ?? null,
-    makerGithub: p.owner.githubHandle ?? null,
-    makerWebsite: p.owner.websiteUrl ?? null,
-    dailyRank: p.dailyRank,
-    weeklyRank: p.weeklyRank,
-    monthlyRank: p.monthlyRank,
-    rawAwards,
-    accolades,
-    // Never ship secrets or internal bookkeeping to the browser.
-    details: publicDetails(p.details) as any,
-    revenue: revenueFormatted,
-    mrrCents,
-    totalRevenueCents,
-    revenueProvider,
-    isRevenueVerified,
-  };
-
-
-  // isOwner is determined client-side after session hydration to keep this page cacheable.
-  const isOwner = false;
-
+  const rawAwards = earned.filter(id => id !== "revenue" || !!revenueFormatted);
+  const awards = getAccoladeDetails(rawAwards, p.slug, { revenueFormatted })
+    .filter(item => item.id !== "launch")
+    .map(({id, shortTag, title, downloadUrl, badgeAwardParam}) => ({id, shortTag, title, downloadUrl, badgeAwardParam}));
   const siteUrl = SITE_URL;
   const productUrl = `${siteUrl}/product/${p.slug}`;
-  const founderUrl = `${siteUrl}/founder/${p.owner.username}`;
-  const founderSameAs = [
-    p.owner.websiteUrl || null,
-    p.owner.twitterHandle
-      ? (p.owner.twitterHandle.startsWith("http")
-          ? p.owner.twitterHandle
-          : `https://x.com/${p.owner.twitterHandle.replace(/^@/, "")}`)
-      : null,
-    p.owner.githubHandle
-      ? (p.owner.githubHandle.startsWith("http")
-          ? p.owner.githubHandle
-          : `https://github.com/${p.owner.githubHandle.replace(/^@/, "")}`)
-      : null,
-  ].filter(Boolean);
-
+  const founderPath = maker ? `/founder/${encodeURIComponent(maker.username)}` : "";
+  const founderUrl = siteUrl + founderPath;
+  const links = maker ? founderLinks({ website: externalUrl(maker.websiteUrl) || "", twitter: maker.twitterHandle, github: maker.githubHandle }) : [];
+  const founderSameAs = links.map(link => link.url);
+  const formatDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const launchedIso = new Date(p.launchedAt).toISOString();
-  const updatedIso = new Date((p as any).updatedAt || p.launchedAt).toISOString();
+  const updatedIso = new Date(p.updatedAt || p.launchedAt).toISOString();
 
   // Structured Data (JSON-LD) for search engines and AI answer engines.
   // Only facts the maker actually entered — no invented ratings or prices.
-  const d = (view.details || {}) as Record<string, any>;
+  const d = publicDetails(p.details) || {};
   const ogImage = `${productUrl}/opengraph-image`;
   const features: string[] = Array.isArray(d.features) ? d.features.filter((f: unknown) => typeof f === "string" && f.trim()) : [];
   const faqs: Array<{ q: string; a: string }> = Array.isArray(d.faqs)
@@ -263,13 +219,13 @@ export default async function ProductPage({
         datePublished: launchedIso,
         dateModified: updatedIso,
         publisher: { "@id": ORG_ID },
-        author: {
+        ...(maker && { author: {
           "@type": "Person",
           "@id": `${founderUrl}#person`,
           name: p.owner.name || p.owner.username,
           url: founderUrl,
           ...(founderSameAs.length ? { sameAs: founderSameAs } : {}),
-        },
+        } }),
         interactionStatistic: [
           { "@type": "InteractionCounter", interactionType: "https://schema.org/LikeAction", userInteractionCount: p.voteCount },
           { "@type": "InteractionCounter", interactionType: "https://schema.org/CommentAction", userInteractionCount: initialComments.length },
@@ -310,17 +266,74 @@ export default async function ProductPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <ProductClientView
-        slug={cleanSlug}
-        product={view}
-        initialHasVoted={initialHasVoted}
-        initialIsSaved={initialIsSaved}
-        isOwner={isOwner}
-        similarProducts={similarProducts}
-        initialComments={initialComments}
-      />
+      <article className="product-type mx-auto max-w-4xl min-w-0 text-ink space-y-6 sm:space-y-8 [overflow-wrap:anywhere]">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-ink-dim mb-4">
+          <Link href="/" className="shrink-0 hover:text-signal">Launch Feed</Link>
+          {p.category?.slug && <><span aria-hidden>/</span><Link className="truncate hover:text-signal" href={`/category/${p.category.slug}`}>{p.category.name}</Link></>}
+          <span aria-hidden>/</span><span className="truncate text-ink" aria-current="page">{p.name}</span>
+        </nav>
+
+        <header className="relative overflow-hidden rounded-3xl border border-hairline bg-card shadow-card">
+          <div aria-hidden className="absolute top-0 right-0 text-signal opacity-15 sm:opacity-25 w-32 h-28 sm:w-56 sm:h-44"
+            style={{ background: "radial-gradient(currentColor 1px,transparent 1.5px) 0 0/9px 9px", maskImage: "radial-gradient(ellipse at top right,black 4%, transparent 74%)" }} />
+          <div className="relative p-4 sm:p-7 space-y-5 sm:space-y-6">
+            <div className="flex gap-4 sm:gap-5 sm:items-center">
+              <div className="grid place-items-center size-16 sm:size-[88px] shrink-0 text-4xl rounded-2xl sm:rounded-[22px] bg-surface overflow-hidden ring-1 ring-hairline shadow-card">
+                <ProductLogo src={p.logoUrl} name={p.name} priority />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-[28px] sm:text-4xl leading-tight font-semibold tracking-tight">{p.name}</h1>
+                <p className="mt-1.5 text-[15px] sm:text-lg leading-snug text-ink-dim">{p.tagline}</p>
+              </div>
+            </div>
+            <div className="flex items-center flex-wrap gap-y-2 gap-x-3 text-xs text-ink-dim">
+              {maker && <Link href={founderPath} className="inline-flex items-center gap-2 hover:text-signal font-medium text-ink">
+                <span className="size-6 grid place-items-center rounded-full bg-signal-dim overflow-hidden"><ProductLogo name={maker.name || maker.username} src={maker.image} /></span>
+                {maker.name || maker.username}
+              </Link>}
+              <time dateTime={launchedIso} title={`Updated ${formatDate(updatedIso)}`}>Launched {formatDate(launchedIso)}</time>
+              <a href="#comments" aria-label={`Discussion, ${initialComments.length} comments`} className="hover:text-signal inline-flex items-center gap-1.5">
+                <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinejoin="round"><path d="M3 4h18v13H9l-6 4z"/></svg>
+                {initialComments.length || "Discuss"}
+              </a>
+            </div>
+            <div className="flex items-center gap-1.5 sm:gap-3 text-[13px] sm:text-sm flex-wrap">
+              {p.websiteUrl && <OutboundLink href={p.websiteUrl} goHref={goHref(p.slug, "product_page")} rel={d.backlinkRel === "nofollow" ? "nofollow noopener" : "noopener"}
+                className="inline-flex h-11 flex-1 sm:flex-none px-2.5 sm:px-6 items-center justify-center gap-1 sm:gap-2 bg-signal text-on-signal rounded-xl font-semibold hover:brightness-110">
+                <span>Visit<span className="hidden min-[380px]:inline"> website</span></span>
+                <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d="M5 19 19 5M6 5h13v13"/></svg>
+              </OutboundLink>}
+              <ProductActions key={p.id} id={p.id} votes={p.voteCount} />
+            </div>
+          </div>
+          {awards.length > 0 && <div className="flex items-center gap-2 flex-wrap border-t border-hairline px-4 py-3 sm:px-7">
+            <Awards awards={awards} ownerId={p.ownerId} slug={p.slug} />
+          </div>}
+        </header>
+
+        <ProductGallery key={p.slug} name={p.name} screenshots={p.screenshots || []} video={externalUrl(p.videoUrl)} />
+        <ProductDetails description={p.description} data={d} tags={p.tags || []} />
+        {revenueFormatted && <Revenue revenueFormatted={revenueFormatted} mrrCents={mrrCents} totalRevenueCents={totalRevenueCents} providerName={revenueProvider} />}
+        {maker && <section className="rounded-2xl border border-hairline bg-card p-5 sm:p-7 space-y-4">
+          <h2 className="text-xl font-semibold tracking-tight">Meet the founder</h2>
+          <Link href={founderPath} className="group flex items-center gap-3">
+            <span className="size-14 grid place-items-center shrink-0 text-xl bg-signal-dim rounded-full overflow-hidden"><ProductLogo name={maker.name || maker.username} src={maker.image} /></span>
+            <span className="flex-1">
+              <span className="block font-semibold group-hover:text-signal">{maker.name || maker.username}</span>
+              <span className="block text-sm text-ink-dim">@{maker.username}{maker.title && ` · ${maker.title}`}</span>
+            </span>
+            <span className="text-signal" aria-hidden>↗</span>
+          </Link>
+          {maker.bio && <p className="text-sm leading-relaxed text-ink-dim line-clamp-4">{maker.bio}</p>}
+          {links.length > 0 && <div className="flex flex-wrap gap-4">{links.map(link => <a key={link.url} href={link.url} rel="noopener noreferrer" target="_blank" className="text-sm text-signal font-medium hover:underline">{link.label} ↗</a>)}</div>}
+        </section>}
+        <FounderTools product={{ ownerId: p.ownerId, name: p.name, votes: p.voteCount, revenue: revenueFormatted }} eligibleAwards={rawAwards} />
+        <ProductComments productSlug={p.slug} productName={p.name} makerHandle={maker?.username} initialComments={initialComments} />
+        <RelatedProducts products={similarProducts} category={p.category?.slug} />
+        <PrimaryCTA variant="product" />
+      </article>
     </>
   );
 }

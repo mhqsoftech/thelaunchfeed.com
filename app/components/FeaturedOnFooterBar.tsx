@@ -1,30 +1,7 @@
-"use client";
+import type { DirectoryEmbedItem } from "@/app/actions/directoryEmbeds";
 
-import React, { useEffect, useState } from "react";
-import { getDirectoryEmbeds, type DirectoryEmbedItem } from "@/app/actions/directoryEmbeds";
-
-export default function FeaturedOnFooterBar({
-  initialEmbeds,
-}: {
-  initialEmbeds?: DirectoryEmbedItem[];
-}) {
-  const [embeds, setEmbeds] = useState<DirectoryEmbedItem[]>(initialEmbeds || []);
-  const [loaded, setLoaded] = useState(!!initialEmbeds);
-
-  useEffect(() => {
-    if (!initialEmbeds) {
-      getDirectoryEmbeds()
-        .then((items) => {
-          setEmbeds(items);
-          setLoaded(true);
-        })
-        .catch(() => setLoaded(true));
-    }
-  }, [initialEmbeds]);
-
-  if (!loaded || embeds.length === 0) {
-    return null;
-  }
+export default function FeaturedOnFooterBar({ embeds }: { embeds: DirectoryEmbedItem[] }) {
+  if (!embeds.length) return null;
 
   // We duplicate the list when multiple badges exist for seamless continuous marquee loop
   const shouldMarquee = embeds.length >= 2;

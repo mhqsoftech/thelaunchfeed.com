@@ -1,6 +1,7 @@
 "use client";
 
 import { withLaunchTime } from "@/components/ui/withLaunchTime";
+import dynamic from "next/dynamic";
 import { useState, useEffect, useCallback, useRef, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,14 +9,22 @@ import { format, getWeek } from "date-fns";
 import MainLayoutShell from "@/app/MainLayoutShell";
 import { slugify, getStoredSession } from "@/app/data";
 import { toggleVote } from "@/app/actions/interactions";
+import { trackAnalyticsEvent } from "@/app/lib/analytics";
 import type { BoardRow } from "@/app/api/board/route";
 import { BookmarkButton } from "@/components/ui/BookmarkButton";
-import { HomeEditorialSection, type LiveTopProductItem } from "@/components/home/HomeEditorialSection";
+import type { LiveTopProductItem } from "@/components/home/HomeEditorialSection";
 import { NextLaunchCountdown } from "@/components/ui/NextLaunchCountdown";
 import { AskAiLinks } from "@/components/home/AskAiLinks";
 import { WeekRail } from "@/components/home/WeekRail";
 import { getDailyCycleRange } from "@/lib/schedule";
 import type { WeekTab } from "@/lib/queries/board";
+
+const HomeEditorialSection = dynamic(
+  () => import("@/components/home/HomeEditorialSection").then((module) => module.HomeEditorialSection),
+  {
+    loading: () => <div aria-hidden className="mt-10 h-72 rounded-2xl border border-hairline bg-card animate-pulse" />,
+  },
+);
 import {
   isProductUpvoted,
   optimisticToggle,
@@ -69,6 +78,12 @@ function UpvoteButton({ productId, voteCount, emphasis = false }: { productId: s
       const res = await toggleVote(productId);
       setVoted(res.voted);
       setCurrentVotes(res.voteCount);
+      trackAnalyticsEvent("product_interaction", {
+        interaction_type: "vote",
+        item_id: productId,
+        active: res.voted,
+        surface: "leaderboard",
+      });
       const s = readSessionFromCache() || {};
       const list = (s.upvotedProductIds ?? []).filter((x: string) => x !== productId);
       if (res.voted) list.push(productId);
@@ -112,26 +127,29 @@ function UpvoteButton({ productId, voteCount, emphasis = false }: { productId: s
 }
 
 function ProductLogo({ src, name, size = 56, eager = false }: { src?: string | null; name: string; size?: number; eager?: boolean }) {
+  const [failedSrc, setFailedSrc] = useState<string>();
+  const [loadedSrc, setLoadedSrc] = useState<string>();
   return (
     <div
-      className="shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface flex items-center justify-center font-mono text-xs font-bold text-ink-dim"
+      className="relative shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface flex items-center justify-center font-sans text-sm font-semibold text-signal"
       style={{ width: size, height: size }}
     >
-      {src ? (
+      <span aria-hidden className="absolute inset-0 grid place-items-center">{name.substring(0, 1).toUpperCase()}</span>
+      {src && failedSrc !== src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
-          alt={`${name} logo`}
+          alt=""
           width={size}
           height={size}
           loading={eager ? "eager" : "lazy"}
           fetchPriority={eager ? "high" : "auto"}
           decoding="async"
-          className="w-full h-full object-cover"
+          className={`absolute inset-0 w-full h-full object-cover ${loadedSrc === src ? "opacity-100" : "opacity-0"}`}
+          ref={img => { if (img?.complete && img.naturalWidth) setLoadedSrc(src); }}
+          onLoad={() => setLoadedSrc(src)} onError={() => setFailedSrc(src)}
         />
-      ) : (
-        name.substring(0, 2).toUpperCase()
-      )}
+      ) : null}
     </div>
   );
 }
@@ -160,54 +178,51 @@ function ProductRow({
 }) {
   const podium = rank <= 3;
   const href = `/product/${prod.slug || slugify(prod.name)}`;
+  const launched = prod.launchedAt
+    ? new Date(`${prod.launchedAt}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+    : null;
   return (
     <li
-      className={`group relative flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-[var(--radius-card)] border bg-card transition-[transform,box-shadow,border-color] hover:-translate-y-px hover:shadow-[var(--shadow-lift)] motion-reduce:hover:translate-y-0 ${
-        rank === 1 ? "border-signal/40" : "border-hairline hover:border-ink-faint"
+      className={`group relative flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl border transition-[transform,box-shadow,border-color,background-color] hover:-translate-y-px hover:shadow-[var(--shadow-lift)] motion-reduce:hover:translate-y-0 ${
+        rank === 1 ? "border-signal/35 bg-gradient-to-br from-card via-card to-signal-dim/40 shadow-card" : podium ? "border-hairline bg-card hover:border-signal/35" : "border-hairline/80 bg-card/75 hover:border-ink-faint"
       }`}
     >
-      {rank === 1 && <span className="absolute left-0 top-4 bottom-4 w-[3px] rounded-r bg-signal" aria-hidden />}
-      <span
-        className={`hidden sm:block w-9 text-center font-display font-black text-2xl leading-none tabular-nums ${
-          rank === 1 ? "text-signal" : podium ? "text-ink" : "text-ink-faint"
-        }`}
-        aria-label={`Rank ${rank}`}
-      >
-        {rank}
-      </span>
-
-      <ProductLogo src={prod.logoUrl} name={prod.name} eager={rank <= 3} />
+      {rank === 1 && <span className="absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-signal/65 to-transparent" aria-hidden />}
+      <div className="relative shrink-0">
+        <ProductLogo src={prod.logoUrl} name={prod.name} size={48} eager={rank <= 3} />
+        {podium && <span aria-label={`Rank ${rank}`} className={`absolute -top-2 -left-2 grid place-items-center size-6 rounded-full border-2 border-card font-mono text-[10px] font-bold tabular-nums ${rank === 1 ? "bg-signal text-on-signal" : "bg-surface text-ink-dim"}`}>{rank}</span>}
+      </div>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className={`sm:hidden font-mono text-xs font-bold ${rank === 1 ? "text-signal" : "text-ink-faint"}`}>#{rank}</span>
-          <h3 className="text-[15px] sm:text-base font-semibold text-ink truncate">
-            <Link href={href} prefetch={false} className="after:absolute after:inset-0 after:rounded-[var(--radius-card)] group-hover:text-signal transition-colors">
+          <h3 className={`text-[15px] sm:text-base font-semibold tracking-tight text-ink truncate ${rank === 1 ? "sm:text-lg" : ""}`}>
+            <Link href={href} prefetch={false} className="after:absolute after:inset-0 after:rounded-2xl group-hover:text-signal transition-colors">
               {prod.name}
             </Link>
           </h3>
           {podium && (
             <span
-              className={`hidden sm:inline-block shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                rank === 1 ? "bg-signal text-white" : "bg-surface text-ink-dim border border-hairline"
+              className={`hidden min-[440px]:inline-flex items-center gap-1 shrink-0 px-2 py-1 rounded-full text-[10px] font-semibold ${
+                rank === 1 ? "bg-signal-dim text-signal" : "bg-surface text-ink-dim border border-hairline"
               }`}
             >
-              #{rank} {rankLabel ?? RANK_LABEL[tab]}
+              {rank === 1 && <span aria-hidden>✦</span>}{rank === 1 ? "Top launch" : `#${rank} ${rankLabel ?? RANK_LABEL[tab]}`}
             </span>
           )}
         </div>
-        <p className="mt-0.5 text-sm text-ink-dim line-clamp-2 sm:line-clamp-1">{prod.tagline}</p>
-        <div className="mt-1.5 flex items-center gap-x-2.5 gap-y-1 flex-wrap text-xs text-ink-faint">
+        <p className="mt-1 text-[13px] sm:text-sm leading-snug text-ink-dim line-clamp-2 sm:line-clamp-1">{prod.tagline}</p>
+        <div className="mt-2 flex items-center gap-x-2 gap-y-1.5 flex-wrap text-xs text-ink-faint">
           <Link
             href={categoryHref}
             prefetch={false}
-            className="relative z-10 inline-flex items-center min-h-7 px-2.5 py-1 sm:min-h-0 sm:px-2 sm:py-0.5 rounded-full bg-surface text-ink-dim hover:text-signal hover:bg-signal-dim transition-colors"
+            className="relative z-10 inline-flex items-center min-h-6 px-2.5 rounded-full border border-hairline/80 bg-surface/80 text-ink-dim hover:text-signal hover:bg-signal-dim hover:border-signal/25 transition-colors"
           >
             {prod.category || "Tech"}
           </Link>
-          <span className="truncate">by {prod.makerName}</span>
+          <span className="max-w-[9rem] truncate">by {prod.makerName}</span>
+          {launched && <><span aria-hidden className="text-hairline">·</span><time dateTime={prod.launchedAt}>{launched}</time></>}
           {prod.revenue && (
-            <span className="px-2 py-0.5 rounded-full bg-verified/10 text-verified font-semibold font-mono">{prod.revenue}</span>
+            <span className="relative z-10 px-2 py-0.5 rounded-full bg-verified/10 text-verified font-semibold">{prod.revenue}</span>
           )}
           <span className="relative z-10">
             <BookmarkButton productId={prod.id} />
@@ -258,7 +273,7 @@ export default function HomeFeedClient({
   const tabCacheRef = useRef<Record<string, HomeFeedInitialData>>(
     initialFeed ? { [`${initialTab}_${isHome ? initialWeek : ""}_1`]: initialFeed } : {}
   );
-  const isInitialMount = useRef(true);
+  const boardRequest = useRef<AbortController | null>(null);
   const feedContainerRef = useRef<HTMLDivElement>(null);
   const [, startTransition] = useTransition();
 
@@ -290,6 +305,7 @@ export default function HomeFeedClient({
   };
 
   const loadTabProducts = useCallback(async (tab: string, page: number, week = "") => {
+    boardRequest.current?.abort();
     const cacheKey = `${tab}_${week}_${page}`;
     const cached = tabCacheRef.current[cacheKey];
     if (cached) {
@@ -297,9 +313,11 @@ export default function HomeFeedClient({
       setLoading(false);
       return;
     }
+    const controller = new AbortController();
+    boardRequest.current = controller;
     setLoading(true);
     try {
-      const res = await fetch(`/api/board?tab=${tab}&page=${page}&limit=50${week ? `&week=${week}` : ""}`);
+      const res = await fetch(`/api/board?tab=${tab}&page=${page}&limit=50${week ? `&week=${week}` : ""}`, { signal: controller.signal });
       if (!res.ok) throw new Error("Failed to load");
       const data = await res.json();
       const next: HomeFeedInitialData = {
@@ -310,21 +328,16 @@ export default function HomeFeedClient({
       tabCacheRef.current[cacheKey] = next;
       setFeedData(next);
     } catch (err) {
-      console.error("Failed to fetch board tab products:", err);
+      if (!controller.signal.aborted) console.error("Failed to fetch board tab products:", err);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      if (initialFeed && activeTab === initialTab) return;
-    }
     loadTabProducts(activeTab, currentPage, isHome ? activeWeek : "");
-  }, [activeTab, activeWeek, currentPage, initialFeed, initialTab, isHome, loadTabProducts]);
-
-
+    return () => boardRequest.current?.abort();
+  }, [activeTab, activeWeek, currentPage, isHome, loadTabProducts]);
   // Legacy ?tab= links keep working on the leaderboard pages.
   useEffect(() => {
     if (isHome) return;
@@ -381,7 +394,7 @@ export default function HomeFeedClient({
   const handleTabChange = (tab: FeedTab, e?: React.MouseEvent) => {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) return; // let new-tab clicks through
     e?.preventDefault();
-    const cached = tabCacheRef.current[`${tab}_1`];
+    const cached = tabCacheRef.current[`${tab}__1`];
     if (cached) {
       setFeedData(cached);
       setLoading(false);
@@ -567,68 +580,87 @@ export default function HomeFeedClient({
           <WeekRail weeks={weekTabs} active={activeWeek} hrefFor={weekHref} onSelect={handleWeekChange} />
         )}
 
-        {loading ? (
+        {!grouped ? (
+          <section aria-labelledby="launched-products-heading" className="space-y-3.5">
+            <div className="flex items-end justify-between gap-3 px-0.5">
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-signal font-semibold">Discover</p>
+                <h2 id="launched-products-heading" className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-ink">{isHome ? "Launched products" : "Top products"}</h2>
+                <p className="mt-1 text-xs sm:text-sm text-ink-dim">{isHome ? "Fresh ideas, ranked by the community." : "Standout products, ranked by the community."}</p>
+              </div>
+              <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-3 py-1.5 text-xs font-medium text-ink-dim tabular-nums">
+                <span aria-hidden className={`size-1.5 rounded-full bg-signal ${loading ? "animate-pulse" : ""}`} />
+                {feedData.totalCount.toLocaleString()} {feedData.totalCount === 1 ? "launch" : "launches"}
+              </span>
+            </div>
+            {loading ? (
+              <ul className="space-y-2.5" aria-busy="true" aria-label="Loading products">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <li key={i} className="h-[88px] rounded-2xl border border-hairline bg-card animate-pulse" />
+                ))}
+              </ul>
+            ) : products.length > 0 ? (
+              <ol className="space-y-2.5">
+                {products.map((prod, i) => (
+                  <ProductRow
+                    key={prod.id}
+                    prod={prod}
+                    rank={(currentPage - 1) * 50 + i + 1}
+                    tab={activeTab}
+                    categoryHref={categoryHrefFor(prod.category)}
+                    rankLabel={pastWeek ? "of the week" : undefined}
+                  />
+                ))}
+              </ol>
+            ) : (
+              <EmptyBoard tab={activeTab} onSwitch={handleTabChange} />
+            )}
+          </section>
+        ) : loading ? (
           <ul className="space-y-2.5" aria-busy="true" aria-label="Loading products">
             {Array.from({ length: 6 }).map((_, i) => (
-              <li key={i} className="h-[88px] rounded-[var(--radius-card)] border border-hairline bg-card animate-pulse" />
+              <li key={i} className="h-[88px] rounded-2xl border border-hairline bg-card animate-pulse" />
             ))}
           </ul>
-        ) : grouped ? (
-          categoryGroups.length > 0 ? (
-            <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
-              {categoryGroups.map((group) => (
-                <section key={group.name} aria-labelledby={`cat-${slugify(group.name)}`} className="rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card p-2 sm:p-3">
-                  <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-2">
-                    <h2 id={`cat-${slugify(group.name)}`} className="text-base font-semibold text-ink">
-                      {group.name}
-                      <span className="ml-2 text-xs font-normal text-ink-faint">
-                        {group.total} {group.total === 1 ? "launch" : "launches"}
-                      </span>
-                    </h2>
-                    <Link href={group.href} className="shrink-0 text-xs font-semibold text-signal hover:underline">
-                      View category
-                    </Link>
-                  </div>
-                  <ol className="space-y-1">
-                    {group.top.map((prod, idx) => (
-                      <li key={prod.id} className="group relative flex items-center gap-3 p-2 rounded-xl hover:bg-surface transition-colors">
-                        <span className={`w-6 text-center font-display font-black text-lg ${idx === 0 ? "text-signal" : "text-ink-faint"}`}>{idx + 1}</span>
-                        <ProductLogo src={prod.logoUrl} name={prod.name} size={44} />
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-[15px] font-semibold text-ink truncate">
-                            <Link
-                              href={`/product/${prod.slug || slugify(prod.name)}`}
-                              prefetch={false}
-                              className="after:absolute after:inset-0 after:rounded-xl group-hover:text-signal transition-colors"
-                            >
-                              {prod.name}
-                            </Link>
-                          </h3>
-                          <p className="text-[13px] text-ink-dim truncate">{prod.tagline}</p>
-                        </div>
-                        <UpvoteButton productId={prod.id} voteCount={prod.votes ?? prod.voteCount ?? 0} emphasis={idx === 0} />
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              ))}
-            </div>
-          ) : (
-            <EmptyBoard tab={activeTab} onSwitch={handleTabChange} />
-          )
-        ) : products.length > 0 ? (
-          <ol className="space-y-2.5">
-            {products.map((prod, i) => (
-              <ProductRow
-                key={prod.id}
-                prod={prod}
-                rank={(currentPage - 1) * 50 + i + 1}
-                tab={activeTab}
-                categoryHref={categoryHrefFor(prod.category)}
-                rankLabel={pastWeek ? "of the week" : undefined}
-              />
+        ) : categoryGroups.length > 0 ? (
+          <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
+            {categoryGroups.map((group) => (
+              <section key={group.name} aria-labelledby={`cat-${slugify(group.name)}`} className="rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card p-2 sm:p-3">
+                <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-2">
+                  <h2 id={`cat-${slugify(group.name)}`} className="text-base font-semibold text-ink">
+                    {group.name}
+                    <span className="ml-2 text-xs font-normal text-ink-faint">
+                      {group.total} {group.total === 1 ? "launch" : "launches"}
+                    </span>
+                  </h2>
+                  <Link href={group.href} className="shrink-0 text-xs font-semibold text-signal hover:underline">
+                    View category
+                  </Link>
+                </div>
+                <ol className="space-y-1">
+                  {group.top.map((prod, idx) => (
+                    <li key={prod.id} className="group relative flex items-center gap-3 p-2 rounded-xl hover:bg-surface transition-colors">
+                      <span className={`w-6 text-center font-display font-black text-lg ${idx === 0 ? "text-signal" : "text-ink-faint"}`}>{idx + 1}</span>
+                      <ProductLogo src={prod.logoUrl} name={prod.name} size={44} />
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-[15px] font-semibold text-ink truncate">
+                          <Link
+                            href={`/product/${prod.slug || slugify(prod.name)}`}
+                            prefetch={false}
+                            className="after:absolute after:inset-0 after:rounded-xl group-hover:text-signal transition-colors"
+                          >
+                            {prod.name}
+                          </Link>
+                        </h3>
+                        <p className="text-[13px] text-ink-dim truncate">{prod.tagline}</p>
+                      </div>
+                      <UpvoteButton productId={prod.id} voteCount={prod.votes ?? prod.voteCount ?? 0} emphasis={idx === 0} />
+                    </li>
+                  ))}
+                </ol>
+              </section>
             ))}
-          </ol>
+          </div>
         ) : (
           <EmptyBoard tab={activeTab} onSwitch={handleTabChange} />
         )}
@@ -685,13 +717,13 @@ function EmptyBoard({ tab, onSwitch }: { tab: FeedTab; onSwitch: (t: FeedTab, e?
           Launch your product
         </Link>
         {tab !== "weekly" && (
-          <a
+          <Link
             href={TAB_PATHS.weekly}
             onClick={(e) => onSwitch("weekly", e)}
             className="inline-flex items-center h-10 px-5 rounded-full border border-hairline text-sm font-medium text-ink hover:bg-surface"
           >
             See this week&apos;s best
-          </a>
+          </Link>
         )}
       </div>
     </div>

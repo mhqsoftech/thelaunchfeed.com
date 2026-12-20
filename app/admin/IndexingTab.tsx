@@ -83,6 +83,19 @@ function IconGoogle({ className = "w-4 h-4" }: { className?: string }) {
   );
 }
 
+function acceptedIndexNowCount(result: any): number {
+  if (result?.single) return result.single.indexnow?.success ? 1 : 0;
+  return result?.batch?.indexNowSubmitted ?? 0;
+}
+
+function indexNowFailure(result: any): string {
+  return (
+    result?.single?.indexnow?.errorMessage ||
+    result?.batch?.results?.[0]?.indexnow?.errorMessage ||
+    "IndexNow did not accept the URL notification. Review the latest log and try again."
+  );
+}
+
 function IconMicrosoft({ className = "w-4 h-4" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -249,7 +262,6 @@ export default function IndexingTab() {
 
   // Manual submission form
   const [customInput, setCustomInput] = useState("");
-  const [customEngine, setCustomEngine] = useState<"ALL" | "GOOGLE" | "INDEXNOW">("ALL");
   const [submittingCustom, setSubmittingCustom] = useState(false);
   const [customResult, setCustomResult] = useState<any | null>(null);
 
@@ -264,7 +276,6 @@ export default function IndexingTab() {
   const [dirTypeFilter, setDirTypeFilter] = useState<"ALL" | "PRODUCT" | "FOUNDER" | "CATEGORY" | "STATIC">("ALL");
   const [dirSearch, setDirSearch] = useState("");
   const [selectedUrls, setSelectedUrls] = useState<string[]>([]);
-  const [batchEngine, setBatchEngine] = useState<"ALL" | "GOOGLE" | "INDEXNOW">("ALL");
   const [submittingBatch, setSubmittingBatch] = useState(false);
   const [submittingSingleUrl, setSubmittingSingleUrl] = useState<string | null>(null);
 
@@ -315,14 +326,13 @@ export default function IndexingTab() {
         setError(null);
         setSuccessMsg(null);
         const res = await syncDeployIndexingAction();
-        const sent = (res?.googleSubmitted ?? 0) + (res?.indexNowSubmitted ?? 0);
-        setSuccessMsg(
-          sent === 0 && (res?.googleDeferred ?? 0) === 0
-            ? "Nothing to send: every page has already been submitted."
-            : `Sent ${res?.googleSubmitted ?? 0} to Google and ${res?.indexNowSubmitted ?? 0} to IndexNow.${
-                res?.googleDeferred ? ` ${res.googleDeferred} more wait for Google's quota to reset.` : ""
-              }`
-        );
+        if ((res?.due.indexNow ?? 0) === 0) {
+          setSuccessMsg("Nothing to send: every public page already has an IndexNow notification.");
+        } else if ((res?.indexNowSubmitted ?? 0) === 0) {
+          setError("IndexNow did not accept the URL batch. Review the latest log and try again.");
+        } else {
+          setSuccessMsg(`IndexNow accepted ${res.indexNowSubmitted} URL notification(s).`);
+        }
         await loadData();
       } catch (err: any) {
         setError(err?.message || "Deploy sync failed");
@@ -368,11 +378,16 @@ export default function IndexingTab() {
       setSuccessMsg(null);
       setCustomResult(null);
 
-      const res = await submitCustomUrlsAction(customInput, customEngine);
+      const res = await submitCustomUrlsAction(customInput);
       setCustomResult(res);
       const count = res?.count ?? 1;
-      setSuccessMsg(`Successfully submitted ${count} URL${count === 1 ? "" : "s"} for indexing.`);
-      setCustomInput("");
+      const accepted = acceptedIndexNowCount(res);
+      if (accepted === count) {
+        setSuccessMsg(`IndexNow accepted ${accepted} URL notification${accepted === 1 ? "" : "s"}.`);
+        setCustomInput("");
+      } else {
+        setError(indexNowFailure(res));
+      }
       await loadData();
     } catch (err: any) {
       setError(err?.message || "Custom submission failed");
@@ -387,9 +402,13 @@ export default function IndexingTab() {
       setSubmittingSingleUrl(url);
       setError(null);
       setSuccessMsg(null);
-      const res = await submitSelectedUrlsAction([url], batchEngine);
-      setSuccessMsg(`Successfully submitted 1 URL for indexing.`);
-      setSelectedUrls((prev) => prev.filter((u) => u !== url));
+      const res = await submitSelectedUrlsAction([url]);
+      if (acceptedIndexNowCount(res) === 1) {
+        setSuccessMsg("IndexNow accepted this URL notification.");
+        setSelectedUrls((prev) => prev.filter((u) => u !== url));
+      } else {
+        setError(indexNowFailure(res));
+      }
       await loadData();
     } catch (err: any) {
       setError(err?.message || "Failed to submit URL");
@@ -406,9 +425,14 @@ export default function IndexingTab() {
       setSubmittingBatch(true);
       setError(null);
       setSuccessMsg(null);
-      const res = await submitSelectedUrlsAction(selectedUrls, batchEngine);
-      setSuccessMsg(`Successfully submitted ${selectedUrls.length} selected URL(s) for indexing.`);
-      setSelectedUrls([]);
+      const res = await submitSelectedUrlsAction(selectedUrls);
+      const accepted = acceptedIndexNowCount(res);
+      if (accepted === selectedUrls.length) {
+        setSuccessMsg(`IndexNow accepted ${accepted} URL notifications.`);
+        setSelectedUrls([]);
+      } else {
+        setError(indexNowFailure(res));
+      }
       await loadData();
     } catch (err: any) {
       setError(err?.message || "Batch submission failed");
@@ -423,9 +447,16 @@ export default function IndexingTab() {
       setSubmittingBatch(true);
       setError(null);
       setSuccessMsg(null);
-      const res = await submitAllUnsubmittedUrlsAction(batchEngine);
-      setSuccessMsg(`Submitted ${res?.count ?? 0} unsubmitted URL(s) for indexing.`);
-      setSelectedUrls([]);
+      const res = await submitAllUnsubmittedUrlsAction();
+      const accepted = acceptedIndexNowCount(res);
+      if ("message" in res || (res?.count ?? 0) === 0) {
+        setSuccessMsg(("message" in res && res.message) || "All public URLs already have IndexNow notifications.");
+      } else if (accepted === res.count) {
+        setSuccessMsg(`IndexNow accepted ${accepted} URL notifications.`);
+        setSelectedUrls([]);
+      } else {
+        setError(indexNowFailure(res));
+      }
       await loadData();
     } catch (err: any) {
       setError(err?.message || "Failed to submit unsubmitted URLs");
@@ -434,7 +465,7 @@ export default function IndexingTab() {
     }
   };
 
-  // Auto-discover all live products and submit unindexed pages
+  // Auto-discover live products and notify IndexNow about their pages.
   const [autoDiscovering, setAutoDiscovering] = useState(false);
 
   const handleAutoDiscoverAndIndexProducts = async () => {
@@ -442,10 +473,15 @@ export default function IndexingTab() {
       setAutoDiscovering(true);
       setError(null);
       setSuccessMsg(null);
-      const res = await autoDiscoverAndIndexLiveProductsAction(batchEngine);
-      setSuccessMsg(
-        `Auto-Discovery Complete: Discovered ${res.totalDiscovered} live product(s). Submitted ${res.submittedCount} URL(s) (${res.batchRes?.googleSubmitted ?? 0} Google, ${res.batchRes?.indexNowSubmitted ?? 0} IndexNow).`
-      );
+      const res = await autoDiscoverAndIndexLiveProductsAction();
+      const accepted = res.batchRes?.indexNowSubmitted ?? 0;
+      if (res.submittedCount === 0) {
+        setSuccessMsg(res.message || "No public product URLs need an IndexNow notification.");
+      } else if (accepted === res.submittedCount) {
+        setSuccessMsg(`Auto-discovery found ${res.totalDiscovered} live product(s); IndexNow accepted ${accepted} URL notifications.`);
+      } else {
+        setError(indexNowFailure({ batch: res.batchRes }));
+      }
       await loadData();
     } catch (err: any) {
       setError(err?.message || "Auto-discovery failed");
@@ -462,22 +498,13 @@ export default function IndexingTab() {
     );
   }
 
-  const quota = data?.quota || { usedToday: 0, limit: 200, remaining: 200, resetAt: "" };
   const automation = data?.automation;
-  const auth = data?.authStatus || {
-    hasGoogleCredentials: false,
-    hasWebIndexingApiKey: false,
-    hasIndexNowKey: false,
-    googleAuthMode: "NONE",
-  };
   const stats = data?.stats || {
     totalSubmissions: 0,
     successSubmissions: 0,
     failedSubmissions: 0,
     quotaSkippedSubmissions: 0,
   };
-
-  const quotaPercent = Math.min(100, Math.round(((quota.usedToday || 0) / (quota.limit || 200)) * 100));
 
   const filteredLogs = (data?.recentLogs || []).filter((log) => {
     if (filterStatus !== "ALL" && log.status !== filterStatus) return false;
@@ -531,7 +558,7 @@ export default function IndexingTab() {
           </div>
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={ui.pill(automation?.paused ? "warn" : "good")}>
+                <span className={ui.pill(automation?.paused ? "warn" : "good")}>
                 {automation?.paused ? "Automatic sync paused" : "Automatic sync on"}
               </span>
               <button
@@ -550,13 +577,13 @@ export default function IndexingTab() {
             </p>
             {automation && (
               <p className="text-xs text-ink-faint">
-                Due now: {automation.due.google} for Google, {automation.due.indexNow} for IndexNow, of {automation.due.total} pages.
+                Due now: {automation.due.indexNow} URL(s) for IndexNow, of {automation.due.total} pages.
                 {!automation.paused && ` Next automatic run ${new Date(automation.nextRunAt).toLocaleString()}.`}
                 {automation.lastRun &&
                   ` Last run ${new Date(automation.lastRun.at).toLocaleString()}: ${
                     automation.lastRun.paused
                       ? "skipped, paused"
-                      : `${automation.lastRun.googleSubmitted} to Google, ${automation.lastRun.indexNowSubmitted} to IndexNow`
+                      : `${automation.lastRun.indexNowSubmitted} to IndexNow`
                   }.`}
               </p>
             )}
@@ -593,7 +620,7 @@ export default function IndexingTab() {
             onClick={handleAutoDiscoverAndIndexProducts}
             disabled={autoDiscovering || isPending || loading}
             className={ui.cx(ui.btn, ui.primary)}
-            title="Auto-discover all live products and push any unindexed pages to Google & IndexNow"
+            title="Auto-discover live products and submit their URLs to IndexNow"
           >
             {autoDiscovering ? (
               <>
@@ -603,13 +630,13 @@ export default function IndexingTab() {
             ) : (
               <>
                 <IconZap className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Auto-Index Products</span>
+                <span className="truncate">Notify Product URLs</span>
               </>
             )}
           </button>
           <button
             onClick={handleSyncDeploy}
-            disabled={isPending || autoDiscovering || quota.remaining <= 0}
+            disabled={isPending || autoDiscovering}
             className={ui.cx(ui.btn, ui.primary)}
           >
             {isPending ? (
@@ -637,7 +664,7 @@ export default function IndexingTab() {
           <button onClick={() => setActiveSubView("directory")} className={ui.cx(ui.segmentItem(activeSubView === "directory"), "inline-flex items-center gap-1.5")}>
             <IconList className="w-3.5 h-3.5" />
             <span>URL directory</span>
-            {unsubmittedCount > 0 && <span className={ui.pill("warn")}>{unsubmittedCount} unindexed</span>}
+            {unsubmittedCount > 0 && <span className={ui.pill("warn")}>{unsubmittedCount} not notified</span>}
           </button>
         </div>
       </div>
@@ -671,48 +698,22 @@ export default function IndexingTab() {
         <div className="space-y-4 sm:space-y-6">
           {/* Hero 3-Column Metrics */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-            {/* 1. Google Daily Quota Card */}
+            {/* 1. Google discovery uses the sitemap and standard crawling. */}
             <div className="rounded-xl border border-hairline bg-card shadow-card p-3.5 sm:p-4 relative overflow-hidden flex flex-col justify-between shadow-xs">
               <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <IconGauge className="w-4 h-4 text-signal shrink-0" />
-                    <span className="text-[11px] font-mono uppercase text-ink-dim font-bold tracking-wider">
-                      Google 24h Quota
-                    </span>
-                  </div>
-                  <span className={ui.pill()}>
-                    Max 200/day
+                <div className="flex items-center gap-1.5">
+                  <IconGauge className="w-4 h-4 text-signal shrink-0" />
+                  <span className="text-[11px] font-mono uppercase text-ink-dim font-bold tracking-wider">
+                    Google Search Discovery
                   </span>
                 </div>
-
-                <div className="mt-3 sm:mt-4 flex items-baseline gap-2">
-                  <span className="text-2xl sm:text-3xl font-bold font-mono text-ink">
-                    {quota.usedToday}
-                  </span>
-                  <span className="text-xs font-mono text-ink-dim font-bold">
-                    / {quota.limit} URLs
-                  </span>
-                </div>
-
-                {/* Quota Progress Bar */}
-                <div className="mt-2.5 sm:mt-3 w-full bg-raised h-2 rounded-full overflow-hidden border border-hairline/60">
-                  <div
-                    className={`h-full transition-all duration-500 ${
-                      quotaPercent > 90 ? "bg-red-500" : quotaPercent > 70 ? "bg-amber-500" : "bg-signal"
-                    }`}
-                    style={{ width: `${quotaPercent}%` }}
-                  />
-                </div>
+                <p className="mt-3 text-sm text-ink leading-relaxed">
+                  Google discovers public pages through the sitemap and normal crawling. The restricted Google Indexing API is disabled for this site.
+                </p>
               </div>
-
-              <div className="mt-3.5 pt-2.5 sm:pt-3 border-t border-hairline flex items-center justify-between text-[11px] text-ink-dim">
-                <span>Remaining: <strong className="text-ink">{quota.remaining}</strong></span>
-                <span className="flex items-center gap-1">
-                  <IconClock className="w-3 h-3 text-ink-dim" />
-                  Resets 00:00 UTC
-                </span>
-              </div>
+              <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="mt-3.5 pt-2.5 border-t border-hairline text-xs font-semibold text-signal hover:underline">
+                Open the current sitemap ↗
+              </a>
             </div>
 
             {/* 2. Engines & Auth Status Card */}
@@ -726,33 +727,6 @@ export default function IndexingTab() {
                 </div>
 
                 <div className="mt-3 space-y-2">
-                  {/* Google Indexing API */}
-                  <div className="rounded-lg border border-hairline/60 bg-raised/50 flex items-center justify-between gap-2 text-xs p-2 sm:p-2.5">
-                    <span className="font-bold flex items-center gap-2 text-ink truncate text-[11px] sm:text-xs">
-                      <IconGoogle className="w-4 h-4 shrink-0" />
-                      <span className="truncate">Google Search API</span>
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-md flex items-center gap-1 shrink-0 ${
-                        auth.hasWebIndexingApiKey
-                          ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/30"
-                          : "bg-red-500/10 text-red-500 border border-red-500/30"
-                      }`}
-                    >
-                      {auth.hasWebIndexingApiKey ? (
-                        <>
-                          <IconCheckCircle className="w-3 h-3" />
-                          Active Key
-                        </>
-                      ) : (
-                        <>
-                          <IconXCircle className="w-3 h-3" />
-                          Unconfigured
-                        </>
-                      )}
-                    </span>
-                  </div>
-
                   {/* IndexNow */}
                   <div className="rounded-lg border border-hairline/60 bg-raised/50 flex items-center justify-between gap-2 text-xs p-2 sm:p-2.5">
                     <span className="font-bold flex items-center gap-2 text-ink truncate text-[11px] sm:text-xs">
@@ -768,7 +742,7 @@ export default function IndexingTab() {
               </div>
 
               <div className="mt-3 pt-2 border-t border-hairline text-[10px] text-ink-dim">
-                Automated triggers on Product Launch & Profile Update.
+                New launches, product edits, and profile updates are sent through IndexNow.
               </div>
             </div>
 
@@ -802,7 +776,7 @@ export default function IndexingTab() {
                       <IconClock className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                       <span className="text-base sm:text-lg font-mono">{stats.quotaSkippedSubmissions}</span>
                     </div>
-                    <div className="text-[10px] sm:text-[10px] text-ink-dim uppercase mt-0.5 truncate">Capped</div>
+                    <div className="text-[10px] sm:text-[10px] text-ink-dim uppercase mt-0.5 truncate">Legacy skipped</div>
                   </div>
                 </div>
               </div>
@@ -820,7 +794,7 @@ export default function IndexingTab() {
               <div className="flex items-center gap-2">
                 <IconClock className="w-4 h-4 text-amber-500 shrink-0" />
                 <span className="text-ink">
-                  You have <strong className="text-amber-500 font-bold">{unsubmittedCount} platform URL(s)</strong> that have not yet been submitted for web search indexing.
+                  <strong className="text-amber-500 font-bold">{unsubmittedCount} platform URL(s)</strong> have no successful IndexNow notification. Google uses the sitemap and standard crawling.
                 </span>
               </div>
               <button
@@ -838,7 +812,7 @@ export default function IndexingTab() {
               <div className="flex items-center gap-2">
                 <IconZap className="w-4 h-4 text-signal shrink-0" />
                 <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
-                  Manual URL Submission for Web Indexing
+                  Send IndexNow URL Notifications
                 </h2>
               </div>
               <span className="text-[10px] sm:text-[11px] font-mono text-ink-dim">Single or bulk (one per line)</span>
@@ -858,18 +832,7 @@ export default function IndexingTab() {
               />
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 text-xs">
-                  <span className="text-ink-dim text-[11px] sm:text-xs">Target Engines:</span>
-                  <select
-                    value={customEngine}
-                    onChange={(e) => setCustomEngine(e.target.value as any)}
-                    className={ui.cx(ui.input, "cursor-pointer w-full sm:w-auto")}
-                  >
-                    <option value="ALL">All Engines (Google & IndexNow)</option>
-                    <option value="GOOGLE">Google Indexing API Only</option>
-                    <option value="INDEXNOW">IndexNow (Bing/Yandex) Only</option>
-                  </select>
-                </div>
+                <span className="text-ink-dim text-[11px] sm:text-xs">Submission channel: IndexNow</span>
 
                 <button
                   type="submit"
@@ -884,7 +847,7 @@ export default function IndexingTab() {
                   ) : (
                     <>
                       <IconZap className="w-3.5 h-3.5" />
-                      Submit for Indexing
+                      Notify IndexNow
                     </>
                   )}
                 </button>
@@ -1166,24 +1129,13 @@ export default function IndexingTab() {
                   </h2>
                 </div>
                 <p className="text-[11px] text-ink-dim mt-0.5">
-                  Audit all existing platform URLs and batch-submit any unindexed pages to Google & IndexNow.
+                  Audit public platform URLs and submit unsent pages through IndexNow. Google discovers pages from the sitemap.
                 </p>
               </div>
 
               {/* Batch Action Buttons */}
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1 text-xs">
-                  <span className="text-ink-dim text-[11px]">Engine:</span>
-                  <select
-                    value={batchEngine}
-                    onChange={(e) => setBatchEngine(e.target.value as any)}
-                    className={ui.cx(ui.input, "cursor-pointer")}
-                  >
-                    <option value="ALL">All (Google + IndexNow)</option>
-                    <option value="GOOGLE">Google Only</option>
-                    <option value="INDEXNOW">IndexNow Only</option>
-                  </select>
-                </div>
+                <span className="text-[11px] text-ink-dim">Search notification: IndexNow</span>
 
                 <button
                   onClick={handleSubmitSelected}
@@ -1191,14 +1143,14 @@ export default function IndexingTab() {
                   className={ui.cx(ui.btn, ui.primary)}
                 >
                   {submittingBatch ? <IconRefresh className="w-3.5 h-3.5 animate-spin" /> : <IconSend className="w-3.5 h-3.5" />}
-                  Submit Selected ({selectedUrls.length})
+                  Notify Selected ({selectedUrls.length})
                 </button>
 
                 <button
                   onClick={handleAutoDiscoverAndIndexProducts}
                   disabled={autoDiscovering || submittingBatch}
                   className={ui.cx(ui.btn, ui.secondary)}
-                  title="Auto-discover all live products from the database and submit unindexed pages"
+                  title="Auto-discover live products and send IndexNow notifications for their pages"
                 >
                   {autoDiscovering ? <IconRefresh className="w-3.5 h-3.5 animate-spin" /> : <IconZap className="w-3.5 h-3.5 text-signal" />}
                   Auto-Discover Products
@@ -1211,7 +1163,7 @@ export default function IndexingTab() {
                     className="h-8 px-3 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold uppercase transition-colors flex items-center gap-1.5 rounded-md cursor-pointer disabled:opacity-40 shadow-xs"
                   >
                     {submittingBatch ? <IconRefresh className="w-3.5 h-3.5 animate-spin" /> : <IconZap className="w-3.5 h-3.5" />}
-                    Submit All Unsubmitted ({unsubmittedCount})
+                    Notify All ({unsubmittedCount})
                   </button>
                 )}
               </div>
@@ -1230,7 +1182,7 @@ export default function IndexingTab() {
                       dirStatusFilter === "UNSUBMITTED" ? "bg-amber-500 text-black shadow-xs" : "text-ink-dim hover:text-ink"
                     }`}
                   >
-                    Unindexed ({unsubmittedCount})
+                    Not notified ({unsubmittedCount})
                   </button>
                   <button
                     type="button"
@@ -1419,7 +1371,7 @@ export default function IndexingTab() {
                     </th>
                     <th className={ui.th}>Title & Type</th>
                     <th className={ui.th}>Platform Path</th>
-                    <th className={ui.th}>Indexing Status</th>
+                    <th className={ui.th}>IndexNow Notification Status</th>
                     <th className={ui.th}>Submissions</th>
                     <th className={ui.th}>Last Checked</th>
                     <th className={ui.cx(ui.th, "text-right")}>Quick Submit</th>

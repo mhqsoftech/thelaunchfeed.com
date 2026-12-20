@@ -956,13 +956,16 @@ export async function updateMyProduct(
   revalidatePath("/profile");
   revalidatePath(`/product/${updated.slug}`);
 
-  // Automated Web Search Indexing (Google Indexing API & IndexNow)
-  try {
-    const { submitUrl } = await import("@/lib/indexing");
-    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").replace(/\/+$/, "");
-    await submitUrl(`${appUrl}/product/${encodeURIComponent(updated.slug)}`, { type: "URL_UPDATED" });
-  } catch (err) {
-    console.error("[web-indexing] failed for updateProduct:", err);
+  // Scheduled products return 404 until launch, so only notify IndexNow when
+  // the product page is already public.
+  if (existing.status === "LIVE" && existing.launchedAt && existing.launchedAt <= new Date()) {
+    try {
+      const { submitUrl } = await import("@/lib/indexing");
+      const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").replace(/\/+$/, "");
+      await submitUrl(`${appUrl}/product/${encodeURIComponent(updated.slug)}`, { type: "URL_UPDATED" });
+    } catch (err) {
+      console.error("[web-indexing] failed for updateProduct:", err);
+    }
   }
 
   return updated;

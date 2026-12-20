@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { getStoredSession } from "@/app/data";
 import { toggleBookmark } from "@/app/actions/interactions";
+import { trackAnalyticsEvent } from "@/app/lib/analytics";
 
 import {
   readSessionFromCache,
@@ -59,6 +60,12 @@ export function BookmarkButton({ productId }: { productId: string }) {
     setSaved(optimistic);
     try {
       const res = await toggleBookmark(productId);
+      trackAnalyticsEvent("product_interaction", {
+        interaction_type: "save",
+        item_id: productId,
+        active: res.saved,
+        surface: "leaderboard",
+      });
       if (res.saved !== optimistic) {
         const s = readSessionFromCache() || {};
         const list = (s.savedProductIds ?? []).filter((x: string) => x !== productId);

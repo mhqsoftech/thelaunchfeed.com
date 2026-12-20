@@ -15,7 +15,7 @@ export default function CookieConsentBanner() {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [showCustomize, setShowCustomize] = useState(false);
-  const [analyticsChecked, setAnalyticsChecked] = useState(true);
+  const [analyticsChecked, setAnalyticsChecked] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -90,7 +90,7 @@ export default function CookieConsentBanner() {
 
         {/* Description Body */}
         <p className="text-[11px] text-ink-dim leading-relaxed font-sans">
-          We use strictly necessary cookies for secure session authentication and optional telemetry (Google Analytics &amp; Clarity session heatmaps) to optimize leaderboard ranking metrics. No invasive advertising trackers.
+          Essential storage keeps sign-in and your theme working. Google Analytics and Microsoft Clarity are optional and load only after you allow analytics. We do not use advertising trackers.
         </p>
 
         {/* Expandable Customization Section */}
@@ -124,7 +124,7 @@ export default function CookieConsentBanner() {
                   <span className="text-[9px] text-signal font-bold uppercase">[Optional]</span>
                 </div>
                 <p className="text-[10px] text-ink-dim font-sans leading-tight">
-                  Aggregated pageview traffic (GA4) and anonymous mouse telemetry (Microsoft Clarity).
+                  Aggregated page views (GA4) and session heatmaps (Microsoft Clarity). Both scripts load only when allowed.
                 </p>
               </div>
               <input

@@ -114,7 +114,7 @@ export function isValidContactEmail(raw: string, directoryHostDomain?: string): 
 
 function cleanTextSnippet(text: string): string {
   if (!text || typeof text !== "string") return "";
-  let clean = text
+  const clean = text
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, " ")
     .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")

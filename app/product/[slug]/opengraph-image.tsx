@@ -12,7 +12,7 @@ export default async function ProductOgImage({ params }: { params: Promise<{ slu
   const p = await getProductBySlug(slug).catch(() => null);
 
   const name = p?.name || "The Launch Feed";
-  const maker = p?.owner?.name || p?.owner?.username || "";
+  const maker = p?.owner?.isProfilePublic ? p.owner.name || p.owner.username : "";
   return ogCard({
     eyebrow: p?.category?.name || "Product launch",
     title: name,

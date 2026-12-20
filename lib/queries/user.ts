@@ -40,13 +40,22 @@ export async function getSuggestedFounders(excludeUsername: string, limit = 6) {
     take: limit,
     orderBy: { createdAt: "desc" },
     select: {
-      username: true, name: true, image: true,
-      products: { where: published, take: 1, orderBy: { voteCount: "desc" }, select: { name: true, logoUrl: true, category: { select: { name: true } } } },
+      username: true, name: true, image: true, bio: true, title: true,
     },
   });
   return users.map(u => ({
-    username: u.username, name: u.name || u.username, image: u.image, featuredProduct: u.products[0],
+    username: u.username, name: u.name || u.username, image: u.image,
+    bio: founderExcerpt(u.bio?.trim() || u.title || ""),
   }));
+}
+
+export function founderExcerpt(value: string) {
+  const text = value.trim().replace(/\s+/g, " ");
+  const characters = Array.from(text);
+  if (characters.length <= 140) return text;
+  const preview = characters.slice(0, 140).join("");
+  const end = characters[140] === " " ? preview : preview.replace(/\s+\S*$/, "");
+  return (end || preview).replace(/[.…,;:!?\s]+$/, "") + "....";
 }
 
 export type SuggestedFounder = Awaited<ReturnType<typeof getSuggestedFounders>>[number];

@@ -4,6 +4,7 @@ import { getPublicSlots, getSlotsCacheVersion } from "@/lib/queries/slots";
 import { getTopFounders } from "@/lib/queries/founders";
 
 import { getCategoriesWithCounts } from "@/lib/queries/categories";
+import { getDirectoryEmbeds } from "@/app/actions/directoryEmbeds";
 import { heartbeat } from "@/lib/jobs";
 
 export const dynamic = "force-dynamic";
@@ -59,29 +60,26 @@ export async function GET() {
       getPublicSlots("FEATURED").catch(() => []),
       getPublicSlots("ROTATING").catch(() => []),
       getPublicSlots("RAIL").catch(() => []),
-      // Top products this week (left rail)
+      // Only needed as a fallback for the eight rotating slots
       prisma.product
         .findMany({
-          where: { status: "LIVE", launchedAt: { gte: weekStart } },
+          where: { status: "LIVE", launchedAt: { gte: weekStart, lte: now } },
           orderBy: [{ voteCount: "desc" }, { launchedAt: "desc" }],
-          take: 50,
+          take: 8,
           select: {
             id: true,
             slug: true,
             name: true,
             tagline: true,
-            voteCount: true,
             logoUrl: true,
             websiteUrl: true,
-            owner: { select: { username: true, name: true } },
-            category: { select: { name: true, slug: true } },
           },
         })
         .catch(() => []),
-      // Top products this month (for monthly filter)
+      // A compact set for the category rails, capped at five per category.
       prisma.product
         .findMany({
-          where: { status: "LIVE", launchedAt: { gte: monthStart } },
+          where: { status: "LIVE", launchedAt: { gte: monthStart, lte: now } },
           orderBy: [{ voteCount: "desc" }, { launchedAt: "desc" }],
           take: 50,
           select: {
@@ -92,42 +90,18 @@ export async function GET() {
             voteCount: true,
             logoUrl: true,
             websiteUrl: true,
-            owner: { select: { username: true, name: true } },
-            category: { select: { name: true, slug: true } },
+            category: { select: { name: true } },
           },
         })
         .catch(() => []),
       // All categories with live product counts for right rail
       getCategoriesWithCounts().catch(() => []),
-      // Top 10 builders/founders for right rail
       getTopFounders(50).catch(() => []),
-      // Directory Embeds for footer marquee
-      prisma.appSetting
-        .findUnique({ where: { key: "site.directory_embeds" } })
-        .then((row) => {
-          if (!row || !Array.isArray(row.value)) return [];
-          return (row.value as any[])
-            .filter((item) => item && item.enabled !== false && typeof item.embedHtml === "string")
-            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-        })
-        .catch(() => []),
+      getDirectoryEmbeds(),
     ]);
 
-    const shapeProduct = (p: any) => ({
-      id: p.id,
-      slug: p.slug,
-      name: p.name,
-      tagline: p.tagline,
-      logoUrl: p.logoUrl,
-      votes: p.voteCount,
-      maker: `@${p.owner?.username || "maker"}`,
-      makerName: p.owner?.name || p.owner?.username || "Maker",
-      category: p.category?.name || "Tech",
-      categorySlug: p.category?.slug || "tech",
-    });
-
     // Organic fallback cards also go to the maker's real website.
-    const shapeSlot = (p: any, prefix: string) => {
+    const shapeSlot = (p: (typeof weeklyProducts)[number], prefix: string) => {
       const site = typeof p.websiteUrl === "string" ? p.websiteUrl.trim() : "";
       return {
         id: `${prefix}-${p.id}`,
@@ -164,11 +138,13 @@ export async function GET() {
       // Sidebar Spotlight: only real bookings, never filled with fallbacks.
       // The shell shows 4 at a time and rotates through the rest.
       rail,
-      topProducts: weeklyProducts.map(shapeProduct),
-      weeklyProducts: weeklyProducts.map(shapeProduct),
-      monthlyProducts: monthlyProducts.map(shapeProduct),
+      monthlyProducts: monthlyProducts.map(({id, slug, name, logoUrl, voteCount, category}) => ({
+        id, slug, name, logoUrl, votes: voteCount, category: category?.name || "Tech",
+      })),
       categories: mappedCategories,
-      topFounders: (topFounders || []).slice(0, 50),
+      topFounders: topFounders.slice(0, 25).map(({ id, username, name, image, totalVotes, productsCount }) => ({
+        id, username, name, image, totalVotes, productsCount,
+      })),
       directoryEmbeds,
     };
 
@@ -186,8 +162,6 @@ export async function GET() {
         featured: [],
         rotating: [],
         rail: [],
-        topProducts: [],
-        weeklyProducts: [],
         monthlyProducts: [],
         categories: [],
         topFounders: [],

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "../lib/db";
 import { fillFounderBio, writeFounderBio } from "../lib/founder-bios";
 import { buildFounderView } from "../lib/queries/founderView";
+import { founderExcerpt } from "../lib/queries/user";
 import { founderLinks } from "../lib/founder-links";
 
 const phrase = "a calendar that helps teams plan events";
@@ -82,4 +83,14 @@ test("public, launched, still empty at write time and only public facts sent", {
   assert.equal(await buildFounderView(user.email), null);
   await change({ showRevenuePublic: true });
   assert.equal((await buildFounderView(username))?.chart?.mrrCents, 123456);
+});
+
+test("founder cards keep short bios intact and mark truncated excerpts with four dots", () => {
+  assert.equal(founderExcerpt("  "), "");
+  assert.equal(founderExcerpt("Writer.\n  Designer."), "Writer. Designer.");
+  assert.equal(founderExcerpt("x".repeat(140)), "x".repeat(140));
+  assert.equal(founderExcerpt("🌟".repeat(141)), "🌟".repeat(140) + "....");
+  const start = "A".repeat(134);
+  assert.equal(founderExcerpt(start + " longer word"), start + "....");
+  assert.equal(founderExcerpt(start + " done. continued"), start + " done....");
 });
