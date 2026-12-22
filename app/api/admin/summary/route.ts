@@ -8,11 +8,21 @@ export const dynamic = "force-dynamic";
  * Everything the admin dashboard's Overview / Products / Users / Founder /
  * Revenue tabs need. Gated to the admin only.
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await requireAdmin();
   } catch {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  if (new URL(request.url).searchParams.get("view") === "queues") {
+    const [submissions, orders] = await Promise.all([
+      prisma.submission.count({ where: { status: "SCHEDULED" } }),
+      prisma.directoryOrder.count({ where: {
+        status: "PAID", tasks: { some: { stage: { in: ["QUEUED", "WORKING", "BLOCKED"] } } },
+      } }),
+    ]);
+    return NextResponse.json({ submissions, orders }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
   const [products, users] = await Promise.all([

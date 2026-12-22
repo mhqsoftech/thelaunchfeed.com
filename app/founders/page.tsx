@@ -1,3 +1,4 @@
+import { founderPath } from "@/lib/founder-links";
 import type { Metadata } from "next";
 import { getTopFounders } from "@/lib/queries/founders";
 import FoundersClientView from "./FoundersClientView";
@@ -60,7 +61,7 @@ export default async function TopFoundersPage() {
             "@type": "ListItem",
             position: idx + 1,
             name: f.name || f.username,
-            url: `${siteUrl}/founder/${f.username}`,
+            url: siteUrl + founderPath(f.username),
           })),
         },
       },

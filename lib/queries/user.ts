@@ -1,3 +1,4 @@
+import { founderHandle } from "@/lib/founder-links";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 
@@ -43,7 +44,7 @@ export async function getSuggestedFounders(excludeUsername: string, limit = 6) {
       username: true, name: true, image: true, bio: true, title: true,
     },
   });
-  return users.map(u => ({
+  return users.filter(u => founderHandle(u.username)).map(u => ({
     username: u.username, name: u.name || u.username, image: u.image,
     bio: founderExcerpt(u.bio?.trim() || u.title || ""),
   }));

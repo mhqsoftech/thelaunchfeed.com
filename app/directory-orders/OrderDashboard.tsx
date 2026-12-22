@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Brief, Completion, Controls, useSettings } from "./OrderControls";
-import { pausedMessage, packages, orderFormPath, stages, submitted, submissionDue } from "@/lib/directory-orders/shared";
+import { dueDate, pausedMessage, packages, orderFormPath, stages, submitted, submissionDue } from "@/lib/directory-orders/shared";
 import type { Order, Task } from "@/lib/directory-orders/queries";
 import { btn, primary, secondary, cardPad, pill, input, notice } from "@/app/admin/ui";
+import { ready } from "@/lib/directory-orders/review";
+import { DirectoryPerformance } from "./AssistantTools";
 import { Catalog, UpdateTask } from "./OrderTools";
 
-type Summary = Pick<Order, "id" | "name" | "amountCents" | "createdAt" | "paidAt" | "quantity" | "status"> & { _count: { tasks: number } };
+type Summary = Pick<Order, "test" | "id" | "name" | "amountCents" | "createdAt" | "paidAt" | "quantity" | "status"> & { _count: { tasks: number } };
 const api = "/api/directory-orders";
 const when = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -22,12 +24,20 @@ type Props = { catalog: DirectoryCatalog; admin?: boolean; orderId?: string; can
 
 export default function OrderDashboard({ catalog: sites, admin = false, orderId, cancelled, canEdit }: Props) {
   const settings = useSettings();
-  const options = useMemo(() => [...sites].sort((a, b) => a.name.localeCompare(b.name)), [sites]);
+  const [reviews, setReviews] = useState<DirectoryCatalog>([]);
+  const [reviewing, setReviewing] = useState(false);
+  const updateCatalog = (site: DirectoryCatalog[number]) => setReviews(old => [...old.filter(s => s.domain !== site.domain), site]);
+  const options = useMemo(() => Array.from(new Map([...sites, ...reviews].map(s => [s.domain, s])).values())
+    .sort((a, b) => a.name.localeCompare(b.name)), [sites, reviews]);
+  const capacity = options.filter(ready).length;
   const [adminSelection, setSelected] = useState<string>();
   const selected = admin ? adminSelection : orderId;
   const [orders, setOrders] = useState<Summary[]>();
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState(admin ? "deadline" : "recent");
+  const [metrics, showMetrics] = useState(false);
   const [catalog, showCatalog] = useState(false);
   useEffect(() => {
     if (selected || catalog) return;
@@ -52,21 +62,38 @@ export default function OrderDashboard({ catalog: sites, admin = false, orderId,
       {admin
         ? <button className={btn + " " + secondary} onClick={() => setSelected(undefined)}>← All orders</button>
         : <Link className="inline-block mb-3 text-sm text-signal font-semibold" href="/directory-orders">← My orders</Link>}
+      {(admin || canEdit) && <>
+        <button className={btn + " " + secondary + " ml-2"} aria-expanded={reviewing} onClick={() => setReviewing(!reviewing)}>{reviewing ? "Close library" : "Review directories · " + capacity + " ready"}</button>
+        {reviewing && <Catalog options={options} onChange={updateCatalog} />}
+      </>}
       <OrderView options={options} key={selected} id={selected} edit={!!(admin || canEdit)} cancelled={cancelled} />
     </div>
   );
-  const visible = orders?.filter(o => (o.name + " " + o.id).toLowerCase().includes(query.toLowerCase()));
-  const active = orders?.filter(o => o.status === "PAID" && o._count.tasks < o.quantity) ?? [];
+  const ongoing = (o: Summary) => o.status === "PAID" && o._count.tasks < o.quantity;
+  const deadline = (o: Summary) => ongoing(o) && o.paidAt ? dueDate(o.paidAt, o.quantity).getTime() : Infinity;
+  const visible = orders?.filter(o => {
+    if (!(o.name + " " + o.id).toLowerCase().includes(query.trim().toLowerCase())) return false;
+    if (filter === "active") return ongoing(o);
+    if (filter === "complete") return o.status === "PAID" && !ongoing(o);
+    if (filter === "test") return o.test;
+    return true;
+  });
+  if (sort === "deadline") visible?.sort((a, b) => deadline(a) - deadline(b));
+  const active = orders?.filter(ongoing) ?? [];
   const completed = orders?.filter(o => o.status === "PAID" && o._count.tasks === o.quantity).length ?? 0;
   return (
     <div className="space-y-6 text-sm text-ink">
       {admin && <Controls state={settings} />}
+      {admin && !catalog && capacity < 110 && <button className="w-full text-left rounded-xl bg-signal/10 p-4" onClick={() => showCatalog(true)}>
+        <strong>{capacity} directories ready before product matching.</strong> {capacity < 50 ? "Both packages need more eligible sites." : "The 110 package needs more sites."} Review library →
+      </button>}
       <section className="relative isolate overflow-hidden rounded-2xl border border-hairline bg-card shadow-card p-5 sm:p-7">
         <div aria-hidden="true" className="absolute -z-10 inset-y-0 right-0 w-2/3 text-signal-bright opacity-30"
           style={{ backgroundImage: "radial-gradient(currentColor 1.25px, transparent 1.5px)", backgroundSize: "9px 9px", maskImage: "radial-gradient(ellipse at top right, black, transparent 70%)" }} />
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="text-lg font-semibold tracking-tight">{admin ? "Order queue" : "Your submissions"}</h2>
           <div className="flex gap-2 flex-wrap">
+            {admin && <button className={btn + " " + secondary} onClick={() => showMetrics(!metrics)}>{metrics ? "Hide results" : "Directory results"}</button>}
             {admin && <button className={btn + " " + secondary} onClick={() => showCatalog(!catalog)}>{catalog ? "← Order queue" : "Browse directories"}</button>}
             {settings.settings?.paused === false && <Link className="inline-flex items-center rounded-full py-2.5 px-4 font-semibold text-[13px] bg-signal text-on-signal hover:brightness-110" href="/pricing#directories">+ New order</Link>}
           </div>
@@ -82,24 +109,40 @@ export default function OrderDashboard({ catalog: sites, admin = false, orderId,
         {settings.settings?.paused && <p role="status" className="mt-5 font-medium text-signal">{pausedMessage}</p>}
         {!admin && settings.error && <p role="alert">{settings.error}</p>}
       </section>
-      {catalog ? <Catalog options={options} /> : <>
+      {metrics && admin && <DirectoryPerformance />}
+      {catalog ? <Catalog options={options} onChange={updateCatalog} /> : <>
         <div className="flex flex-wrap justify-between items-center gap-3">
-          <h2 className="text-xl font-semibold tracking-tight">All orders <span className="font-mono text-sm text-ink-dim">{orders?.length}</span></h2>
+          <h2 className="text-xl font-semibold tracking-tight">Orders <span className="font-mono text-sm text-ink-dim">{visible?.length}</span></h2>
           <input aria-label="Find order" className={input + " w-full sm:w-72 !rounded-full !px-4 !bg-card"} placeholder="Search product or order ID" value={query} onChange={e => setQuery(e.target.value)} />
+        </div>
+        <div className="flex flex-wrap gap-3 justify-between items-center">
+          <div className="flex flex-wrap gap-1 bg-surface p-1 rounded-2xl" aria-label="Order filters" role="group">
+            {[["all", "All"], ["active", "In progress"], ["complete", "Completed"], ["test", "Test orders"]].map(([key, label]) =>
+              <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}
+                className="px-3 py-2 text-xs font-semibold rounded-xl text-ink-dim aria-pressed:bg-card aria-pressed:text-signal aria-pressed:shadow-card">{label}</button>)}
+          </div>
+          <select aria-label="Sort orders" className={input} value={sort} onChange={e => setSort(e.target.value)}>
+            <option value="deadline">Due soonest</option><option value="recent">Newest first</option>
+          </select>
         </div>
         {error && <p role="alert">{error}</p>}
         {!orders && !error && <p>Loading orders…</p>}
         {visible?.length === 0 && <div className="py-10 px-5 bg-card rounded-2xl border border-dashed border-hairline text-center">
-          <p className="text-lg font-semibold">{query ? "No matching orders" : "No orders yet"}</p>
-          <p className="mt-1 text-ink-dim">{query ? "Try a different name or order ID." : "Your directory progress and screenshot proof will appear here."}</p>
+          <p className="text-lg font-semibold">{query || filter !== "all" ? "No matching orders" : "No orders yet"}</p>
+          <p className="mt-1 text-ink-dim">{query || filter !== "all" ? "Try a different filter, product or order ID." : "Your directory progress and screenshot proof will appear here."}</p>
         </div>}
         <div className="space-y-3">{visible?.map(o => {
           const complete = o.status === "PAID" && o._count.tasks === o.quantity;
+          const late = deadline(o) < Date.parse(new Date().toISOString().slice(0, 10));
           const body = <>
             <span className="hidden sm:grid size-12 shrink-0 place-items-center rounded-xl bg-surface font-display text-2xl font-bold">{o.name.slice(0,2).toUpperCase()}</span>
             <div className="min-w-0 flex-1">
-              <h3 className="text-base font-semibold break-words group-hover:text-signal">{o.name}</h3>
-              <p className="mt-1 text-xs text-ink-dim">{o.quantity} directories · {o.amountCents ? "$" + o.amountCents / 100 + " test" : "Complimentary"} · {o.paidAt && !complete ? "Due " + submissionDue(o.paidAt, o.quantity) : when(o.createdAt)}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-semibold break-words group-hover:text-signal">{o.name}</h3>
+                {o.test && <span className={pill("warn")}>Test order</span>}
+                {late && <span className={pill("bad")}>Overdue</span>}
+              </div>
+              <p className="mt-1 text-xs text-ink-dim">{o.quantity} directories · {o.amountCents ? "$" + o.amountCents / 100 + " USD" : "Complimentary"} · {o.paidAt && !complete ? "Due " + submissionDue(o.paidAt, o.quantity) : when(o.createdAt)}</p>
             </div>
             <div className="w-full sm:w-48 space-y-2">
               <span className={complete ? "text-verified" : "text-ink-dim"}>{progress(o)}</span>
@@ -115,7 +158,7 @@ export default function OrderDashboard({ catalog: sites, admin = false, orderId,
           {packages.map(p => <Link key={p.quantity} href={orderFormPath(p.quantity)} className="rounded-xl p-5 bg-surface border border-hairline hover:border-signal/50">
             <span className="flex justify-between gap-3 font-semibold text-base">{p.quantity} manual submissions <span className="text-signal">${p.price} ↗</span></span>
             <p className="mt-2 text-ink-dim text-[13px]">Within {p.days} business days · Screenshot proof</p>
-            <p className="mt-2 font-medium text-verified">Complimentary for admins · $0</p>
+            {(admin || canEdit) && <p className="mt-2 font-medium text-verified">Complimentary for admins · $0</p>}
           </Link>)}
         </div>}
       </>}
@@ -130,7 +173,7 @@ function OrderView({ options, id, edit, cancelled }: { options: DirectoryCatalog
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState("");
   const [opened, setOpened] = useState("");
-  const [timeline, showTimeline] = useState(false);
+  const [timeline, showTimeline] = useState(!edit);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -173,6 +216,13 @@ function OrderView({ options, id, edit, cancelled }: { options: DirectoryCatalog
   const done = order.tasks.filter(t => submitted(t.stage)).length;
   const remaining = order.quantity - done;
   const filtered = order.tasks.filter(t => (!stage || stage === t.stage) && (t.domain || "Awaiting match").toLowerCase().includes(query.toLowerCase()));
+  const pending = filtered.filter(t => t.stage === "QUEUED" || t.stage === "WORKING");
+  const position = order.tasks.find(row => row.id === opened)?.position ?? 0;
+  const next = pending.find(t => t.position > position) ?? pending.find(t => t.id !== opened);
+  function jump(taskId: string) {
+    setOpened(taskId);
+    requestAnimationFrame(() => document.getElementById("directory-task-" + taskId)?.focus());
+  }
   const events = order.tasks.flatMap(t => t.events).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <div className="space-y-4 text-sm">
@@ -180,7 +230,7 @@ function OrderView({ options, id, edit, cancelled }: { options: DirectoryCatalog
       <section className="bg-card border border-hairline rounded-2xl p-5 sm:p-7 shadow-card">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <span className={pill("signal")}>{order.amountCents ? "$" + order.amountCents / 100 + " · Dodo test" : "Admin · Complimentary $0"}</span>
+            <span className={pill("signal")}>{order.amountCents ? "$" + order.amountCents / 100 + (order.test ? " · Dodo test" : " USD") : "Admin · Complimentary $0"}</span>
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight break-words my-2">{order.name}</h2>
             <a className="text-ink-dim text-sm hover:text-signal break-all" href={order.websiteUrl} target="_blank" rel="noreferrer">{order.websiteUrl} ↗</a>
           </div>
@@ -226,6 +276,7 @@ function OrderView({ options, id, edit, cancelled }: { options: DirectoryCatalog
           </li>
         </ol> : <>
           <div className="flex gap-2 flex-wrap">
+            {edit && next && <button className={btn + " " + primary} onClick={() => jump(next.id)}>Work on #{next.position} →</button>}
             <input className={input + " flex-1 min-w-32"} aria-label="Search directories" placeholder="Search domains" value={query} onChange={e => setQuery(e.target.value)} />
             <select className={input} aria-label="Filter status" value={stage} onChange={e => setStage(e.target.value)}>
               <option value="">All statuses</option>
@@ -236,7 +287,7 @@ function OrderView({ options, id, edit, cancelled }: { options: DirectoryCatalog
             {filtered.length === 0 && <p className="p-4">No matching directories.</p>}
             {filtered.map(task => {
               const proof = task.events.find(e => e.hasProof);
-              return <div key={task.id}>
+              return <div key={task.id} id={"directory-task-" + task.id} tabIndex={-1} className="scroll-mt-20 focus:outline-signal">
                 <div className="flex items-center gap-2 px-3 py-4 sm:px-5 hover:bg-surface/50">
                   <button className="flex flex-1 min-w-0 flex-wrap gap-2 items-center cursor-pointer text-left" aria-expanded={opened === task.id}
                     onClick={() => setOpened(opened === task.id ? "" : task.id)}>
@@ -248,7 +299,15 @@ function OrderView({ options, id, edit, cancelled }: { options: DirectoryCatalog
                   {proof && <Proof id={proof.id} />}
                 </div>
                 {opened === task.id && <div className="p-4 pt-1 space-y-3">
-                  {edit && <UpdateTask options={options} key={task.version} task={task} tasks={order.tasks} onSaved={() => { setOpened(""); refresh(); }} />}
+                  {edit && <UpdateTask options={options} key={task.version} task={task} order={order} hasNext={!!next && !submitted(task.stage)} onSaved={advance => {
+                    setOpened("");
+                    if (advance && next) {
+                      setQuery("");
+                      setStage("");
+                      jump(next.id);
+                    }
+                    refresh();
+                  }} />}
                   {!edit && !task.events.length && <p className="text-ink-dim">We’re matching this slot to a relevant directory.</p>}
                   {task.events.map(event => <Activity event={event} key={event.id} />)}
                 </div>}

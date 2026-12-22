@@ -13,7 +13,6 @@ import {
   UserSession,
   slugify,
 } from "@/app/data";
-import { authClient } from "@/lib/auth-client";
 import { updateProfile, updateUsername, checkUsernameAvailability, listMyProducts, type MyProduct } from "@/app/actions/profile";
 import { savePaymentApiKey, getPaymentApiKeys, deletePaymentApiKey } from "@/app/actions/revenue";
 import { resubmitSubmission, deleteMySubmission } from "@/app/actions/submissions";
@@ -708,13 +707,7 @@ export default function ProfileClientView({
   }, [name, session]);
 
   const handleLogout = async () => {
-    try {
-      await fetch("/api/auth/sign-out", { method: "POST", cache: "no-store" });
-    } catch {}
-    try {
-      await authClient.signOut();
-    } catch {}
-    logoutSession();
+    await logoutSession().catch(() => {});
     window.location.assign("/");
   };
 
@@ -871,18 +864,18 @@ export default function ProfileClientView({
               title={isPreviewing ? "Exit preview" : "Preview public profile"} aria-pressed={isPreviewing}
               className="inline-flex h-9 min-w-8 justify-center items-center gap-1.5 text-ink-dim hover:text-signal aria-pressed:text-signal cursor-pointer">
               <ProfileIcon path="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" />
-              <span className={isAdmin ? "sr-only @md:not-sr-only" : ""}>{isPreviewing ? "Exit preview" : "Preview"}{!isPreviewing && <span className="hidden @2xl:inline"> profile</span>}</span>
+              <span className="sr-only @md:not-sr-only">{isPreviewing ? "Exit preview" : "Preview"}{!isPreviewing && <span className="hidden @2xl:inline"> profile</span>}</span>
             </button>
             <span aria-hidden className="hidden @md:block w-px h-5 bg-hairline" />
+            <Link href="/directory-orders" className="inline-flex h-9 items-center px-2.5 @lg:px-3 rounded-xl gap-1.5 bg-signal-dim text-signal font-semibold hover:bg-signal/15 border border-signal/25">
+              <ProfileIcon path="M8 5H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M8 3h8v4H8zM8 14l3 3 5-6" />
+              <span><span className="hidden @xs:inline">Directory </span><span className="@xs:lowercase">Orders</span></span>
+            </Link>
             {isAdmin ? (
               <>
                 <Link href="/admin" title="Admin Dashboard" className="inline-flex h-9 px-2.5 @lg:px-3 items-center gap-1.5 rounded-xl border border-hairline bg-card hover:border-signal/50">
                   <ProfileIcon path="M12 2 3 6v6q0 7 9 10 9-3 9-10V6L12 2ZM8 12l3 3 5-6" />
                   <span className="hidden @sm:inline">Dashboard</span><span className="@sm:hidden">Admin</span>
-                </Link>
-                <Link href="/directory-orders" className="inline-flex h-9 items-center px-2.5 @lg:px-3 rounded-xl gap-1.5 bg-signal-dim text-signal font-semibold hover:bg-signal/15 border border-signal/25">
-                  <ProfileIcon path="M8 5H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M8 3h8v4H8zM8 14l3 3 5-6" />
-                  <span><span className="hidden @xs:inline">Directory </span><span className="@xs:lowercase">Orders</span></span>
                 </Link>
               </>
             ) : (

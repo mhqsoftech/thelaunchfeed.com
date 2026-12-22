@@ -1,9 +1,10 @@
 "use client";
 
+import { founderPath } from "@/lib/founder-links";
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import MainLayoutShell from "@/app/MainLayoutShell";
-import { slugify, getStoredSession, UserSession } from "@/app/data";
+import { getStoredSession, UserSession } from "@/app/data";
 import {
   FOUNDER_LEVELS,
   FounderLevelBreakdownModal,
@@ -207,7 +208,7 @@ export default function FoundersClientView({
                   </span>
 
                   <Link
-                    href={`/founder/${slugify(founder.name)}`}
+                    href={founderPath(founder.username)}
                     className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-surface border border-hairline shrink-0 overflow-hidden flex items-center justify-center font-bold text-xs"
                   >
                     {founder.image ? (
@@ -220,13 +221,13 @@ export default function FoundersClientView({
                   <div className="min-w-0 flex-1 overflow-hidden">
                     <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                       <Link
-                        href={`/founder/${slugify(founder.name)}`}
+                        href={founderPath(founder.username)}
                         className="text-xs sm:text-sm font-bold text-ink hover:text-signal transition-colors truncate max-w-[140px] sm:max-w-[200px]"
                       >
                         {founder.name}
                       </Link>
                       <Link
-                        href={`/founder/${slugify(founder.name)}`}
+                        href={founderPath(founder.username)}
                         className="text-[10px] sm:text-[11px] text-ink-dim hover:text-ink transition-colors truncate max-w-[100px] sm:max-w-[140px]"
                       >
                         @{founder.username}
@@ -323,9 +324,9 @@ export default function FoundersClientView({
 }
 
 /** Podium card for the top 3: rank + avatar + points on top, full name below. */
-function PodiumCard({ founder, rank, onInspect }: { founder: any; rank: number; onInspect: () => void }) {
+function PodiumCard({ founder, rank, onInspect }: { founder: TopFounderItem; rank: number; onInspect: () => void }) {
   const first = rank === 1;
-  const href = `/founder/${slugify(founder.name)}`;
+  const href = founderPath(founder.username);
   return (
     <div
       className={`relative flex flex-col gap-3 p-4 rounded-[var(--radius-card)] border bg-card min-w-0 transition-all ${

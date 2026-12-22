@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Launch Feed · Directory Assistant",
+  "version": "1.0.0",
+  "description": "Fill a reviewed directory form and return confirmation proof to the active admin order.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Directory Assistant",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://thelaunchfeed.com/admin*",
+        "https://www.thelaunchfeed.com/admin*",
+        "http://localhost/admin*"
+      ],
+      "js": [
+        "admin.js"
+      ]
+    }
+  ]
+}

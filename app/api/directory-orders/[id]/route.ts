@@ -1,3 +1,5 @@
+import { productKey } from "@/lib/directory-orders/assistant";
+import { previousDomains } from "@/lib/directory-orders/history";
 import { queueCompletion } from "@/lib/directory-orders/completion";
 import { kick } from "@/lib/jobs/queue";
 import { z } from "zod";
@@ -8,15 +10,16 @@ import { prisma } from "@/lib/db";
 import { orderDetails } from "@/lib/directory-orders/queries";
 import { reconcileOrder } from "@/lib/directory-orders/payment";
 import { stages, submitted } from "@/lib/directory-orders/shared";
-import { webUrl } from "@/lib/directory-orders/validation";
-import catalog from "@/lib/directory-orders/catalog.json";
+import { listingInput, webUrl } from "@/lib/directory-orders/validation";
+import { getCatalog } from "@/lib/directory-orders/catalog";
+import { domainName, eligibleSites } from "@/lib/directory-orders/review";
 
 type Context = { params: Promise<{ id: string }> };
 const error = (message: string, status = 400) => Response.json({ error: message }, { status });
 
 export async function GET(request: Request, context: Context) {
   const { user, status } = await directoryAccess();
-  if (!user) return error("Admin access required.", status);
+  if (!user) return error("Sign in to view your order.", status);
   const { id } = await context.params;
   const ownerId = isAdminUser(user) ? undefined : user.id;
   const since = new URL(request.url).searchParams.get("since");
@@ -30,7 +33,7 @@ export async function GET(request: Request, context: Context) {
 
 export async function POST(_request: Request, context: Context) {
   const { user, status } = await directoryAccess();
-  if (!user) return error("Admin access required.", status);
+  if (!user) return error("Sign in to view your order.", status);
   const { id } = await context.params;
   const order = await prisma.directoryOrder.findFirst({ where: { id, ownerId: user.id } });
   if (!order) return error("Order unavailable.", 404);
@@ -47,7 +50,7 @@ export async function POST(_request: Request, context: Context) {
 const update = z.object({
   taskId: z.string().min(1),
   version: z.coerce.number().int().nonnegative(),
-  domain: z.string().trim().toLowerCase().max(253).regex(/^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/),
+  domain: domainName,
   stage: z.enum(Object.keys(stages) as [keyof typeof stages, ...(keyof typeof stages)[]]),
   note: z.string().trim().max(1000),
   listingUrl: z.union([webUrl, z.literal("")]),
@@ -63,13 +66,24 @@ export async function PATCH(request: Request, context: Context) {
   const parsed = form && update.safeParse(Object.fromEntries(form));
   if (!parsed?.success) return error("Check the directory, listing URL and eligibility confirmation.");
   const { taskId, version, stage, note, listingUrl } = parsed.data;
-  const domain = parsed.data.domain.replace(/^www\./, "");
-  if (!catalog.some(row => row.domain === domain) && form?.get("custom") !== "yes") return error("Choose a directory.");
+  const { domain } = parsed.data;
   const { id } = await context.params;
   const task = await prisma.directoryTask.findFirst({ where: { id: taskId, orderId: id, order: { status: "PAID" } } });
   if (!task) return error("Paid order required.", 404);
   if (submitted(task.stage) && (!submitted(stage) || domain !== task.domain)) {
     return error("A submitted directory must retain its proof and destination.");
+  }
+  if (!submitted(task.stage) && (stage !== "BLOCKED" || task.domain !== domain)) {
+    const [sites, order] = await Promise.all([
+      getCatalog(),
+      prisma.directoryOrder.findUniqueOrThrow({ where: { id }, select: {
+        listing: true, websiteUrl: true, tasks: { select: { id: true, domain: true } },
+      } }),
+    ]);
+    const available = eligibleSites(sites, { ...order, listing: listingInput.safeParse(order.listing).data }, task.id);
+    if (!available.some(site => site.domain === domain)) {
+      return error("Directory unavailable, already used or excluded. Recheck the catalog and customer instructions.", 409);
+    }
   }
   if (stage === "LIVE" && !listingUrl) return error("Add a public listing link.");
   if (["BLOCKED", "DECLINED"].includes(stage) && !note) return error("Explain the issue to the customer.");
@@ -93,7 +107,13 @@ export async function PATCH(request: Request, context: Context) {
 
   try {
     const mail = await prisma.$transaction(async tx => {
-      await tx.directoryOrder.update({ where: { id, status: "PAID" }, data: { updatedAt: new Date() } });
+      const current = await tx.directoryOrder.update({ where: { id, status: "PAID" }, data: { updatedAt: new Date() },
+        select: { id:true, websiteUrl:true, productId:true } });
+      if (!submitted(task.stage) && (submitted(stage) || stage === "WORKING")) {
+        const reservation = productKey(current.websiteUrl) + ":" + domain;
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${reservation}))`;
+        if ((await previousDomains(current, tx)).includes(domain)) throw new Error("duplicate");
+      }
       await tx.directoryTask.update({
         where: { id: taskId, orderId: id, version },
         data: {
@@ -107,6 +127,7 @@ export async function PATCH(request: Request, context: Context) {
     return Response.json({ saved: true });
   } catch (e) {
     const code = (e as { code?: string }).code;
+    if (e instanceof Error && e.message === "duplicate") return error("This product already used this directory on another order.", 409);
     if (code === "P2002") return error("This directory is already in the batch.", 409);
     if (code === "P2025") return error("The order changed. Reload before saving.", 409);
     throw e;

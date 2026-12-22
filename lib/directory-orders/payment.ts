@@ -1,6 +1,7 @@
 import type { DirectoryOrder } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { getDodoClient } from "@/lib/dodopayments";
+import DodoPayments from "dodopayments";
+import { packages } from "./shared";
 
 export const brand = "brnd_0NlVQPvgwOhOkkI16es1A";
 export const testProducts = {
@@ -8,23 +9,52 @@ export const testProducts = {
   110: "pdt_0NuUlKegLW294eSGqYAwe",
 };
 
-export function testClient() {
-  return process.env.DODO_PAYMENTS_ENV === "test_mode" ? getDodoClient() : null;
+// Directory checkout stays in test mode even when launch placements are live.
+// Only reuse credentials when the two integrations target the same environment.
+export function directoryMode() {
+  return process.env.DODO_DIRECTORY_ENV === "live_mode" ? "live_mode" : "test_mode";
+}
+
+function sameEnvironment() {
+  const env = process.env.DODO_PAYMENTS_ENV;
+  return directoryMode() === "test_mode" ? env === "test_mode"
+    : ["live_mode", "live", "production"].includes(env ?? "");
+}
+
+export function directoryWebhookSecret() {
+  return process.env.DODO_DIRECTORY_WEBHOOK_SECRET || (sameEnvironment()
+    ? process.env.DODO_PAYMENTS_WEBHOOK_SECRET || process.env.DODO_WEBHOOK_SECRET : undefined);
+}
+
+export function directoryCheckout(quantity: 50 | 110) {
+  const environment = directoryMode();
+  const test = environment === "test_mode";
+  const bearerToken = process.env.DODO_DIRECTORY_API_KEY || (sameEnvironment() ? process.env.DODO_PAYMENTS_API_KEY : undefined);
+  const productId = test ? testProducts[quantity] : process.env[`DODO_DIRECTORY_PRODUCT_ID_${quantity}`]?.trim();
+  const brandId = test ? brand : process.env.DODO_DIRECTORY_BRAND_ID?.trim();
+  if (!bearerToken || !brandId || !productId || (!test && (
+    !directoryWebhookSecret() || Object.values(testProducts).includes(productId) ||
+    process.env.DODO_DIRECTORY_PRODUCT_ID_50?.trim() === process.env.DODO_DIRECTORY_PRODUCT_ID_110?.trim()
+  ))) return null;
+  return { productId, brandId, client: new DodoPayments({ bearerToken, environment }) };
 }
 
 // Both callbacks use the saved session, never a payment id supplied in a URL.
 export async function reconcileOrder(order: DirectoryOrder) {
   if (!order.sessionId || order.status === "REFUNDED") return false;
-  const client = testClient();
-  if (!client) throw new Error("Test checkout is unavailable");
+  const plan = packages.find(p => p.quantity === order.quantity);
+  if (!plan || order.amountCents !== plan.price * 100) return false;
+  const checkout = directoryCheckout(plan.quantity);
+  if (!checkout || checkout.productId !== order.productId) throw new Error("Directory checkout is unavailable");
+  const { client, brandId } = checkout;
   const session = await client.checkoutSessions.retrieve(order.sessionId);
   if (!session.payment_id) return false;
   const payment = await client.payments.retrieve(session.payment_id);
   const cart = payment.product_cart;
   if (
-    payment.checkout_session_id !== order.sessionId ||
+    payment.payment_id !== session.payment_id || payment.checkout_session_id !== order.sessionId ||
     payment.metadata?.directoryOrderId !== order.id ||
-    payment.brand_id !== brand || payment.currency !== "USD" ||
+    payment.brand_id !== brandId || payment.currency !== "USD" ||
     payment.total_amount !== order.amountCents ||
     cart?.length !== 1 || cart[0].quantity !== 1 || cart[0].product_id !== order.productId
   ) return false;

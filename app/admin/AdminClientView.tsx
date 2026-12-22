@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import "./admin.css";
 import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
 import { LaunchFeedLoader } from "@/components/ui/LaunchFeedLoader";
 import {
@@ -15,7 +16,7 @@ import {
   getActiveTheme,
   ThemeMode,
 } from "@/app/data";
-import { authClient } from "@/lib/auth-client";
+import { founderPath } from "@/lib/founder-links";
 import SchedulerPanel from "./SchedulerPanel";
 
 // Types shared across the admin tabs — populated from /api/admin/summary.
@@ -99,6 +100,7 @@ import {
 } from "@/app/actions/seed";
 import {
   getAdminUsersAction,
+  setUserBanAction,
   updateUserRoleAction,
   updateUserProfileAdminAction,
   createUserAdminAction,
@@ -106,11 +108,11 @@ import {
   type AdminUserData,
 } from "@/app/actions/adminUsers";
 import { ALL_SECTIONS } from "@/lib/sections";
-import BroadcastTab from "./BroadcastTab";
+const BroadcastTab = dynamic(() => import("./BroadcastTab"), { loading: () => <TabLoader label="Loading tools…" /> });
 import OrderDashboard, { type DirectoryCatalog } from "@/app/directory-orders/OrderDashboard";
-import DirectoryEmbedsTab from "./DirectoryEmbedsTab";
-import IndexingTab from "./IndexingTab";
-import OutreachTab from "./OutreachTab";
+const DirectoryEmbedsTab = dynamic(() => import("./DirectoryEmbedsTab"), { loading: () => <TabLoader label="Loading tools…" /> });
+const IndexingTab = dynamic(() => import("./IndexingTab"), { loading: () => <TabLoader label="Loading tools…" /> });
+const OutreachTab = dynamic(() => import("./OutreachTab"), { loading: () => <TabLoader label="Loading tools…" /> });
 import {
   getAdminRevenueData,
   type AdminRevenueData,
@@ -213,6 +215,9 @@ function TabIcon({ id, className = "w-4 h-4 shrink-0" }: { id: Tab; className?: 
         </svg>
       );
     case "orders":
+      return <svg className={className} viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <path d="M8 5H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M8 3h8v4H8zM8 14l3 3 5-6" />
+      </svg>;
     case "embeds":
       return (
         <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -277,7 +282,8 @@ const TABS: {
   group: "monitor" | "manage" | "comms" | "founder" | "system";
   desc: string;
 }[] = [
-  { id: "overview", label: "Overview", group: "monitor", desc: "Platform health at a glance and anything waiting on you." },
+  { id: "overview", label: "Overview", group: "monitor", desc: "Launch activity, directory work and community engagement." },
+  { id: "orders", label: "Directory orders", group: "monitor", desc: "Manage intake, match directories and attach proof for each submission." },
   { id: "revenue", label: "Revenue", group: "monitor", desc: "Payments, placements and verified maker revenue." },
   { id: "products", label: "Products", group: "manage", desc: "Every live product in the catalog." },
   { id: "submissions", label: "Submissions", group: "manage", desc: "Review new launches before they go live. Open a preview to see everything the maker submitted." },
@@ -285,7 +291,6 @@ const TABS: {
   { id: "moderation", label: "Moderation", group: "manage", desc: "Flagged comments awaiting a decision." },
   { id: "featured", label: "Featured & Rotating", group: "manage", desc: "Paid and custom spotlight placements." },
   { id: "categories", label: "Categories", group: "manage", desc: "The taxonomy products are filed under." },
-  { id: "orders", label: "Directory orders", group: "manage", desc: "Manage orders, match products to directories and upload submission proof." },
   { id: "embeds", label: "Directory Embeds", group: "manage", desc: "Badge embeds found on maker sites." },
   { id: "indexing", label: "Web Indexing", group: "manage", desc: "Search-engine submission status and history." },
   { id: "outreach", label: "Directory Outreach", group: "manage", desc: "Founder leads crawled from other directories." },
@@ -297,9 +302,9 @@ const TABS: {
 ];
 
 const GROUP_LABEL: Record<string, string> = {
-  monitor: "Monitor",
+  monitor: "Workspace",
   manage: "Manage",
-  comms: "Comms",
+  comms: "Communications",
   founder: "Founder",
   system: "System",
 };
@@ -317,7 +322,6 @@ function parseTabFromLocation(): Tab {
 }
 
 export default function AdminClientView({ adminId, directoryCatalog }: { adminId: string | null; directoryCatalog: DirectoryCatalog }) {
-  const router = useRouter();
   const [session, setSession] = useState<UserSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<Tab>("overview");
@@ -325,14 +329,23 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
   const [themeMode, setThemeMode] = useState<ThemeMode>("light");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [pendingCount, setPendingCount] = useState(0);
+  const [queues, setQueues] = useState<{ submissions: number; orders: number }>();
+  const finder = useRef<HTMLDialogElement>(null);
+  const [filter, setFilter] = useState("");
+  const matches = TABS.filter(t => (t.label + " " + t.desc).toLowerCase().includes(filter.toLowerCase().trim()));
+  const openFinder = () => {
+    setFilter("");
+    finder.current?.showModal();
+    finder.current?.querySelector("input")?.focus();
+  };
 
   const changeTab = (newTab: Tab) => {
+    finder.current?.close();
     setTab(newTab);
     setQuery("");
     setSidebarOpen(false);
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", `#${newTab}`);
+      if (newTab !== tab) window.history.pushState(null, "", `#${newTab}`);
     }
   };
 
@@ -349,6 +362,8 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
     const onHashChange = () => {
       const current = parseTabFromLocation();
       setTab(current);
+      setQuery("");
+      setSidebarOpen(false);
     };
 
     window.addEventListener("hashchange", onHashChange);
@@ -369,18 +384,38 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
 
   const isAdmin = !!adminId && session?.id === adminId;
 
-  // Badge on the Submissions nav item; re-read whenever the tab changes so
-  // it reflects publishes/rejects made in the queue.
   useEffect(() => {
     if (!isAdmin) return;
-    let cancelled = false;
-    listSubmissions()
-      .then((rows) => !cancelled && setPendingCount(rows.filter((r) => r.status === "SCHEDULED").length))
-      .catch(() => {});
+    const controller = new AbortController();
+    async function refresh() {
+      if (document.hidden) return;
+      try {
+        const res = await fetch("/api/admin/summary?view=queues", { signal: controller.signal, cache: "no-store" });
+        if (res.ok) setQueues(await res.json());
+      } catch { /* Keep the last known counts while offline. */ }
+    }
+    void refresh();
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    const shortcuts = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openFinder();
+      }
+    };
+    window.addEventListener("keydown", shortcuts);
     return () => {
-      cancelled = true;
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("keydown", shortcuts);
     };
   }, [isAdmin, tab]);
+
+  useEffect(() => {
+    try { setSidebarCollapsed(localStorage.getItem("tlf-admin-compact") === "1"); } catch {}
+  }, []);
 
   const cycleTheme = () => {
     const order: ThemeMode[] = ["light", "void", "thermal"];
@@ -427,10 +462,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
           action={
             <button
               onClick={async () => {
-                try {
-                  await authClient.signOut();
-                } catch {}
-                logoutSession();
+                await logoutSession().catch(() => {});
                 window.location.href = "/";
               }}
               className="inline-flex items-center gap-2 h-9 px-4 rounded-md text-sm font-semibold border border-hairline bg-surface text-ink hover:bg-raised transition-colors cursor-pointer"
@@ -453,7 +485,22 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
   ];
 
   return (
-    <div className="h-screen bg-surface text-ink font-sans flex flex-col overflow-hidden">
+    <div className="admin-workspace h-dvh bg-surface text-ink font-sans flex flex-col overflow-hidden">
+      <dialog ref={finder} aria-label="Find an admin section" className="m-auto w-[min(92vw,32rem)] rounded-2xl bg-card text-ink shadow-2xl border border-hairline backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+        <div className="flex items-center gap-3 border-b border-hairline p-4">
+          <input type="search" aria-label="Search admin sections" placeholder="Jump to a section…" className="flex-1 min-w-0 bg-transparent text-base"
+            value={filter} onChange={e => setFilter(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && matches[0]) changeTab(matches[0].id); }} />
+          <button aria-label="Close search" onClick={() => finder.current?.close()} className={ui.cx(ui.btnSm, ui.secondary)}>Esc</button>
+        </div>
+        <div key={filter} className="max-h-[55dvh] overflow-y-auto p-2">
+          {matches.map(item => <button key={item.id} onClick={() => changeTab(item.id)}
+            className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm text-left hover:bg-surface focus-visible:bg-surface first:bg-signal-dim first:text-signal">
+            <TabIcon id={item.id} />{item.label}<span className="ml-auto text-xs text-ink-dim">{GROUP_LABEL[item.group]}</span>
+          </button>)}
+          {!matches.length && <p className={ui.emptyState}>No sections match your search.</p>}
+        </div>
+      </dialog>
       {/* Top Header */}
       <header className="h-14 shrink-0 bg-surface flex items-center sticky top-0 z-30 border-b border-hairline">
         {/* Left header column */}
@@ -478,7 +525,10 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
           {/* Desktop collapse toggle icon positioned directly on the vertical divider border */}
           <button
             type="button"
-            onClick={() => setSidebarCollapsed((v) => !v)}
+            onClick={() => {
+              try { localStorage.setItem("tlf-admin-compact", sidebarCollapsed ? "0" : "1"); } catch {}
+              setSidebarCollapsed(!sidebarCollapsed);
+            }}
             className="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 z-40 w-6 h-6 rounded-full border border-hairline bg-surface hover:bg-raised text-ink items-center justify-center shadow-xs transition-transform hover:scale-110 cursor-pointer"
             title={sidebarCollapsed ? "Expand sidebar (show labels)" : "Collapse sidebar (icons only)"}
             aria-label={sidebarCollapsed ? "Expand sidebar tab" : "Collapse sidebar tab"}
@@ -503,8 +553,12 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
 
         {/* Right header section */}
         <div className="flex-1 h-14 flex items-center justify-end px-2 sm:px-4 min-w-0 bg-surface gap-1.5 sm:gap-2">
-          {/* Quick Nav Links (+ Submit and ↗ Public site) */}
-          <div className="hidden md:flex items-center gap-1.5 sm:gap-2">
+          <button onClick={openFinder} aria-label="Find admin section" aria-keyshortcuts="Control+k Meta+k"
+            className="flex items-center gap-2 min-w-8 h-9 lg:ml-4 mr-auto lg:w-52 rounded-xl px-2 sm:px-3 bg-void text-ink-dim hover:text-ink hover:bg-raised transition-colors">
+            <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6"/></svg>
+            <span className="hidden lg:block text-[13px]">Find a section</span><kbd className="ml-auto hidden lg:block text-[11px]">⌘ K</kbd>
+          </button>
+          <div className="hidden lg:flex items-center gap-1.5 sm:gap-2">
             <Link
               href="/submit"
               target="_blank"
@@ -551,7 +605,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
                 session.avatar
               )}
             </div>
-            <span className="hidden sm:inline-block text-xs font-semibold text-ink max-w-[100px] truncate">
+            <span className="hidden xl:inline-block text-xs font-semibold text-ink max-w-[100px] truncate">
               {session.name}
             </span>
           </Link>
@@ -560,13 +614,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
           <button
             type="button"
             onClick={async () => {
-              try {
-                await fetch("/api/auth/sign-out", { method: "POST", cache: "no-store" });
-              } catch {}
-              try {
-                await authClient.signOut();
-              } catch {}
-              logoutSession();
+              await logoutSession().catch(() => {});
               window.location.href = "/";
             }}
             className="hidden sm:inline-flex h-8 px-3 border border-hairline bg-surface hover:bg-raised text-xs font-semibold text-ink-dim hover:text-ink transition-colors cursor-pointer items-center justify-center rounded-md shrink-0"
@@ -576,7 +624,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
 
           {/* Mobile Hamburger Drawer Toggle Button */}
           <button
-            onClick={() => setSidebarOpen((v) => !v)}
+            aria-expanded={sidebarOpen} onClick={() => { setSidebarCollapsed(false); setSidebarOpen((v) => !v); }}
             className="md:hidden h-8 w-8 border border-hairline bg-surface hover:bg-raised flex items-center justify-center text-ink cursor-pointer shrink-0 rounded-xs"
             aria-label="Toggle navigation menu"
           >
@@ -630,11 +678,11 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
             </button>
           </div>
 
-          <nav className="flex-1 overflow-y-auto py-3">
+          <nav aria-label="Admin sections" className="flex-1 overflow-y-auto py-4">
             {groups.map((g) => (
               <div key={g} className="mb-4">
                 {!sidebarCollapsed ? (
-                  <div className="px-4 pb-1.5 text-xs font-medium text-ink-faint">
+                  <div className="px-5 pb-1.5 text-[10px] uppercase tracking-[.14em] font-semibold text-ink-dim">
                     {GROUP_LABEL[g]}
                   </div>
                 ) : (
@@ -643,20 +691,20 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
                 <ul className="px-2 space-y-0.5">
                   {TABS.filter((t) => t.group === g).map((t) => {
                     const active = tab === t.id;
-                    const badge = t.id === "submissions" && pendingCount > 0 ? pendingCount : 0;
+                    const badge = t.id === "submissions" || t.id === "orders" ? queues?.[t.id] ?? 0 : 0;
                     return (
                       <li key={t.id}>
                         <button
                           onClick={() => changeTab(t.id)}
-                          title={t.label}
+                          title={t.label} aria-label={t.label + (badge ? " (" + badge + " pending)" : "")}
                           aria-current={active ? "page" : undefined}
                           className={[
-                            "relative w-full h-9 flex items-center gap-2.5 rounded-md text-[13px] font-medium transition-colors cursor-pointer",
+                            "relative w-full h-10 flex items-center gap-3 rounded-xl text-[13px] font-medium transition-colors cursor-pointer",
                             sidebarCollapsed ? "px-0 justify-center" : "px-2.5",
                             t.id === "orders"
-                              ? active ? "bg-signal text-on-signal font-semibold" : "bg-signal-dim text-signal ring-1 ring-inset ring-signal/25 hover:ring-signal font-semibold"
+                              ? active ? "bg-signal text-on-signal font-semibold" : "bg-signal-dim text-signal hover:brightness-95 font-semibold"
                               : active
-                              ? "bg-void text-ink shadow-card ring-1 ring-hairline"
+                              ? "bg-card text-ink shadow-card font-semibold"
                               : "text-ink-dim hover:text-ink hover:bg-raised/60",
                           ].join(" ")}
                         >
@@ -666,7 +714,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
                             (sidebarCollapsed ? (
                               <span className="absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-signal" aria-label={`${badge} pending`} />
                             ) : (
-                              <span className="min-w-5 h-5 px-1.5 rounded-full bg-signal text-white text-[10px] font-bold tabular-nums flex items-center justify-center">
+                              <span className="min-w-5 h-5 px-1.5 rounded-full bg-ink text-void text-[10px] font-bold tabular-nums flex items-center justify-center">
                                 {badge}
                               </span>
                             ))}
@@ -691,13 +739,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
             </Link>
             <button
               onClick={async () => {
-                try {
-                  await fetch("/api/auth/sign-out", { method: "POST", cache: "no-store" });
-                } catch {}
-                try {
-                  await authClient.signOut();
-                } catch {}
-                logoutSession();
+                await logoutSession().catch(() => {});
                 window.location.href = "/";
               }}
               className="w-full px-3 py-1.5 border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs font-bold text-center hover:bg-rose-500/20 cursor-pointer"
@@ -707,23 +749,21 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
           </div>
         </aside>
 
-        <main className="flex-1 min-w-0 p-3 sm:p-6 lg:px-8 flex flex-col overflow-y-auto md:overflow-hidden bg-void">
-          <div className="mb-5 pb-4 border-b border-hairline flex items-end justify-between gap-4 flex-wrap shrink-0">
-            <div className="min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-ink">{activeTab.label}</h1>
-              <p className="text-sm text-ink-dim mt-1 max-w-2xl">{activeTab.desc}</p>
+        <main id="main" key={tab} className="flex-1 min-w-0 p-4 sm:p-6 lg:px-8 flex flex-col overflow-y-auto bg-void">
+          <div className="flex items-center gap-3 mb-6 shrink-0">
+            <div className="hidden sm:grid size-12 shrink-0 place-items-center rounded-2xl bg-signal-dim text-signal">
+              <TabIcon id={tab} className="size-6" />
             </div>
-            <div className="text-xs text-ink-faint">{GROUP_LABEL[activeTab.group]}</div>
+            <div className="min-w-0">
+              <h1 className="text-[26px] leading-tight font-semibold tracking-tight">{activeTab.label}</h1>
+              <p className="text-[13px] text-ink-dim mt-1 max-w-2xl">{activeTab.desc}</p>
+            </div>
+            {tab === "overview" && <button onClick={() => changeTab("orders")} className="hidden lg:flex ml-auto gap-2 items-center rounded-full bg-signal text-on-signal text-sm font-semibold py-2.5 px-4">
+              <TabIcon id="orders" /> Directory orders {queues && <span className="tabular-nums">· {queues.orders}</span>} →
+            </button>}
           </div>
-
-          <div
-            className={
-              tab === "products" || tab === "users"
-                ? "flex-1 min-h-0 flex flex-col font-sans"
-                : "flex-1 min-h-0 overflow-y-auto font-sans"
-            }
-          >
-            {tab === "overview" && <OverviewTab onNavigate={changeTab} />}
+          <div className="admin-content flex-1 min-w-0 font-sans">
+            {tab === "overview" && <OverviewTab onNavigate={changeTab} orders={queues?.orders} />}
             {tab === "products" && <ProductsTab query={query} setQuery={setQuery} />}
             {tab === "submissions" && <SubmissionsTab />}
             {tab === "users" && <UsersTab query={query} setQuery={setQuery} />}
@@ -797,8 +837,8 @@ function Stat({
 
 function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="px-4 py-3 border-b border-hairline flex items-center justify-between gap-2">
-      <h2 className="text-sm font-semibold text-ink">{children}</h2>
+    <div className="px-5 py-4 border-b border-hairline flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-base font-semibold tracking-tight text-ink">{children}</h2>
       {action}
     </div>
   );
@@ -842,7 +882,7 @@ function TabLoader({ label = "Loading data..." }: { label?: string }) {
 
 /* ─────────────────────────── OverviewTab ─────────────────────────── */
 
-function OverviewTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
+function OverviewTab({ onNavigate, orders }: { onNavigate: (t: Tab) => void; orders?: number }) {
   const featured = useAsync(() => listSlots("FEATURED"), []);
   const rotating = useAsync(() => listSlots("ROTATING"), []);
   const rail = useAsync(() => listSlots("RAIL"), []);
@@ -894,23 +934,25 @@ function OverviewTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
         </div>
       )}
 
-      {/* The four platform figures in one strip, then placements as a quieter row. */}
-      <dl className="grid grid-cols-2 lg:grid-cols-4 rounded-xl border border-hairline bg-card shadow-card divide-y lg:divide-y-0 divide-hairline [&>div]:border-hairline [&>div:nth-child(odd)]:border-r lg:[&>div]:border-r lg:[&>div:last-child]:border-r-0">
-        {[
-          { k: "Pending review", v: queue.length, hint: "scheduled submissions", accent: queue.length > 0 },
-          { k: "Live products", v: products.length, hint: "in the catalog" },
-          { k: "Users", v: users.length, hint: "registered accounts" },
-          { k: "Total votes", v: totalVotes.toLocaleString(), hint: "all time" },
-        ].map((f) => (
-          <div key={f.k} className="p-4 sm:p-5">
-            <dt className="text-xs font-medium text-ink-dim">{f.k}</dt>
-            <dd className={`mt-2 font-mono text-[32px] leading-none font-semibold tabular-nums ${f.accent ? "text-signal" : "text-ink"}`}>{f.v}</dd>
-            <dd className="mt-1.5 text-xs text-ink-faint">{f.hint}</dd>
-          </div>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        {([
+          { id: "orders", label: "Open orders", value: orders?.toLocaleString() ?? "–", hint: "Directory queue" },
+          { id: "submissions", label: "Pending review", value: queue.length.toLocaleString(), hint: "Launch queue" },
+          { id: "products", label: "Live products", value: products.length.toLocaleString(), hint: totalVotes.toLocaleString() + " votes" },
+          { id: "users", label: "Accounts", value: users.length.toLocaleString(), hint: "Manage users" },
+        ] as const).map(item => (
+          <button key={item.id} onClick={() => onNavigate(item.id)}
+            className="admin-metric group text-left p-4 sm:p-5 min-w-0 transition-transform motion-safe:hover:-translate-y-0.5">
+            <span className="flex items-center justify-between gap-1 text-[13px] font-medium text-ink-dim">
+              {item.label}<TabIcon id={item.id} className="size-4 shrink-0 text-signal" />
+            </span>
+            <strong className="block my-3 text-3xl sm:text-4xl tracking-tight font-semibold tabular-nums">{item.value}</strong>
+            <span className="text-xs font-medium text-ink-dim group-hover:text-signal">{item.hint} →</span>
+          </button>
         ))}
-      </dl>
+      </div>
 
-      <dl className="flex flex-wrap gap-x-8 gap-y-2 px-1 text-sm">
+      <dl className="flex flex-wrap justify-between gap-x-6 gap-y-2 bg-surface/60 rounded-2xl px-5 py-4 text-[13px]">
         {[
           { k: "Featured ticker", v: featured.data?.length ?? 0 },
           { k: "Rotating spotlight", v: rotating.data?.length ?? 0 },
@@ -969,7 +1011,7 @@ function OverviewTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
                   <div className="flex items-center gap-3">
                     <span className="w-5 text-xs text-ink-faint tabular-nums">{i + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="font-sans text-sm font-semibold text-ink truncate">{p.name}</div>
+                      <Link href={`/product/${p.slug}`} prefetch={false} className="block text-sm font-semibold text-ink hover:text-signal truncate">{p.name}</Link>
                     </div>
                     <span className="font-mono text-xs font-semibold tabular-nums text-ink">{p.votes.toLocaleString()} votes</span>
                   </div>
@@ -1016,7 +1058,7 @@ function ProductsTab({ query, setQuery }: { query: string; setQuery: (q: string)
     );
   });
   return (
-    <div className="h-full flex flex-col gap-3 min-h-0">
+    <div className="flex flex-col gap-4 min-h-0">
       <div className="flex flex-wrap items-center gap-3 shrink-0">
         <input
           value={query}
@@ -1028,7 +1070,7 @@ function ProductsTab({ query, setQuery }: { query: string; setQuery: (q: string)
           {filtered.length} of {products.length} products
         </span>
       </div>
-      <div className={ui.cx(ui.tableWrap, "min-h-[350px] md:min-h-0 flex-1")}>
+      <div className={ui.cx(ui.tableWrap, "min-h-0")}>
         <table className={ui.cx(ui.table, "min-w-[720px]")}>
           <thead className={ui.thead}>
             <tr>
@@ -1055,7 +1097,7 @@ function ProductsTab({ query, setQuery }: { query: string; setQuery: (q: string)
                 <td className={ui.cx(ui.td, "tabular-nums text-right font-semibold")}>▲ {p.votes}</td>
                 <td className={ui.cx(ui.td, "text-right")}>
                   <Link
-                    href={`/product/${slugify(p.name)}`}
+                    href={`/product/${p.slug || slugify(p.name)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     prefetch={false}
@@ -1186,6 +1228,13 @@ function ParallelogramRoleDropdown({
 function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) => void }) {
   const [users, setUsers] = useState<AdminUserData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [accessFilter, setAccessFilter] = useState("ALL");
+  const [accessUser, setAccessUser] = useState<AdminUserData | null>(null);
+  const [accessError, setAccessError] = useState("");
+  const accessDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (accessUser) accessDialog.current?.showModal();
+  }, [accessUser]);
   const [roleFilter, setRoleFilter] = useState<"ALL" | "ADMIN" | "MODERATOR" | "MAKER">("ALL");
   const [verifiedFilter, setVerifiedFilter] = useState<"ALL" | "VERIFIED" | "UNVERIFIED">("ALL");
   const [visibilityFilter, setVisibilityFilter] = useState<"ALL" | "PUBLIC" | "PRIVATE">("ALL");
@@ -1352,6 +1401,29 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
     });
   };
 
+  const changeAccess = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!accessUser || pending) return;
+    const reason = String(new FormData(event.currentTarget).get("reason") ?? "");
+    const { id, ban, handle } = accessUser;
+    setAccessError("");
+    startTransition(async () => {
+      try {
+        const result = await setUserBanAction({ userId: id, banned: !ban, reason });
+        if ("error" in result) {
+          setAccessError(result.error);
+          await loadUsers();
+          return;
+        }
+        setUsers(rows => rows.map(row => row.id === id ? { ...row, ban: result.ban } : row));
+        accessDialog.current?.close();
+        showFlash(result.ban ? `Banned ${handle} and revoked active sessions.` : `Restored access for ${handle}.`);
+      } catch {
+        setAccessError("Could not update access. Refresh the user list and try again.");
+      }
+    });
+  };
+
   const handleDeleteUser = (u: AdminUserData) => {
     startTransition(async () => {
       try {
@@ -1375,6 +1447,7 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
 
   // Telemetry counts
   const totalCount = users.length;
+  const bannedCount = users.filter(u => u.ban).length;
   const adminCount = users.filter((u) => u.role === "ADMIN").length;
   const modCount = users.filter((u) => u.role === "MODERATOR").length;
   const makerCount = users.filter((u) => u.role === "MAKER").length;
@@ -1384,6 +1457,8 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
   // Filter and Sort
   const filtered = users
     .filter((u) => {
+      if (accessFilter === "BANNED" && !u.ban) return false;
+      if (accessFilter === "ACTIVE" && u.ban) return false;
       // Role filter
       if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
       // Verified filter
@@ -1414,7 +1489,7 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
     });
 
   return (
-    <div className="flex flex-col gap-3 min-h-0 md:h-full">
+    <div className="flex flex-col gap-4 min-h-0">
       {/* Toast feedback banner */}
       {flash && (
         <div className="rounded-xl border p-3 border-signal/40 bg-signal/10 text-signal text-xs font-bold flex items-center justify-between shrink-0">
@@ -1425,29 +1500,29 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
         </div>
       )}
 
-      {/* Telemetry Counter Grid - Horizontal scroll on mobile, 6 cols on desktop */}
-      <div className="flex gap-2 overflow-x-auto pb-1 md:grid md:grid-cols-6 md:gap-3 md:overflow-visible shrink-0 scrollbar-none">
-        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-[110px] md:min-w-0 shrink-0 md:shrink">
+      {/* User totals */}
+      <div className="grid gap-2 grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 shrink-0">
+        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-0">
           <div className="text-[10px] sm:text-[10px] text-ink-dim uppercase font-bold">Total Users</div>
           <div className="text-lg sm:text-xl font-bold font-sans text-ink">{totalCount}</div>
         </div>
-        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-[110px] md:min-w-0 shrink-0 md:shrink">
+        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-0">
           <div className="text-[10px] sm:text-[10px] text-signal uppercase font-bold">Admins</div>
           <div className="text-lg sm:text-xl font-bold font-sans text-signal">{adminCount}</div>
         </div>
-        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-[110px] md:min-w-0 shrink-0 md:shrink">
+        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-0">
           <div className="text-[10px] sm:text-[10px] text-ink-dim uppercase font-bold">Moderators</div>
           <div className="text-lg sm:text-xl font-bold font-sans text-ink">{modCount}</div>
         </div>
-        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-[110px] md:min-w-0 shrink-0 md:shrink">
+        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-0">
           <div className="text-[10px] sm:text-[10px] text-ink-dim uppercase font-bold">Makers</div>
           <div className="text-lg sm:text-xl font-bold font-sans text-ink">{makerCount}</div>
         </div>
-        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-[110px] md:min-w-0 shrink-0 md:shrink">
+        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-0">
           <div className="text-[10px] sm:text-[10px] text-ink-dim uppercase font-bold">Verified</div>
           <div className="text-lg sm:text-xl font-bold font-sans text-ink">{verifiedCount}</div>
         </div>
-        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-[110px] md:min-w-0 shrink-0 md:shrink">
+        <div className="rounded-xl border border-hairline bg-card shadow-card p-2.5 sm:p-3 space-y-0.5 sm:space-y-1 min-w-0">
           <div className="text-[10px] sm:text-[10px] text-ink-dim uppercase font-bold">Public Profiles</div>
           <div className="text-lg sm:text-xl font-bold font-sans text-ink">{publicCount}</div>
         </div>
@@ -1482,7 +1557,16 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
         </div>
 
         {/* Filter & Sort Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-hairline/60">
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 pt-1 border-t border-hairline/60">
+          <div>
+            <label className={ui.cx(ui.label, "mb-1.5")} htmlFor="user-access">Account access</label>
+            <select id="user-access" value={accessFilter} onChange={e => setAccessFilter(e.target.value)}
+              className={ui.cx(ui.input, "cursor-pointer w-full")}>
+              <option value="ALL">All users ({totalCount})</option>
+              <option value="ACTIVE">Active ({totalCount - bannedCount})</option>
+              <option value="BANNED">Banned ({bannedCount})</option>
+            </select>
+          </div>
           <div>
             <label className={ui.cx(ui.label, "mb-1.5")}>Role Filter</label>
             <select
@@ -1541,7 +1625,7 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
       </div>
 
       {/* Users Interactive Table — Contained & Scrollable */}
-      <div className="rounded-xl border border-hairline bg-card shadow-card min-h-[380px] md:min-h-0 flex-1 overflow-auto relative">
+      <div className="rounded-xl border border-hairline bg-card shadow-card min-h-0 overflow-x-auto relative">
         <table className={ui.cx(ui.table, "min-w-[960px]")}>
           <thead className={ui.thead}>
             <tr>
@@ -1572,15 +1656,16 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
                     <div className="leading-tight">
                       <div className="flex items-center gap-1.5">
                         <span className="font-bold text-ink">{u.name}</span>
-                        <Link
-                          href={`/founder/${u.username}`}
+                        {u.ban && <span className={ui.pill("bad")}>Banned</span>}
+                        {u.hasFounderPage && <Link
+                          href={founderPath(u.username)}
                           target="_blank"
                           prefetch={false}
                           className="text-[10px] text-ink-dim hover:text-signal"
                           title="Open public profile"
                         >
                           ↗
-                        </Link>
+                        </Link>}
                       </div>
                       <div className="text-[11px] text-ink-dim flex items-center gap-1.5 mt-0.5">
                         <span>@{u.username}</span>
@@ -1659,6 +1744,20 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
                     >
                       Edit
                     </button>
+                    {(u.canBan || u.ban) && (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        aria-label={`${u.ban ? "Unban" : "Ban"} ${u.handle}`}
+                        onClick={() => {
+                          setAccessUser(u);
+                          setAccessError("");
+                        }}
+                        className={ui.cx(ui.btnSm, u.ban ? ui.success : ui.secondary)}
+                      >
+                        {u.ban ? "Unban" : "Ban"}
+                      </button>
+                    )}
                     <button
                       onClick={() => setDeletingUser(u)}
                       className={ui.cx(ui.btnSm, ui.danger)}
@@ -1680,6 +1779,43 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
           </tbody>
         </table>
       </div>
+
+      <dialog ref={accessDialog} aria-labelledby="access-title"
+        onCancel={e => { if (pending) e.preventDefault(); }}
+        onClose={() => setAccessUser(null)}
+        className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-hairline bg-card p-5 text-ink shadow-2xl backdrop:bg-black/60">
+        {accessUser && <form onSubmit={changeAccess} className="space-y-4">
+          <div>
+            <h3 id="access-title" className="text-lg font-semibold break-all">
+              {accessUser.ban ? "Unban" : "Ban"} {accessUser.handle}?
+            </h3>
+            <p className="text-sm text-ink-dim break-all">{accessUser.email}</p>
+          </div>
+          {accessUser.ban ? <>
+            <div className={ui.cx(ui.well, "p-3 text-sm break-words")}>
+              <strong>Banned on {new Date(accessUser.ban.since).toLocaleDateString()}</strong>
+              {accessUser.ban.reason && <p className="mt-1 whitespace-pre-wrap">{accessUser.ban.reason}</p>}
+            </div>
+            <p className={ui.help}>This user can sign in again. Previous sessions will stay signed out.</p>
+          </> : <>
+            <p className={ui.help}>This ends active sessions and blocks sign-in until an admin lifts the ban.
+              Existing products, comments, votes and profile visibility stay unchanged.</p>
+            <label className={ui.label}>Private reason (optional)
+              <textarea name="reason" rows={3} maxLength={500} placeholder="Add context for other admins"
+                className={ui.cx(ui.textarea, "mt-1.5 block w-full")} />
+            </label>
+          </>}
+          {accessError && <p role="alert" className={ui.notice("bad")}>{accessError}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" disabled={pending} className={ui.cx(ui.btn, ui.secondary)}
+              onClick={() => accessDialog.current?.close()}>Cancel</button>
+            <button type="submit" disabled={pending}
+              className={ui.cx(ui.btn, accessUser.ban ? ui.primary : "bg-rose-600 text-white hover:bg-rose-700")}>
+              {pending ? "Saving…" : accessUser.ban ? "Unban user" : "Ban user"}
+            </button>
+          </div>
+        </form>}
+      </dialog>
 
       {/* Edit User Modal */}
       {editingUser && typeof document !== "undefined" && createPortal(

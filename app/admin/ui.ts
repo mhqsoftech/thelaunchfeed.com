@@ -1,14 +1,14 @@
 /**
  * Shared class names for the admin dashboard, so every tab uses the same
  * card / control / table look as the redesigned shell (rounded cards on
- * `bg-card`, sans body text, sentence-case labels, rounded-md controls).
+ * `bg-card`, sans body text, sentence-case labels, rounded controls).
  * Mono is reserved for figures and code.
  */
 
 export const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(" ");
 
 /** Panels and sections. */
-export const card = "rounded-xl border border-hairline bg-card shadow-card";
+export const card = "rounded-2xl border border-hairline bg-card shadow-card";
 export const cardPad = `${card} p-4 sm:p-5`;
 /** A panel whose header is a <SectionTitle> and whose rows run edge to edge. */
 export const cardList = `${card} overflow-hidden`;
@@ -19,39 +19,39 @@ export const well = "rounded-lg border border-hairline bg-surface/60";
 export const label = "block text-xs font-medium text-ink-dim";
 /** Explanatory paragraph under a heading. */
 export const help = "font-sans text-sm text-ink-dim leading-relaxed";
-export const emptyState = "px-4 py-10 text-center font-sans text-sm text-ink-dim";
+export const emptyState = "px-4 py-14 text-center font-sans text-sm text-ink-dim";
 
 /** Form controls. Add `w-full` / `flex-1` at the call site. */
 export const input =
-  "h-9 px-3 rounded-md border border-hairline bg-void text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink/60 focus:ring-2 focus:ring-signal/15 disabled:opacity-50";
+  "h-9 px-3 rounded-xl border border-hairline bg-void text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink/60 focus:ring-2 focus:ring-signal/15 disabled:opacity-50";
 export const textarea =
-  "px-3 py-2 rounded-md border border-hairline bg-void text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink/60 focus:ring-2 focus:ring-signal/15 disabled:opacity-50";
+  "px-3 py-2 rounded-xl border border-hairline bg-void text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:border-ink/60 focus:ring-2 focus:ring-signal/15 disabled:opacity-50";
 export const checkbox = "w-4 h-4 rounded border-hairline accent-[var(--color-signal)] cursor-pointer";
 
 /** Buttons. `btnSm` for in-row actions, `btn` for section actions. */
 const btnBase =
-  "inline-flex items-center justify-center gap-1.5 rounded-md font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/40";
+  "inline-flex items-center justify-center gap-1.5 rounded-xl font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/40";
 export const btn = `${btnBase} h-9 px-3.5 text-xs`;
-export const btnSm = `${btnBase} h-7 px-2.5 text-xs`;
-export const primary = "bg-signal text-white hover:opacity-90";
+export const btnSm = `${btnBase} h-8 px-3 text-xs`;
+export const primary = "bg-signal text-on-signal hover:opacity-90";
 export const secondary = "border border-hairline bg-card text-ink hover:border-ink/60";
 export const ghost = "text-ink-dim hover:text-ink hover:bg-raised/60";
 export const danger = "border border-rose-500/30 text-rose-500 hover:bg-rose-500/10";
 export const success = "border border-verified/40 text-verified hover:bg-verified/10";
 
 /** Segmented filter (Queue / Published / …). */
-export const segment = "inline-flex p-0.5 rounded-lg border border-hairline bg-surface/60";
+export const segment = "inline-flex flex-wrap gap-1 p-1 rounded-2xl bg-surface";
 export const segmentItem = (active: boolean) =>
   cx(
-    "h-7 px-3 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer",
-    active ? "bg-card text-ink shadow-card ring-1 ring-hairline" : "text-ink-dim hover:text-ink"
+    "h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer",
+    active ? "bg-card text-signal shadow-card" : "text-ink-dim hover:text-ink"
   );
 
 /** Status pills. */
 export type Tone = "neutral" | "signal" | "good" | "warn" | "bad" | "info";
 export const pill = (tone: Tone = "neutral") =>
   cx(
-    "inline-flex items-center gap-1 h-5 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap",
+    "inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[11px] font-semibold whitespace-nowrap",
     tone === "neutral" && "bg-raised text-ink-dim",
     tone === "signal" && "bg-signal-dim text-signal",
     tone === "good" && "bg-verified/10 text-verified",

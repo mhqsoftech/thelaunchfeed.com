@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { saveSession, logoutSession, UserSession } from "@/app/data";
+import { saveSession, getStoredSession, clearLocalSession, UserSession } from "@/app/data";
 
 /**
  * Fetches /api/me on mount and mirrors the result into the legacy
@@ -9,8 +9,7 @@ import { saveSession, logoutSession, UserSession } from "@/app/data";
  * `getStoredSession()` consumer (MainLayoutShell, product page, profile,
  * admin client view, comments) keep working while auth is real.
  *
- * Poll on window focus so a sign-out in another tab (via Stack's handler)
- * propagates without needing a full refresh.
+ * Recheck on window focus so a sign-out in another tab propagates here.
  */
 export default function SessionBridge() {
   useEffect(() => {
@@ -28,9 +27,8 @@ export default function SessionBridge() {
         if (cancelled) return;
         if (data.session) {
           saveSession(data.session);
-        } else if (data.unauthenticated) {
-          // Server explicitly verified that no session cookies exist
-          logoutSession();
+        } else if (data.unauthenticated && getStoredSession()) {
+          clearLocalSession();
         }
       } catch {
         // network hiccup — leave whatever's already in localStorage

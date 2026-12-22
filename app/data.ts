@@ -126,7 +126,7 @@ export function saveSession(session: UserSession) {
   window.dispatchEvent(new CustomEvent("authChanged", { detail: session }));
 }
 
-export function logoutSession() {
+export function clearLocalSession() {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem("tlf-user-session");
@@ -135,8 +135,14 @@ export function logoutSession() {
     sessionStorage.removeItem("tlf-saved-products");
     sessionStorage.removeItem("tlf-upvoted-products");
   } catch {}
-  try {
-    fetch("/api/auth/sign-out", { method: "POST", cache: "no-store" }).catch(() => {});
-  } catch {}
   window.dispatchEvent(new CustomEvent("authChanged", { detail: null }));
+}
+
+export async function logoutSession() {
+  if (typeof window === "undefined") return;
+  try {
+    await fetch("/api/auth/sign-out", { method: "POST", cache: "no-store" });
+  } finally {
+    clearLocalSession();
+  }
 }

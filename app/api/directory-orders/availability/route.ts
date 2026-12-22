@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { directoryAccess } from "@/lib/directory-orders/access";
 import { isAdminUser } from "@/lib/auth";
-import { mailId, pauseKey, readSettings, templateKey } from "@/lib/directory-orders/settings";
+import { mailId, pauseKey, ordersPaused, readSettings, templateKey } from "@/lib/directory-orders/settings";
 import { mailInput } from "@/lib/directory-orders/validation";
 
 const update = z.union([
@@ -13,7 +13,8 @@ const update = z.union([
 
 export async function GET() {
   const { user, status } = await directoryAccess();
-  if (!user || !isAdminUser(user)) return new Response(null, { status: user ? 403 : status });
+  if (!user) return new Response(null, { status });
+  if (!isAdminUser(user)) return Response.json({ paused: await ordersPaused() }, { headers: { "Cache-Control": "private, no-store" } });
   return Response.json(await readSettings(), { headers: { "Cache-Control": "private, no-store" } });
 }
 

@@ -89,7 +89,7 @@ export default function ThemedSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={[
-          "w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-mono",
+          "w-full flex items-center justify-between gap-2 px-3 py-2 text-sm font-sans rounded-xl",
           "bg-transparent border border-hairline text-ink hover:border-ink transition-colors",
           "focus:outline-none focus:border-ink",
         ].join(" ")}
@@ -115,7 +115,7 @@ export default function ThemedSelect({
         <ul
           ref={listRef}
           role="listbox"
-          className="absolute z-40 mt-1 w-full max-h-72 overflow-y-auto bg-surface border border-hairline shadow-none"
+          className="absolute z-40 mt-1 w-full max-h-72 overflow-y-auto bg-card border border-hairline shadow-lg rounded-xl p-1"
         >
           {options.map((o, i) => {
             const selected = o.value === value;
@@ -134,7 +134,7 @@ export default function ThemedSelect({
                 className={[
                   "px-2.5 py-2 text-xs cursor-pointer border-l-2 flex items-baseline gap-2",
                   isActive
-                    ? "border-signal bg-[color:var(--surface-alt,rgba(0,0,0,0.04))]"
+                    ? "border-signal bg-signal-dim rounded-lg"
                     : "border-transparent",
                   selected ? "text-ink" : "text-ink-dim",
                 ].join(" ")}

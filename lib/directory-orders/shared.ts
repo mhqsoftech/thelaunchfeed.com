@@ -25,14 +25,18 @@ export function orderFormPath(count: number, submissionId?: string) {
 }
 
 // Start counting on the next weekday. UTC gives admins and customers one date.
-export function submissionDue(start: string, quantity: number) {
+export function dueDate(start: string, quantity: number) {
   let days = packages.find(p => p.quantity === quantity)!.days;
   const date = new Date(start);
   while (days > 0) {
     date.setUTCDate(date.getUTCDate() + 1);
     if (date.getUTCDay() !== 0 && date.getUTCDay() !== 6) days--;
   }
-  return date.toLocaleDateString("en-US", { timeZone: "UTC", dateStyle: "medium" });
+  return date;
+}
+
+export function submissionDue(start: string, quantity: number) {
+  return dueDate(start, quantity).toLocaleDateString("en-US", { timeZone: "UTC", dateStyle: "medium" });
 }
 
 export const pausedMessage = "Currently not accepting directory submission orders.";
@@ -56,3 +60,10 @@ export const listingLabels = {
   socialUrl: "Social profile URL", githubUrl: "Repository URL", exclusions: "Directories to skip",
   notes: "Private instructions",
 };
+
+export const pricingModels = ["Free", "Freemium", "Free trial", "Subscription", "One-time", "Usage-based", "Contact sales", "Other"];
+export const directoryFields = [
+  "name", "brief", "tagline", "category", "keywords", "audience", "features", "pricing",
+  "plans", "platforms", "demoUrl", "pricingUrl", "maker", "companyLocation", "contact",
+  "socialUrl", "githubUrl", "assetUrl",
+] as const;

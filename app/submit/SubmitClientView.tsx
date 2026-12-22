@@ -524,6 +524,8 @@ export default function SubmitClientView({
   onSaveProduct,
   isEmbeddedMode = false,
   directoryAccess = false,
+  directoryAdmin = false,
+  directoryTest = false,
   directoryPaused = false,
   footer,
 }: {
@@ -531,6 +533,8 @@ export default function SubmitClientView({
   onSaveProduct?: (updatedProduct: any) => void;
   isEmbeddedMode?: boolean;
   directoryAccess?: boolean;
+  directoryAdmin?: boolean;
+  directoryTest?: boolean;
   directoryPaused?: boolean;
   /** Server-rendered content under the form (the page's FAQ). */
   footer?: React.ReactNode;
@@ -3851,12 +3855,12 @@ export default function SubmitClientView({
             {directoryAccess && !isEmbeddedMode && (!isEditMode || editTarget?.status === "DRAFT") && (
               <fieldset className="rounded-xl border border-hairline bg-card p-4 sm:p-6 space-y-3 font-sans">
                 <h2 className="font-semibold">Add manual directory submissions</h2>
-                <p className="text-sm text-ink-dim">Complimentary for admins. Includes progress updates and screenshot proof. Review your add-on separately after your launch is queued.</p>
+                <p className="text-sm text-ink-dim">{directoryAdmin ? "Complimentary for admins." : directoryTest ? "Test checkout only. No real charge." : "One-time payment."} Includes live tracking and screenshot proof. Review your listing and confirm this separate order after your launch is queued.</p>
                 <div className="grid sm:grid-cols-3 gap-2">
                   {[{ quantity: 0, price: 0, days: 0 }, ...packages].map(({ quantity, price, days }) => (
                     <label key={quantity} className={`flex items-center gap-2 text-sm border rounded-lg p-3 cursor-pointer ${directoryCount === quantity ? "border-signal bg-signal/5" : "border-hairline"}`}>
                       <input type="radio" name="directoryCount" value={quantity} checked={directoryCount === quantity} onChange={() => setDirectoryCount(quantity)} />
-                      {quantity ? `${quantity} submissions · $${price} · within ${days} business days` : "No add-on"}
+                      {quantity ? `${quantity} submissions · $${directoryAdmin ? 0 : price} · within ${days} business days` : "No add-on"}
                     </label>
                   ))}
                 </div>

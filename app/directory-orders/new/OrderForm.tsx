@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { input, textarea, cardPad } from "@/app/admin/ui";
-import { listingLabels } from "@/lib/directory-orders/shared";
+import { normalizeProductUrl } from "@/app/lib/autofill/normalize";
+import { directoryFields, listingLabels, pricingModels } from "@/lib/directory-orders/shared";
 import { orderInput, type Listing } from "@/lib/directory-orders/validation";
 
 type Props = {
+  admin: boolean; test: boolean; available: boolean;
   quantity: number; price: number; days: number; submissionId?: string;
   name: string; websiteUrl: string; brief: string; listing: Listing;
 };
@@ -61,6 +63,73 @@ export default function OrderForm(props: Props) {
   const [error, setError] = useState("");
   const [logo, setLogo] = useState<Media | undefined>(props.listing.logoUrl);
   const [shots, setShots] = useState<Media[]>(props.listing.screenshots ?? []);
+  const website = useRef<HTMLInputElement>(null);
+  const lastFill = useRef(new Map<string, string>());
+  const editedWhileFilling = useRef(new Set<string>());
+  const request = useRef<AbortController | null>(null);
+  const [filling, setFilling] = useState(false);
+  const [notice, setNotice] = useState("");
+  useEffect(() => () => request.current?.abort(), []);
+
+  async function autofill() {
+    const site = website.current;
+    const form = site?.form;
+    if (!site || !form || request.current || busy) return;
+    const url = normalizeProductUrl(site.value);
+    if (!url) {
+      site.focus();
+      setNotice("Enter a public website or GitHub repository, like example.com.");
+      return;
+    }
+    site.value = url;
+    const controller = new AbortController();
+    request.current = controller;
+    editedWhileFilling.current.clear();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    setFilling(true);
+    setNotice("Reading your website and preparing the listing…");
+    try {
+      const response = await fetch("/api/autofill", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, directory: true }), signal: controller.signal,
+      });
+      const result = await response.json();
+      if (site.value !== url) {
+        setNotice("The website changed. Run autofill again for this URL.");
+        return;
+      }
+      if (!response.ok || !result.ok) {
+        setNotice(result.error || "Couldn’t read this site. Fill in the details manually or retry.");
+        return;
+      }
+      let count = 0;
+      for (const key of directoryFields) {
+        if (editedWhileFilling.current.has(key)) continue;
+        const control = form.elements.namedItem(key);
+        if (!(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement || control instanceof HTMLSelectElement)) continue;
+        // Read the current value after the network call so edits made while waiting win.
+        if (control.value.trim() && lastFill.current.get(key) !== control.value) continue;
+        const value = result.data[key];
+        if (typeof value !== "string" || !value.trim()) {
+          if (lastFill.current.has(key)) control.value = "";
+          lastFill.current.delete(key);
+          continue;
+        }
+        control.value = !(control instanceof HTMLSelectElement) && control.maxLength > 0 ? value.slice(0, control.maxLength) : value;
+        if (!control.validity.valid) { control.value = ""; continue; }
+        lastFill.current.set(key, control.value);
+        count++;
+      }
+      setNotice(count ? "Filled " + count + " fields. Review the details and add your own images." : "No additional details found. You can enter them below.");
+    } catch {
+      setNotice("Couldn’t complete autofill. Retry or enter your details below.");
+    } finally {
+      clearTimeout(timeout);
+      request.current = null;
+      setFilling(false);
+    }
+  }
+
   const style = input + " block mt-1.5 w-full !h-11 !text-sm !font-normal";
   function field(name: keyof typeof listingLabels, hint: string, max = 2048, rows = 0, required = false) {
     const attrs = { name, required, defaultValue: props.listing[name], maxLength: max, placeholder: hint };
@@ -89,9 +158,15 @@ export default function OrderForm(props: Props) {
       }} />
     {isLogo ? "+ Add logo" : "+ Add screenshots"}
   </label>;
-  return <form className="grid lg:grid-cols-[minmax(0,1fr)_310px] gap-6 items-start mb-6 text-sm" onSubmit={async e => {
+  return <form className="grid lg:grid-cols-[minmax(0,1fr)_310px] gap-6 items-start mb-6 text-sm" onChange={e => {
+    const control = e.target;
+    if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement || control instanceof HTMLSelectElement) {
+      lastFill.current.delete(control.name);
+      if (request.current) editedWhileFilling.current.add(control.name);
+    }
+  }} onSubmit={async e => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || filling || !props.available) return;
     setBusy(true); setError("");
     const form = new FormData(e.currentTarget);
     const order = {
@@ -119,12 +194,24 @@ export default function OrderForm(props: Props) {
     } catch (err) { setError(err instanceof Error ? err.message : "Try again shortly."); setBusy(false); }
   }}>
     <div className="space-y-5 min-w-0">
+      {!props.available && <p role="status" className="rounded-xl bg-signal/10 p-4 text-sm text-signal">Checkout is temporarily unavailable. You can preview your listing below.</p>}
       <Section number="01" title="Product details">
-        <p className="text-ink-dim text-xs">Fields marked * are required.</p>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <label>Product name *<input className={style} name="name" defaultValue={props.name} required maxLength={140} /></label>
-          <label>Website *<input className={style} name="websiteUrl" type="url" placeholder="https://example.com" defaultValue={props.websiteUrl} required /></label>
+        <div className="rounded-xl bg-surface p-4 space-y-2">
+          <label htmlFor="listing-website" className="font-semibold">Product website *</label>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <input ref={website} id="listing-website" type="url" inputMode="url" autoComplete="url" maxLength={2048}
+              className={input + " min-w-0 flex-1 !h-11 min-h-11"} name="websiteUrl" placeholder="yourproduct.com"
+              defaultValue={props.websiteUrl} required onChange={() => setNotice("")}
+              onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void autofill(); } }}
+              onBlur={e => { e.target.value = normalizeProductUrl(e.target.value) ?? e.target.value; }} />
+            <button type="button" disabled={busy || filling} onClick={autofill}
+              className="h-11 rounded-xl px-4 bg-signal text-on-signal font-semibold disabled:opacity-60 cursor-pointer">
+              {filling ? "Reading site…" : "✦ Autofill details"}
+            </button>
+          </div>
+          <p role="status" className="text-xs text-ink-dim leading-relaxed">{notice || "Fill in your listing from a website or GitHub URL. Your edits and images stay yours to manage."}</p>
         </div>
+        <label className="block font-medium">Product name *<input className={style} name="name" defaultValue={props.name} required maxLength={140} /></label>
         {field("tagline", "What does your product do in one sentence?", 255, 0, true)}
         <label className="block">Listing description *
           <textarea className={textarea + " mt-1.5 w-full block"} name="brief" rows={5} required minLength={10} maxLength={5000}
@@ -151,7 +238,7 @@ export default function OrderForm(props: Props) {
         {field("features", "Add one feature per line", 3000, 4)}
         <div className="grid sm:grid-cols-2 gap-4">
           <label>Pricing model *<select className={style} name="pricing" required defaultValue="">
-            <option value="">Choose a model</option>{["Free", "Freemium", "Free trial", "Subscription", "One-time", "Usage-based", "Contact sales", "Other"].map(v => <option key={v}>{v}</option>)}
+            <option value="">Choose a model</option>{pricingModels.map(v => <option key={v}>{v}</option>)}
           </select></label>
           {field("platforms", "Web, iOS, Android, macOS…", 250)}
         </div>
@@ -179,15 +266,16 @@ export default function OrderForm(props: Props) {
       </div>
       <div className="border-y border-hairline py-4 space-y-2">
         <p className="flex justify-between">One-time price <span>${props.price}</span></p>
-        <p className="flex justify-between text-verified">Admin discount <span>−${props.price}</span></p>
-        <p className="flex justify-between font-semibold text-lg">Total <span>$0</span></p>
+        {props.admin && <p className="flex justify-between text-verified">Admin discount <span>−${props.price}</span></p>}
+        <p className="flex justify-between font-semibold text-lg">Total <span>${props.admin ? 0 : props.price} USD</span></p>
       </div>
+      {props.available && !props.admin && props.test && <p className="text-sm text-signal">Test checkout · Use Dodo test payment details. No real charge.</p>}
       <label className="flex gap-2.5 items-start text-[13px] leading-relaxed"><input type="checkbox" name="authorized" required className="mt-1 accent-signal" />
         I authorize The Launch Feed to submit these product details and images to third-party directories on my behalf.
       </label>
       {error && <p role="alert" className="text-rose-600">{error}</p>}
-      <button disabled={busy} className="w-full rounded-full px-4 py-3 bg-signal text-on-signal font-semibold cursor-pointer disabled:opacity-60">
-        {busy ? "Processing…" : "Start complimentary admin order →"}
+      <button disabled={busy || filling || !props.available} className="w-full rounded-full px-4 py-3 bg-signal text-on-signal font-semibold cursor-pointer disabled:opacity-60">
+        {!props.available ? "Checkout unavailable" : busy ? "Processing…" : props.admin ? "Start complimentary admin order →" : props.test ? "Open test checkout →" : "Pay $" + props.price + " with Dodo →"}
       </button>
     </aside>
   </form>;

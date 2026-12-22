@@ -8,7 +8,7 @@ import VerifiedRevenueChart from "@/app/components/VerifiedRevenueChart";
 import PrimaryCTA from "@/components/ui/PrimaryCTA";
 import type { SuggestedFounder } from "@/lib/queries/user";
 import type { ViewFounder } from "@/lib/queries/founderView";
-import { founderLinks } from "@/lib/founder-links";
+import { founderLinks, founderPath } from "@/lib/founder-links";
 import { founderLevelForPoints, FounderLevelBreakdownModal } from "@/app/components/FounderLevelBadge";
 
 function FounderAvatar({
@@ -209,7 +209,7 @@ export function FounderProfileContent({ founder, suggestedFounders = [], onExitP
         <ul className="grid sm:grid-cols-2 gap-3 sm:gap-4">
           {suggestedFounders.map(({ username, name, image, bio }) => (
             <li key={username} className="min-w-0">
-              <Link href={`/founder/${encodeURIComponent(username)}`} className="group relative block h-full rounded-2xl border border-hairline bg-card shadow-card overflow-hidden p-4 sm:p-5 hover:border-signal/50 hover:shadow-lift transition-all">
+              <Link href={founderPath(username)} className="group relative block h-full rounded-2xl border border-hairline bg-card shadow-card overflow-hidden p-4 sm:p-5 hover:border-signal/50 hover:shadow-lift transition-all">
                 <span className="absolute right-0 top-0 h-24 w-28 text-signal opacity-15 group-hover:opacity-30 transition-opacity" aria-hidden="true"
                   style={{ backgroundImage: "radial-gradient(currentColor 1px, transparent 1.5px)", backgroundSize: "8px 8px", maskImage: "radial-gradient(ellipse at top right, black 10%, transparent 73%)" }} />
                 <div className="flex items-center gap-3">

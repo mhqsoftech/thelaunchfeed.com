@@ -1,3 +1,14 @@
+// Display names are neither unique nor stable. Always use the public handle.
+export function founderHandle(username: string) {
+  const handle = username.trim().replace(/^@/, "").trim();
+  return handle === "." || handle === ".." ? "" : handle;
+}
+
+export function founderPath(username: string) {
+  const handle = founderHandle(username);
+  return handle ? "/founder/" + encodeURIComponent(handle) : "/founders";
+}
+
 // Shared by the visible profile, unsaved owner preview and Person.sameAs.
 export function founderLinks({ website, twitter, github }: { website: string; twitter: string; github: string }) {
   const links: { label: string; url: string }[] = [];

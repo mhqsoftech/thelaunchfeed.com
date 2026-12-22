@@ -1,5 +1,6 @@
 "use client";
 
+import { founderHandle, founderPath } from "@/lib/founder-links";
 import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import {
@@ -317,12 +318,12 @@ function CommentRow({
     <div className={`space-y-1.5 ${isCommentFounder ? "border-l-2 border-signal pl-3 sm:pl-4 py-1 bg-signal/[0.03]" : ""}`}>
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap text-xs">
-          {c.hasFounderPage === false ? (
+          {!c.hasFounderPage || !founderHandle(c.userHandle) ? (
             // No live product yet, so no public founder page to link to.
             <span className="font-bold text-ink flex items-center gap-1.5">{author}</span>
           ) : (
             <Link
-              href={`/founder/${encodeURIComponent(c.userHandle?.replace(/^@/, "") || c.userName)}`}
+              href={founderPath(c.userHandle)}
               className="font-bold text-ink hover:underline hover:text-signal transition-colors flex items-center gap-1.5"
             >
               {author}

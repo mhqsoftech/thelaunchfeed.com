@@ -72,7 +72,7 @@ function SignInInner() {
     }
   }, [search]);
 
-  // Check if authenticated locally or via Neon Auth callback
+  // Restore the existing app session after a sign-in or OAuth redirect.
   useEffect(() => {
     let cancelled = false;
 

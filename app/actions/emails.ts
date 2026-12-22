@@ -4,16 +4,18 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import type { EmailTemplateId, TemplateVars } from "@/app/admin/emailTemplates";
+import { TEMPLATES, type EmailTemplateId, type TemplateVars } from "@/app/admin/emailTemplates";
+
+const activeTemplate = z.string().refine(id => TEMPLATES.some(template => template.id === id));
 
 const SendSchema = z.object({
-  templateId: z.string(),
+  templateId: activeTemplate,
   to: z.string().email(),
   vars: z.record(z.string(), z.unknown()).optional(),
 });
 
 const BroadcastSchema = z.object({
-  templateId: z.string(),
+  templateId: activeTemplate,
   vars: z.record(z.string(), z.unknown()).optional(),
 });
 

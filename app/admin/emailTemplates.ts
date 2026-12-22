@@ -20,7 +20,6 @@ export type EmailTemplateId =
   | "weekly-digest"
   | "featured-expiring"
   | "revenue-verified"
-  | "comment-received"
   | "custom-broadcast"
   | "directory-founder-invite";
 
@@ -36,7 +35,6 @@ export type EmailTrigger =
   | "weekly-cron"
   | "on-slot-expiring"
   | "on-revenue-verified"
-  | "on-comment"
   | "on-directory-crawl";
 
 export interface EmailTemplate {
@@ -451,28 +449,6 @@ export const TEMPLATES: EmailTemplate[] = [
       ],
       outro: [
         "Prefer to hide the exact figure? Switch the display to **rounded**, **range** or **hidden** in your profile. The badge stays verified either way.",
-      ],
-      reason: makerReason(v),
-    }),
-  }),
-
-  define({
-    id: "comment-received",
-    name: "New comment",
-    description: "Sent when a maker's product gets a new comment. Includes a reply CTA.",
-    trigger: "on-comment",
-    auto: false,
-    subject: (v) => `New comment on ${v.productName}`,
-    content: (v) => ({
-      preheader: `New comment on ${v.productName ?? "your product"}. Reply while it's live.`,
-      eyebrow: "New comment",
-      heading: "Someone left a comment.",
-      intro: [
-        `A new comment landed on **${v.productName ?? "your product"}**. Fast replies during a launch (under 10 minutes is the target) are one of the strongest signals in our ranking.`,
-      ],
-      cta: { label: "Read & reply", url: `${productPath(v)}#comments` },
-      outro: [
-        "Answer the question first, then thank them. If it's critical, reply calmly and publicly. Silence hurts more than criticism.",
       ],
       reason: makerReason(v),
     }),

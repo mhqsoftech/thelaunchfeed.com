@@ -114,7 +114,7 @@ export default function PrivacyPolicyPage() {
                 A. Account &amp; Identity Data
               </strong>
               <p>
-                When you authenticate via Neon Auth, Google OAuth, GitHub OAuth, or email magic links, we receive your email address, full name, avatar profile image, and username.
+                We use Better Auth for sign-in with a password, an email code, Google, or GitHub. We collect your email address and username, along with your name and profile image when provided.
               </p>
             </div>
 
@@ -170,7 +170,7 @@ export default function PrivacyPolicyPage() {
             We partner with reliable third-party infrastructure providers to operate the platform securely:
           </p>
           <ul className="list-disc pl-4 sm:pl-5 space-y-2">
-            <li><strong className="text-ink">Neon Database:</strong> Serverless PostgreSQL database hosting and authentication engine.</li>
+            <li><strong className="text-ink">Neon Database</strong> hosts our PostgreSQL database, including account and session records.</li>
             <li><strong className="text-ink">Vercel:</strong> Edge hosting, serverless computing, and CDN caching.</li>
             <li><strong className="text-ink">Resend:</strong> Transactional email dispatch for authentication and launch notifications.</li>
             <li><strong className="text-ink">Stripe &amp; Polar:</strong> Payment processing for paid spotlight slots and MRR telemetry verification.</li>
@@ -198,7 +198,7 @@ export default function PrivacyPolicyPage() {
               <tbody className="divide-y divide-hairline">
                 <tr className="bg-void">
                   <td className="p-2 sm:p-2.5 font-bold text-ink">Essential</td>
-                  <td className="p-2 sm:p-2.5 text-signal">better-auth.session_token</td>
+                  <td className="p-2 sm:p-2.5 text-signal">tlf.session_token or better-auth.session_token (including __Secure- variants)</td>
                   <td className="p-2 sm:p-2.5 font-sans text-ink-dim">User login authentication &amp; secure session validation</td>
                   <td className="p-2 sm:p-2.5 text-verified font-bold">Strictly Necessary</td>
                 </tr>
@@ -218,7 +218,7 @@ export default function PrivacyPolicyPage() {
                   <td className="p-2 sm:p-2.5 font-bold text-ink">Analytics</td>
                   <td className="p-2 sm:p-2.5 text-signal">_ga, _ga_* (Google)</td>
                   <td className="p-2 sm:p-2.5 font-sans text-ink-dim">Measures pageviews, bounce rates, and traffic referrals</td>
-                  <td className="p-2 sm:p-2.5 text-signal font-bold">Optional (Consent)</td>
+                  <td className="p-2 sm:p-2.5 text-signal font-bold">Optional (regional defaults)</td>
                 </tr>
                 <tr className="bg-void">
                   <td className="p-2 sm:p-2.5 font-bold text-ink">Heatmaps</td>

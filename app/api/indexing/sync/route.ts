@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runIndexingSync } from "@/lib/indexing";
-import { headers } from "next/headers";
-import { auth } from "@/lib/better-auth";
+import { getCurrentUser, isAdminUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +21,8 @@ export async function POST(req: NextRequest) {
       authorized = true;
     } else {
       // Check admin session
-      const reqHeaders = await headers();
-      const session = await auth.api.getSession({ headers: reqHeaders });
-      if (session?.user?.role === "ADMIN") {
+      const user = await getCurrentUser();
+      if (user && isAdminUser(user)) {
         authorized = true;
       }
     }

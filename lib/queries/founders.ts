@@ -1,3 +1,4 @@
+import { founderHandle } from "@/lib/founder-links";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { getFounderScore, type FounderLevelBase } from "@/lib/founder-score";
@@ -29,7 +30,13 @@ export type TopFounderItem = {
 const foundersCache = new Map<number, { data: TopFounderItem[]; timestamp: number }>();
 const FOUNDERS_CACHE_TTL_MS = 60_000; // 60s
 
+let foundersVersion = 0;
+export function getFoundersCacheVersion() {
+  return foundersVersion;
+}
+
 export function invalidateFoundersCache() {
+  foundersVersion++;
   foundersCache.clear();
 }
 
@@ -39,6 +46,7 @@ export const getTopFounders = cache(async function getTopFounders(limit: number 
     return cached.data;
   }
 
+  const requestedVersion = foundersVersion;
   const users = await prisma.user.findMany({
     where: {
       isProfilePublic: true,
@@ -73,7 +81,7 @@ export const getTopFounders = cache(async function getTopFounders(limit: number 
   });
 
   // Calculate scores for all users
-  const scoredFounders = users.map((u) => {
+  const scoredFounders = users.filter(u => founderHandle(u.username)).map((u) => {
     const productsCount = u.products.length;
     const totalVotes = u.products.reduce((acc, p) => acc + p.voteCount, 0);
     const votesGiven = (u as any)._count?.votes ?? 0;
@@ -86,7 +94,7 @@ export const getTopFounders = cache(async function getTopFounders(limit: number 
 
     return {
       id: u.id,
-      username: u.username || u.name.toLowerCase().replace(/\s+/g, ""),
+      username: u.username,
       name: u.name || u.username,
       title: u.title,
       image: u.image,
@@ -116,6 +124,8 @@ export const getTopFounders = cache(async function getTopFounders(limit: number 
     rank: idx + 1,
   }));
 
-  foundersCache.set(limit, { data: result, timestamp: Date.now() });
+  if (requestedVersion === foundersVersion) {
+    foundersCache.set(limit, { data: result, timestamp: Date.now() });
+  }
   return result;
 });

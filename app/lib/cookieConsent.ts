@@ -11,12 +11,16 @@ export type CookieConsentSettings = {
   version: string;
 };
 
+// Browsers can block localStorage. Keep the current tab's choice in that case.
+let tabChoice: CookieConsentSettings | null = null;
+
 /**
  * Reads user cookie consent from localStorage.
  * Returns null if the user hasn't made a choice yet.
  */
 export function getStoredConsent(): CookieConsentSettings | null {
   if (typeof window === "undefined") return null;
+  if (tabChoice) return tabChoice;
   try {
     const raw = localStorage.getItem(TLF_COOKIE_CONSENT_KEY);
     if (!raw) return null;
@@ -28,33 +32,6 @@ export function getStoredConsent(): CookieConsentSettings | null {
     // If invalid JSON, treat as no consent
   }
   return null;
-}
-
-/**
- * Updates Google Consent Mode v2 and Microsoft Clarity tracking states.
- */
-export function applyConsentToTrackers(settings: CookieConsentSettings) {
-  if (typeof window === "undefined") return;
-
-  const state = settings.analytics ? "granted" : "denied";
-
-  // Google Analytics / Google Consent Mode v2
-  if (typeof (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag === "function") {
-    (window as unknown as { gtag: (...args: unknown[]) => void }).gtag("consent", "update", {
-      analytics_storage: state,
-      ad_storage: "denied",
-      ad_user_data: "denied",
-      ad_personalization: "denied",
-    });
-  }
-
-  // Microsoft Clarity's current consent API also receives revocations.
-  if (typeof (window as unknown as { clarity?: (...args: unknown[]) => void }).clarity === "function") {
-    (window as unknown as { clarity: (...args: unknown[]) => void }).clarity("consentv2", {
-      ad_Storage: "denied",
-      analytics_Storage: state,
-    });
-  }
 }
 
 /**
@@ -71,8 +48,10 @@ export function saveConsent(analyticsGranted: boolean): CookieConsentSettings {
   if (typeof window !== "undefined") {
     try {
       localStorage.setItem(TLF_COOKIE_CONSENT_KEY, JSON.stringify(settings));
-    } catch {}
-    applyConsentToTrackers(settings);
+      tabChoice = null;
+    } catch {
+      tabChoice = settings;
+    }
     window.dispatchEvent(new CustomEvent(TLF_CONSENT_CHANGED_EVENT));
   }
 
@@ -84,6 +63,7 @@ export function saveConsent(analyticsGranted: boolean): CookieConsentSettings {
  */
 export function resetConsent() {
   if (typeof window !== "undefined") {
+    tabChoice = null;
     try {
       localStorage.removeItem(TLF_COOKIE_CONSENT_KEY);
     } catch {}

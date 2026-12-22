@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { lockIntake, ordersPaused } from "@/lib/directory-orders/settings";
 import { readOrder } from "@/lib/directory-orders/uploads";
 import { packages, pausedMessage } from "@/lib/directory-orders/shared";
-import { taskSlots, testClient, testProducts } from "@/lib/directory-orders/payment";
+import { taskSlots, directoryCheckout, testProducts } from "@/lib/directory-orders/payment";
 import { orderInput } from "@/lib/directory-orders/validation";
 
 export async function GET(request: Request) {
@@ -16,16 +16,20 @@ export async function GET(request: Request) {
     where: admin ? { status: "PAID" } : { ownerId: user.id, OR: [{ sessionId: { not: null } }, { amountCents: 0 }] },
     orderBy: { createdAt: "desc" },
     select: {
-      id: true, name: true, amountCents: true, quantity: true, paidAt: true, createdAt: true, status: true,
+      productId: true, id: true, name: true, amountCents: true, quantity: true, paidAt: true, createdAt: true, status: true,
       _count: { select: { tasks: { where: { stage: { in: ["SUBMITTED", "LIVE", "DECLINED"] } } } } },
     },
   });
-  return Response.json(orders, { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json(orders.map(({ productId, ...order }) => ({ ...order, test: Object.values(testProducts).includes(productId) })), { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {
   const { user, status } = await directoryAccess();
-  if (!user) return Response.json({ error: "Admin access required." }, { status });
+  if (!user) return Response.json({ error: "Please sign in to order." }, { status });
+  const originHeader = request.headers.get("origin");
+  if (originHeader && originHeader !== new URL(request.url).origin && originHeader !== process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "")) {
+    return Response.json({ error: "Invalid request origin." }, { status: 403 });
+  }
   const paused = () => Response.json({ error: pausedMessage }, { status: 409 });
   if (await ordersPaused()) return paused();
   if (Number(request.headers.get("content-length")) > 4_300_000) return Response.json({ error: "Use smaller images." }, { status: 413 });
@@ -44,9 +48,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "Use one logo and up to five screenshots." }, { status: 400 });
   }
   const admin = isAdminUser(user);
-  const client = admin ? null : testClient();
-  if (!admin && !client) return Response.json({ error: "Test checkout is unavailable." }, { status: 503 });
-  const productId = admin ? "admin" : testProducts[quantity];
+  const checkout = admin ? null : directoryCheckout(quantity);
+  if (!admin && !checkout) return Response.json({ error: "Directory checkout is temporarily unavailable." }, { status: 503 });
+  const productId = checkout?.productId ?? "admin";
   const amountCents = admin ? 0 : packages.find(p => p.quantity === quantity)!.price * 100;
   const order = await prisma.$transaction(async tx => {
     if (!await lockIntake(tx)) return null;
@@ -60,10 +64,10 @@ export async function POST(request: Request) {
     });
   });
   if (!order) return paused();
-  if (!client) return Response.json({ checkoutUrl: "/directory-orders?order=" + order.id });
+  if (!checkout) return Response.json({ checkoutUrl: "/directory-orders?order=" + order.id });
   const origin = new URL(process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").origin;
   try {
-    const session = await client.checkoutSessions.create({
+    const session = await checkout.client.checkoutSessions.create({
       product_cart: [{ product_id: productId, quantity: 1 }],
       billing_currency: "USD",
       feature_flags: { allow_discount_code: false, allow_currency_selection: false },
@@ -77,6 +81,6 @@ export async function POST(request: Request) {
     return Response.json({ checkoutUrl: session.checkout_url });
   } catch {
     await prisma.directoryOrder.updateMany({ where: { id: order.id, status: "PENDING" }, data: { status: "FAILED" } });
-    return Response.json({ error: "Could not start test checkout. Please try again." }, { status: 502 });
+    return Response.json({ error: "Could not start checkout. Please try again." }, { status: 502 });
   }
 }

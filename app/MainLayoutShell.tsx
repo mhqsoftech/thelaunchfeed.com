@@ -1,5 +1,6 @@
 "use client";
 
+import { founderPath } from "@/lib/founder-links";
 import React, { useState, useEffect, useRef } from "react";
 import Link, { useLinkStatus } from "next/link";
 import type { DirectoryEmbedItem } from "./actions/directoryEmbeds";
@@ -654,7 +655,7 @@ function ShellContent({
             {searchResults.founders.map((f) => (
               <li key={f.id}>
                 <Link
-                  href={`/founder/${f.username}`}
+                  href={founderPath(f.username)}
                   onClick={clearSearch}
                   className="flex items-center gap-3 p-3 rounded-[var(--radius-card)] border border-hairline bg-card hover:border-ink-faint transition-colors"
                 >
@@ -892,7 +893,7 @@ function ShellContent({
               ? Array.from({ length: 8 }).map((_, i) => <li key={i} className="h-10 rounded-lg bg-surface animate-pulse" />)
               : topFounders.slice(0, 25).map((f, i) => (
                   <li key={f.id || f.username}>
-                    <Link prefetch={false} href={`/founder/${f.username}`} className="group flex items-center gap-2.5 px-1.5 py-2 rounded-xl hover:bg-surface transition-colors">
+                    <Link prefetch={false} href={founderPath(f.username)} className="group flex items-center gap-2.5 px-1.5 py-2 rounded-xl hover:bg-surface transition-colors">
                       <span className={`grid size-6 place-items-center rounded-full border border-hairline bg-card font-mono text-[10px] ${i < 3 ? "text-signal font-bold" : "text-ink-faint"}`}>{i + 1}</span>
                       <Avatar src={f.image} name={f.name || f.username} size={30} round />
                       <span className="flex-1 min-w-0">

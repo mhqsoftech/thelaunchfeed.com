@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { crawlSite } from "../../lib/autofill/crawler";
 import { fetchGitHub, isGitHubUrl } from "../../lib/autofill/github";
-import { extractProduct } from "../../lib/autofill/extractor";
+import { directoryAccess } from "@/lib/directory-orders/access";
+import { extractDirectoryListing, extractProduct } from "../../lib/autofill/extractor";
 import { listCategories } from "../../actions/categories";
 
 export const runtime = "nodejs";
@@ -13,6 +14,7 @@ const AUTOFILL_UNAVAILABLE =
   "Autofill isn't available right now. Please enter your product details manually below.";
 
 const BodySchema = z.object({
+  directory: z.boolean().optional(),
   url: z
     .string()
     .trim()
@@ -30,6 +32,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
   }
 
+  if (parsed.directory) {
+    const { user, status } = await directoryAccess();
+    if (!user) return NextResponse.json({ error: "Sign in again to use autofill." }, { status });
+  }
   const url = parsed.url;
   const gitHubFirst = isGitHubUrl(url);
 
@@ -64,6 +70,11 @@ export async function POST(req: Request) {
         { error: "This site's robots.txt disallows crawling" },
         { status: 403 },
       );
+    }
+
+    if (parsed.directory) {
+      const data = await extractDirectoryListing(url, crawlExtra, ghExtra);
+      return NextResponse.json({ ok: true, data }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
     // Load the live category list so the AI is forced to pick one of them

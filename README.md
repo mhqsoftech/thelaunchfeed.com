@@ -90,7 +90,7 @@ flowchart TB
     end
     APP --> DB[("Postgres (Neon)<br/>via Prisma 7")]
     APP --> S3[("S3-compatible storage<br/>logos & screenshots")]
-    APP --> AUTH["Better Auth / Neon Auth<br/>Google · GitHub · magic link"]
+    APP --> AUTH["Better Auth<br/>Password · email code · Google · GitHub"]
     APP --> PAY["Dodo Payments"]
     APP --> MAIL["Resend email"]
     JOBS["lib/jobs — Postgres job queue<br/>publish · leaderboard · broadcast · indexing · audits"] --> DB
@@ -108,7 +108,7 @@ Background work runs on a **self-hosted Postgres job queue** (`lib/jobs`) rather
 | Framework | [Next.js 16](https://nextjs.org) (App Router, Turbopack), React 19, TypeScript |
 | Styling | Tailwind CSS 4, Geist Sans / Mono, Doto |
 | Data | PostgreSQL on [Neon](https://neon.tech), [Prisma 7](https://www.prisma.io) |
-| Auth | [Better Auth](https://www.better-auth.com) via Neon Auth (Google, GitHub, magic link) |
+| Auth | [Better Auth](https://www.better-auth.com) with Prisma and Neon Postgres (password, email code, Google and GitHub) |
 | Payments | [Dodo Payments](https://dodopayments.com) |
 | Email | [Resend](https://resend.com) |
 | Images | S3-compatible object storage, AVIF uploads, `next/og` + sharp for social cards |
@@ -157,22 +157,52 @@ npm run dev        # http://localhost:3000
 > [!TIP]
 > Scheduled jobs (publishing due launches, leaderboards, badge audits…) don't run during `npm run dev` unless you set `JOBS_INPROCESS=true`.
 
+## Account access and moderation
+
+The [sign-in page](app/handler/sign-in/page.tsx) uses the [Better Auth client](lib/auth-client.ts) for passwords, email codes, Google and GitHub. Sessions use the app's Prisma tables in Neon Postgres. Keep the same `APP_SECRET`, cookie prefix and database when deploying to preserve existing sessions. The server accepts current and earlier first-party cookie names. The former Neon Auth tables remain untouched and no migration is required for this change.
+
+In **Admin → Users**, find a user by email or handle, choose **Ban**, optionally add a private reason and confirm. **Account access → Banned** lists affected users. Choose **Unban** to restore sign-in. Admin accounts and the configured admin email are protected.
+
+Bans revoke sessions and prevent authenticated actions. Existing public content and profile visibility are preserved. Each access change uses the existing `AppSetting` table under `moderation.access.<userId>`. After an unban, the updated timestamp prevents previously issued sessions from being restored. The user must sign in again.
+
+Comments and replies still appear on product pages. They no longer trigger founder emails. Workers running this version skip previously queued comment notifications.
+
 ## Manual directory orders
 
-Directory submissions are admin-only pending Dodo review. The server checks access on the pricing and submission pages, order forms, APIs and proof downloads. Admins start private orders from `/pricing#directories` or `/admin#orders` and skip payment. The optional add-on in `/submit` opens the same form with the customer's launch details after the launch is queued. Each batch has its own checkout. The two packages cover 50 submissions for $49 within five business days or 110 for $99 within ten. The clock starts on confirmation and counts weekdays from the next UTC day. Deadlines cover submission only.
+Customers can order from `/pricing#directories` without launching, or add a separate batch in `/submit` and review a copy of their launch details. Each checkout covers one batch of 50 submissions for $49 within five business days or 110 for $99 within ten. Weekdays count from the next UTC day after payment confirmation. The deadlines cover submissions.
 
-### Test payments after approval
+The listing form uses the same server-side `OPENAI_API_KEY` and crawler as the launch form. Customers can paste a public website or GitHub repository and choose **Autofill details**. Review the suggested text and links before ordering. Upload images separately. Private instructions and authorization stay manual.
 
-- Set `DODO_PAYMENTS_ENV=test_mode`, a test `DODO_PAYMENTS_API_KEY` for THE LAUNCH FEED, and `NEXT_PUBLIC_APP_URL` for the running site. Product and brand IDs are in [payment.ts](lib/directory-orders/payment.ts). Directory orders never use the launch simulator or live checkout.
-- For automatic callbacks, configure the test endpoint `/api/webhooks/dodo` on a publicly reachable HTTPS site for `payment.succeeded` and `refund.succeeded`. Set `DODO_PAYMENTS_WEBHOOK_SECRET` to that endpoint's signing secret. The checkout return also checks the saved session against Dodo, so a buyer returning to localhost can activate an order with a test key alone.
-- The MCP connection manages the test products separately from the application's credentials. Review [Dodo’s merchant acceptance policy](https://docs.dodopayments.com/miscellaneous/merchant-acceptance) before considering real charges for human-delivered services.
-- Run `node --env-file=.env.local --import tsx --test tests/directory-orders.test.ts` after setting up the schema. Payment responses are simulated. The database tests use temporary records only when the configured database host is localhost.
+### Test checkout
+
+- Set `NEXT_PUBLIC_APP_URL` to the running site. Directory payments default to `DODO_DIRECTORY_ENV=test_mode` independently of launch payments. Set `DODO_DIRECTORY_API_KEY` to a test key for THE LAUNCH FEED. The MCP connection has separate credentials.
+- The test products are `pdt_0NuUlKdLygRYFGVVGeReg` for 50 and `pdt_0NuUlKegLW294eSGqYAwe` for 110. Both are one-time USD products. See [payment.ts](lib/directory-orders/payment.ts).
+- Register the public HTTPS endpoint `/api/webhooks/dodo` for `payment.succeeded` and `refund.succeeded`. Set `DODO_DIRECTORY_WEBHOOK_SECRET` to the endpoint’s signing secret. The browser return can also confirm a test payment on localhost with the test API key alone.
+- If the payment modes match, missing directory credentials fall back to `DODO_PAYMENTS_API_KEY` and `DODO_PAYMENTS_WEBHOOK_SECRET`. Without a matching key customers can preview the form from pricing and checkout stays disabled.
+- To switch later, set the live key and signing secret, `DODO_DIRECTORY_BRAND_ID`, `DODO_DIRECTORY_PRODUCT_ID_50`, `DODO_DIRECTORY_PRODUCT_ID_110` and `DODO_DIRECTORY_ENV=live_mode` together. Use separate test and production databases to keep simulated orders out of fulfillment.
+- Run `node --env-file=.env.local --import tsx --test tests/directory-*.test.ts` with the local database running. Tests simulate external services and restrict database writes to localhost.
 
 ### Fulfillment
 
-Admins can start either package at $0 from `/admin#orders` or the normal order form. Customer checkout remains disabled even if Dodo credentials are configured. The dashboard shows confirmed batches, customer briefs and the [directory catalog](lib/directory-orders/catalog.json). The catalog records sources and dates from [Submit by Hand](https://submitbyhand.com/directories). Public submission links were checked on December 20, 2026. Some forms require sign-in, and eligibility varies by product. Recheck fees, badges, reciprocal links and permission to submit on behalf of the owner. Choose another site if needed.
+Admins can start either package at $0 from `/admin#orders` or the normal order form. Use **Review directories** in an order or **Browse directories** from the queue to inspect the [directory catalog](lib/directory-orders/catalog.json). The [review log](docs/directory-review.md) covers 276 candidates. Only four have sufficient public evidence to consider for a suitable product. **Keep checkout in test mode until there are enough eligible destinations for each batch.**
 
-Assign each slot to a distinct domain. Attach a redacted PNG, JPEG or WebP of up to 4 MB to record a submission. Proof is stored privately in PostgreSQL and served only to the order owner and admins. Admins see updates at `/directory-orders` every five seconds while the page is visible. Changes to published or declined status preserve the original submission and proof.
+Only ready sites can receive new assignments. The initial ready group has public evidence of free representative access and no mandatory link. Check the live form each time. “Check form” is a shortlist for further verification. “Needs review” includes hidden conditions and inaccessible forms. “Excluded” covers conflicts and poor audience fit. Admins can verify new sites, approve candidates and suspend ready entries. Use a public rules page, a representative submission route and real sample listings. Reviews are stored under `directory.review.*` in `AppSetting` and expire in 60 days. Verify capacity for each audience before switching on live sales. A single directory rarely fits every product.
+
+**Work on** opens an unfinished slot. Compare the customer's exclusions and instructions with the proposed directory, then open its form. Copy individual public fields, submit manually, paste the redacted confirmation screenshot into the update form, review it and choose **Save and next**. The customer account email and private instructions stay out of the copy buttons.
+
+Assign each slot to a distinct domain. Attach a redacted PNG, JPEG or WebP of up to 4 MB to record a submission. Proof is stored privately in PostgreSQL and served only to the order owner and admins. Customers see updates at `/directory-orders` every five seconds while the page is visible. Changes to published or declined status preserve the original submission and proof.
+
+### Directory Assistant for admins
+
+1. Load [the extension folder](extensions/directory-assistant) with **Developer mode → Load unpacked** in Chrome 116 or newer. If using the ZIP, extract it first. Refresh `/admin#orders` after installation. Supported origins are thelaunchfeed.com, www.thelaunchfeed.com over HTTPS and localhost on port 3000 over HTTP.
+2. Open the order and pick a reviewed site. Check the customer's instructions and choose **Check existing listings** for a site-specific Google search. Search results may be incomplete. The dashboard also checks prior submissions and work in progress for this product URL across orders, keeping test purchases separate.
+3. Optionally choose **Write 3 descriptions** to request drafts from OpenAI using public product details. Check factual accuracy and edit the selected draft. Enable the extension for this task, open the reviewed form and choose **Fill empty fields** in the popup. The server rechecks the admin role and task. Verify the fields and submit manually. Images, account credentials, agreement checkboxes and CAPTCHA stay manual.
+4. Optional automatic capture watches for a visible confirmation on the same site for five minutes. Use **Stop automatic capture** to cancel. Otherwise choose **Capture visible proof now** or paste a screenshot. Review the preview and replace it with a redacted image if necessary before saving. No screenshot is saved to the order until the admin confirms the update.
+5. Use a tagged referral URL only where permitted. For a published task, enter cumulative sessions reported by the customer. Directory results show published listings divided by all published and declined decisions. Missing reports stay distinct from zero sessions. Dodo test orders are excluded.
+
+The [Listed Startups API](https://listedstartups.com/docs/agents) integration requires directory approval in the catalog first. It starts disabled pending review. Check the proposed public payload and duplicates before confirming publication. Dodo test purchases can only preview. A complimentary admin order can post a real listing. An uncertain POST response leaves a reservation in `AppSetting` under `directory.publish.*` to prevent a second publication. Check the destination before resolving it. Save evidence manually after a successful post.
+
+Run `node --import tsx --test tests/*.test.ts tests/*.test.mjs` for project tests including simulated browser actions. Database tests skip without the local database configuration.
 
 ## Scripts
 
