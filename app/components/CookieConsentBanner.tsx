@@ -6,9 +6,7 @@ import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
 import {
   getStoredConsent,
   saveConsent,
-  applyConsentToTrackers,
   TLF_OPEN_SETTINGS_EVENT,
-  type CookieConsentSettings,
 } from "@/app/lib/cookieConsent";
 
 export default function CookieConsentBanner() {
@@ -23,7 +21,6 @@ export default function CookieConsentBanner() {
 
     if (stored) {
       // User has already made a choice previously -> apply to trackers, do not prompt
-      applyConsentToTrackers(stored);
       setAnalyticsChecked(stored.analytics);
       setIsOpen(false);
     } else {
@@ -90,7 +87,7 @@ export default function CookieConsentBanner() {
 
         {/* Description Body */}
         <p className="text-[11px] text-ink-dim leading-relaxed font-sans">
-          Essential storage keeps sign-in and your theme working. Google Analytics and Microsoft Clarity are optional and load only after you allow analytics. We do not use advertising trackers.
+          Essential storage keeps sign-in and your theme working. We use Google Analytics to measure visits. Analytics cookies depend on your region and preferences. Microsoft Clarity heatmaps require your permission.
         </p>
 
         {/* Expandable Customization Section */}
@@ -124,7 +121,7 @@ export default function CookieConsentBanner() {
                   <span className="text-[9px] text-signal font-bold uppercase">[Optional]</span>
                 </div>
                 <p className="text-[10px] text-ink-dim font-sans leading-tight">
-                  Aggregated page views (GA4) and session heatmaps (Microsoft Clarity). Both scripts load only when allowed.
+                  Google Analytics can measure visits without cookies. Rejecting disables Google Analytics and denies cookie storage for Clarity.
                 </p>
               </div>
               <input

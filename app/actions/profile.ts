@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidateFoundersCache } from "@/lib/queries/founders";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -102,6 +103,8 @@ export async function updateProfile(input: UpdateProfileInput) {
   });
 
   revalidatePath("/profile");
+  invalidateFoundersCache();
+  revalidatePath("/founders");
   revalidatePath(`/founder/${updated.username}`);
 
   // Only public founder profiles with a launched product are indexable.
@@ -292,6 +295,7 @@ export async function updateUsername(rawUsername: string): Promise<{
   revalidatePath("/profile");
   revalidatePath(`/founder/${previous}`);
   revalidatePath(`/founder/${next}`);
+  invalidateFoundersCache();
   revalidatePath("/founders");
 
   return { username: next, previousUsername: previous };

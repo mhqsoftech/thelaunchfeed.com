@@ -3,18 +3,17 @@ import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { buildFounderViewWithSuggested, type ViewFounder } from "@/lib/queries/founderView";
 import { prisma } from "@/lib/db";
-import { founderLinks } from "@/lib/founder-links";
+import { founderLinks, founderPath } from "@/lib/founder-links";
 import { breadcrumb, SITE_NAME, SITE_URL, WEBSITE_ID } from "@/lib/seo/schema";
 import FounderClientView from "./FounderClientView";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
-const pathFor = (username: string) => `/founder/${encodeURIComponent(username)}`;
 
 const resolveFounder = cache(async (slug: string) => {
   const built = await buildFounderViewWithSuggested(slug);
   if (built) {
-    if (slug !== built.view.username) permanentRedirect(pathFor(built.view.username));
+    if (slug !== built.view.username) permanentRedirect(founderPath(built.view.username));
     return built;
   }
   const key = slug.trim().replace(/^@/, "");
@@ -30,7 +29,7 @@ const resolveFounder = cache(async (slug: string) => {
       },
       select: { username: true },
     });
-    if (current && current.username !== slug) permanentRedirect(pathFor(current.username));
+    if (current && current.username !== slug) permanentRedirect(founderPath(current.username));
   }
   return null;
 });
@@ -46,7 +45,7 @@ function profileMeta(f: ViewFounder) {
   const title = `${snippet(f.name, 40)} · ${snippet(names, 38)} | ${SITE_NAME}`;
   const summary = f.bio || `${f.name} launched ${names}. ${f.products[0].tagline}`;
   const description = snippet(summary.includes(f.name) ? summary : `${f.name} (${f.handle}) — ${summary}`, 160);
-  return { title, description, url: SITE_URL + pathFor(f.username) };
+  return { title, description, url: SITE_URL + founderPath(f.username) };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

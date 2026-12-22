@@ -3,7 +3,7 @@
  *
  *  Event jobs (enqueued by server actions via `emit`):
  *    email.send.requested · submission.created · submission.rejected
- *    product.launched · comment.posted · indexing.submit.requested
+ *    product.launched · indexing.submit.requested
  *    broadcast.launches · broadcast.leaderboard
  *
  *  Scheduled jobs (enqueued by lib/jobs/cron.ts, one per time slot):
@@ -45,6 +45,7 @@ export async function sendAndLog(input: {
   vars?: TemplateVars;
   trigger?: string;
 }) {
+  if (isCommentMail(input)) return { id: "skipped-comment", delivered: false, skipped: true };
   // Skip seed accounts — they never receive emails, even when their products rank.
   try {
     const recipient = input.toUserId
@@ -107,6 +108,10 @@ export async function sendAndLog(input: {
   }
 }
 
+function isCommentMail(input: { templateId: string; trigger?: string }) {
+  return input.templateId === "comment-received" || input.trigger === "on-comment";
+}
+
 /** Per-template on/off switch set in the admin panel. Missing rules default
  *  to enabled so a newly added template isn't silently suppressed. */
 async function isAutomationEnabled(templateId: string): Promise<boolean> {
@@ -123,6 +128,7 @@ async function sendGated(input: {
   vars?: Record<string, unknown>;
   trigger?: string;
 }) {
+  if (isCommentMail(input)) return { skipped: true, reason: "comment-emails-retired" };
   const { templateId, to, toUserId, vars, trigger } = input;
   if (trigger && trigger !== "manual" && trigger !== "broadcast") {
     if (!(await isAutomationEnabled(templateId))) {
@@ -355,28 +361,9 @@ export const registry: JobRegistry = {
     },
   },
 
-  /* ── comments ── */
+  // Drain jobs queued before comment notifications were retired without sending mail.
   "comment.posted": {
-    priority: 30,
-    run: async ({ commentId }) => {
-      const comment = await prisma.comment.findUnique({
-        where: { id: commentId },
-        include: { product: { include: { owner: true } } },
-      });
-      if (!comment) return { skipped: true };
-      if (comment.userId === comment.product.ownerId) return { skipped: true };
-      return sendGated({
-        templateId: "comment-received",
-        to: comment.product.owner.email,
-        toUserId: comment.product.owner.id,
-        trigger: "on-comment",
-        vars: {
-          productName: comment.product.name,
-          productSlug: comment.product.slug,
-          userName: comment.product.owner.name || comment.product.owner.username,
-        },
-      });
-    },
+    run: async () => ({ skipped: true, reason: "comment-emails-retired" }),
   },
 
   /* ── search indexing ── */

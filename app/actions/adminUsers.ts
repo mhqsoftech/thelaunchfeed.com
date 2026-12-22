@@ -1,6 +1,9 @@
 "use server";
 
-import { requireAdmin } from "@/lib/auth";
+import { z } from "zod";
+import { accessKey, accessPrefix, accessRecord } from "@/lib/account-access";
+import { invalidateFoundersCache } from "@/lib/queries/founders";
+import { isAdminUser, requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 
@@ -20,6 +23,9 @@ export type AdminUserData = {
   emailVerified: boolean;
   isProfilePublic: boolean;
   showRevenuePublic: boolean;
+  hasFounderPage: boolean;
+  ban: { since: string; reason: string } | null;
+  canBan: boolean;
   productCount: number;
   voteCount: number;
   commentCount: number;
@@ -33,34 +39,43 @@ export type AdminUserData = {
 export async function getAdminUsersAction(): Promise<AdminUserData[]> {
   await requireAdmin();
 
-  const users = await prisma.user.findMany({
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      username: true,
-      name: true,
-      email: true,
-      role: true,
-      title: true,
-      bio: true,
-      image: true,
-      websiteUrl: true,
-      twitterHandle: true,
-      githubHandle: true,
-      emailVerified: true,
-      isProfilePublic: true,
-      showRevenuePublic: true,
-      createdAt: true,
-      _count: {
-        select: {
-          products: true,
-          votes: true,
-          comments: true,
-          submissions: true,
+  const [users, settings] = await Promise.all([
+    prisma.user.findMany({
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        username: true,
+        name: true,
+        email: true,
+        role: true,
+        title: true,
+        bio: true,
+        image: true,
+        websiteUrl: true,
+        twitterHandle: true,
+        githubHandle: true,
+        emailVerified: true,
+        isProfilePublic: true,
+        showRevenuePublic: true,
+        createdAt: true,
+        products: { where: { status: "LIVE", launchedAt: { lte: new Date() } }, take: 1, select: { id: true } },
+        _count: {
+          select: {
+            products: true,
+            votes: true,
+            comments: true,
+            submissions: true,
+          },
         },
       },
-    },
-  });
+    }),
+    prisma.appSetting.findMany({ where: { key: { startsWith: accessPrefix } } }),
+  ]);
+  const bans = new Map<string, NonNullable<AdminUserData["ban"]>>();
+  for (const row of settings) {
+    const record = accessRecord.parse(row.value);
+    if (record.banned) bans.set(row.key, { since: row.updatedAt.toISOString(), reason: record.reason });
+  }
 
   return users.map((u) => ({
     id: u.id,
@@ -78,12 +93,50 @@ export async function getAdminUsersAction(): Promise<AdminUserData[]> {
     emailVerified: u.emailVerified,
     isProfilePublic: u.isProfilePublic,
     showRevenuePublic: u.showRevenuePublic,
+    hasFounderPage: u.isProfilePublic && u.products.length > 0,
+    ban: bans.get(accessKey(u.id)) ?? null,
+    canBan: !isAdminUser(u),
     productCount: u._count.products,
     voteCount: u._count.votes,
     commentCount: u._count.comments,
     submissionCount: u._count.submissions,
     createdAt: u.createdAt.toISOString(),
   }));
+}
+
+const changeAccess = z.object({
+  userId: z.string().min(1).max(256),
+  banned: z.boolean(),
+  reason: z.string().trim().max(500).optional(),
+}).strict();
+
+export async function setUserBanAction(
+  input: z.infer<typeof changeAccess>,
+): Promise<{ error: string } | { ban: AdminUserData["ban"] }> {
+  const admin = await requireAdmin();
+  const { userId, banned, reason } = changeAccess.parse(input);
+  if (userId === admin.id) return { error: "You cannot change your own access." };
+
+  const result = await prisma.$transaction(async tx => {
+    const target = await tx.user.findUnique({
+      where: { id: userId }, select: { role: true, email: true },
+    });
+    if (!target) return { error: "This user no longer exists." };
+    if (banned && isAdminUser(target)) return { error: "Admin accounts are protected." };
+
+    const key = accessKey(userId);
+    const current = await tx.appSetting.findUnique({ where: { key } });
+    const alreadyBanned = current ? accessRecord.parse(current.value).banned : false;
+    if (alreadyBanned === banned) return { error: "Access already changed. Refresh the user list." };
+
+    const value = { banned, actorId: admin.id, reason: banned ? reason ?? "" : "" };
+    const row = await tx.appSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
+    await tx.session.deleteMany({ where: { userId } });
+    return { ban: banned ? { since: row.updatedAt.toISOString(), reason: value.reason } : null };
+  }, { isolationLevel: "Serializable" });
+
+  revalidatePath("/admin");
+  return result;
 }
 
 /**
@@ -152,6 +205,7 @@ export async function updateUserProfileAdminAction(
   });
 
   revalidatePath("/admin");
+  invalidateFoundersCache();
   revalidatePath("/founders");
   return { success: true };
 }
@@ -214,6 +268,7 @@ export async function createUserAdminAction(data: {
   });
 
   revalidatePath("/admin");
+  invalidateFoundersCache();
   revalidatePath("/founders");
   return { success: true, user: newUser };
 }
@@ -270,6 +325,7 @@ export async function deleteUserAdminAction(
   const commentDelta = otherComments.reduce<Map<string, number>>((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map());
 
   await prisma.$transaction([
+    prisma.appSetting.deleteMany({ where: { key: accessKey(userId) } }),
     prisma.session.deleteMany({ where: { userId } }),
     prisma.account.deleteMany({ where: { userId } }),
     prisma.vote.deleteMany({ where: { userId } }),
@@ -285,6 +341,7 @@ export async function deleteUserAdminAction(
   ]);
 
   revalidatePath("/admin");
+  invalidateFoundersCache();
   revalidatePath("/founders");
   return { success: true, summary };
 }

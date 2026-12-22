@@ -97,9 +97,6 @@ export async function postComment(input: z.infer<typeof PostSchema>): Promise<Co
     data: { commentCount: { increment: 1 } },
   });
 
-  const { emit } = await import("@/lib/jobs");
-  await emit("comment.posted", { commentId: comment.id, productId: product.id });
-
   invalidateCommentsCache(parsed.productSlug);
   revalidatePath(`/product/${parsed.productSlug}`);
   return comment;

@@ -1,0 +1,286 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import ts from "typescript";
+import { z } from "zod";
+import * as sessionCookies from "../lib/session-cookies";
+import { TEMPLATES } from "../app/admin/emailTemplates";
+
+// Run the project's server functions with in-memory dependencies. No cookies,
+// provider credentials, network, or persistent database are needed.
+function isolated<T>(path: string, overrides: Record<string, unknown>): T {
+  const output = ts.transpileModule(readFileSync(path, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const modules: Record<string, unknown> = {
+    "@/lib/session-cookies": sessionCookies, zod: { z }, "next/cache": { revalidatePath() {} }, ...overrides,
+  };
+  const exports = {};
+  new Function("exports", "require", "process", output.outputText)(
+    exports, (key: string) => modules[key], { env: { RESEND_API_KEY: "fixture" } },
+  );
+  return exports as T;
+}
+
+function setup() {
+  const account = { id: "maker", role: "MAKER", email: "maker@example.test" };
+  const cutoff = new Date("2026-09-01");
+  const old = new Date("2026-08-01");
+  const fresh = new Date("2026-10-01");
+  let admin = true;
+  let setting: { value: unknown; updatedAt: Date } | null = null;
+  const revocations: string[] = [];
+  const db = {
+    user: { findUnique: async () => account },
+    session: {
+      deleteMany: async ({ where }: { where: { userId: string } }) => revocations.push(where.userId),
+      findFirst: async () => ({ user: account, createdAt: old }),
+    },
+    appSetting: {
+      findUnique: async () => setting,
+      upsert: async ({ create }: { create: { key: string; value: unknown } }) => {
+        assert.equal(create.key, "moderation.access.maker");
+        return setting = { value: create.value, updatedAt: cutoff };
+      },
+    },
+    $transaction: async (run: (tx: unknown) => Promise<unknown>) => run(db),
+  };
+  const base = { "@/lib/db": { prisma: db } };
+  const access = isolated<typeof import("../lib/account-access")>("lib/account-access.ts", base);
+  const actions = isolated<typeof import("../app/actions/adminUsers")>("app/actions/adminUsers.ts", {
+    ...base, "@/lib/account-access": access,
+    "@/lib/auth": {
+      requireAdmin: async () => {
+        if (!admin) throw Error("FORBIDDEN");
+        return { id: "admin" };
+      },
+      isAdminUser: (user: typeof account) => user.role === "ADMIN" || user.email === "owner@example.test",
+    },
+  });
+  const auth = (issued: Date | null) => isolated<typeof import("../lib/auth")>("lib/auth.ts", {
+    ...base, "@/lib/account-access": access,
+    react: { cache: (fn: unknown) => fn },
+    "next/headers": { cookies: () => ({ get: () => ({ value: "test" }) }), headers: () => ({}) },
+    "@/lib/better-auth": { auth: { api: {
+      getSession: async () => issued ? { user: account, session: { createdAt: issued } } : null,
+    } } },
+  });
+  return {
+    account, revocations, access, auth, old, fresh, base,
+    setAdmin: (value: boolean) => { admin = value; },
+    change: actions.setUserBanAction,
+  };
+}
+
+test("ban requires an admin and protects self, other admins, and the configured owner", async () => {
+  const { change, account, setAdmin, revocations } = setup();
+  const request = { userId: account.id, banned: true };
+  setAdmin(false);
+  await assert.rejects(change(request), /FORBIDDEN/);
+  setAdmin(true);
+  assert.ok("error" in await change({ ...request, userId: "admin" }));
+  await assert.rejects(change({ ...request, reason: "x".repeat(501) }));
+  account.role = "ADMIN";
+  assert.ok("error" in await change(request));
+  account.role = "MAKER";
+  account.email = "owner@example.test";
+  assert.ok("error" in await change(request));
+  assert.deepEqual(revocations, []);
+});
+
+test("ban blocks Better Auth and first-party session lookup until a fresh login", async () => {
+  const { change, access, auth, old, fresh, revocations } = setup();
+  const request = { userId: "maker", banned: true, reason: "  Repeated spam  " };
+  const primary = auth(old);
+  assert.equal((await primary.requireUser()).id, "maker");
+  const result = await change(request);
+  assert.ok("ban" in result && result.ban?.reason === "Repeated spam");
+  assert.deepEqual(revocations, ["maker"]);
+  assert.equal(await access.isAccessBlocked("maker"), true);
+  await assert.rejects(primary.requireUser(), /UNAUTHENTICATED/);
+  await assert.rejects(auth(null).requireUser(), /UNAUTHENTICATED/);
+  assert.ok("error" in await change(request));
+  assert.deepEqual(await change({ userId: "maker", banned: false }), { ban: null });
+  assert.equal(await access.isAccessBlocked("maker"), false);
+  await assert.rejects(primary.requireUser(), /UNAUTHENTICATED/);
+  assert.equal((await auth(fresh).requireUser()).id, "maker");
+});
+
+test("Better Auth refuses new sessions while an account is banned", async () => {
+  const { change, access, account } = setup();
+  const { auth } = isolated<{auth: {databaseHooks: {session: {create: {
+    before: (data: {userId: string}) => Promise<void>;
+  }}}}}>("lib/better-auth.ts", {
+    "./account-access": access, "./db": { prisma: {} },
+    "better-auth": { betterAuth: (config: unknown) => config },
+    "better-auth/api": { APIError: { from: (code: string) => Error(code) } },
+    "better-auth/adapters/prisma": { prismaAdapter: () => ({}) },
+    "better-auth/next-js": { nextCookies: () => ({}) },
+    "better-auth/plugins": { emailOTP: () => ({}) },
+    resend: { Resend: class {} },
+  });
+  const before = auth.databaseHooks.session.create.before;
+  await change({ userId: account.id, banned: true });
+  await assert.rejects(before({ userId: account.id }), /FORBIDDEN/);
+  await change({ userId: account.id, banned: false });
+  await before({ userId: account.id });
+});
+
+test("comments and replies still save and increment counts without scheduling notifications", async () => {
+  let count = 0;
+  const { postComment } = isolated<typeof import("../app/actions/comments")>("app/actions/comments.ts", {
+    "@/lib/auth": { requireUser: async () => ({ id: "visitor" }) },
+    "@/lib/db": { prisma: {
+      product: { findUnique: async () => ({ id: "product" }), update: async () => { count++; } },
+      comment: { create: async ({ data }: {data: object}) => ({ ...data, id: "entry" }) },
+    } },
+    "@/lib/jobs": { emit: () => assert.fail("No comment notifications") },
+  });
+  for (const parentId of [undefined, "first"]) {
+    const result = await postComment({ productSlug: "demo", body: "Hello", parentId });
+    assert.equal(result.parentId, parentId);
+  }
+  assert.equal(count, 2);
+});
+
+test("old comment events and mail jobs drain silently, unrelated mail still dispatches", async () => {
+  assert.ok(!TEMPLATES.some(t => String(t.id) === "comment-received"));
+  let sent = 0;
+  const { registry, sendAndLog } = isolated<typeof import("../lib/jobs/handlers")>("lib/jobs/handlers.ts", {
+    resend: { Resend: class { emails = { send: async () => { sent++; return { data: {id: "ok"} }; } }; } },
+    "@/lib/db": { prisma: {
+      user: { findUnique: async () => ({ isSeed: false }) },
+      emailLog: { create: async () => ({ id: "test" }), update: async () => {} },
+    } },
+    "@/app/admin/emailTemplates": { getTemplate: () => ({ subject: () => "", render: () => "", text: () => "" }) },
+  });
+  const mail = { templateId: "comment-received", to: "maker@example.test" };
+  await registry["comment.posted"]!.run({ commentId: "old", productId: "demo" });
+  await registry["email.send.requested"]!.run(mail);
+  await sendAndLog({ ...mail, templateId: "welcome", trigger: "on-comment" });
+  assert.equal(sent, 0);
+  await registry["email.send.requested"]!.run({ ...mail, templateId: "welcome", trigger: "manual" });
+  assert.equal(sent, 1);
+});
+
+test("existing first-party cookies resolve only unexpired app sessions and ignore retired cookies", async () => {
+  const { readSessionCookie, appSessionTokens } = sessionCookies;
+  for (const name of ["tlf.session_token", "__Secure-tlf.session_token", "better-auth.session_token", "__Secure-better-auth.session_token"]) {
+    const value = readSessionCookie({ get: key => key === name ? { value: "s%3Aissued.signature" } : undefined });
+    assert.ok(value);
+    assert.ok(appSessionTokens(value).includes("issued"));
+  }
+  assert.deepEqual(appSessionTokens("%zz"), []);
+  let cookie = "neon-auth.session_token";
+  let calls = 0;
+  const auth = isolated<typeof import("../lib/auth")>("lib/auth.ts", {
+    react: { cache: (fn: unknown) => fn },
+    "next/headers": {
+      cookies: () => ({ get: (key: string) => key === cookie ? { value: "issued" } : undefined }),
+      headers: () => ({}),
+    },
+    "@/lib/better-auth": { auth: { api: { getSession: async () => { calls++; return null; } } } },
+    "@/lib/db": { prisma: { session: {
+      findFirst: async ({where}: {where: {token: {in: string[]}; expiresAt: {gt: Date}}}) => {
+        calls++;
+        assert.deepEqual(Object.keys(where).sort(), ["expiresAt", "token"]);
+        assert.deepEqual(where.token.in, ["issued"]);
+        assert.ok(where.expiresAt.gt instanceof Date);
+        return null;
+      },
+    } } },
+  });
+  assert.equal(await auth.resolveCurrentUser(), null);
+  cookie = "__Secure-neon-auth.session_token";
+  assert.equal(await auth.resolveCurrentUser(), null);
+  assert.equal(calls, 0);
+  cookie = "better-auth.session_token";
+  assert.equal(await auth.resolveCurrentUser(), null);
+  assert.equal(calls, 2);
+});
+
+test("a previously issued Better Auth cookie survives restart and sign-out leaves a second session valid", async () => {
+  const { betterAuth } = await import("better-auth");
+  const { memoryAdapter } = await import("better-auth/adapters/memory");
+  const { NextResponse } = await import("next/server");
+  const store = {
+    user: [] as { id: string }[], session: [] as { token: string }[],
+    account: [], verification: [],
+  };
+  const createAuth = () => betterAuth({
+    baseURL: "https://example.test", secret: "temporary-secret-fixture-c65166ed-e103-4a60-b286",
+    database: memoryAdapter(store), emailAndPassword: { enabled: true },
+    advanced: { cookiePrefix: "tlf", useSecureCookies: true },
+  });
+  const before = createAuth();
+  const credentials = { email: "maker@example.test", password: "Fixture-password-2468" };
+  const signup = await before.api.signUpEmail({ body: { ...credentials, name: "Maker" }, asResponse: true });
+  const login = await before.api.signInEmail({ body: credentials, asResponse: true });
+  assert.equal(signup.status, 200);
+  assert.equal(login.status, 200);
+  assert.equal(store.session.length, 2);
+  const first = signup.headers.get("set-cookie")!.split(";")[0];
+  const second = login.headers.get("set-cookie")!.split(";")[0];
+  assert.ok(first.startsWith("__Secure-tlf.session_token="));
+  let cookie = first;
+  const headers = () => new Headers({ cookie });
+  const deps = {
+    react: { cache: (fn: unknown) => fn },
+    "next/server": { NextResponse },
+    "next/headers": {
+      headers, cookies: () => ({ get: (name: string) => cookie.startsWith(name + "=")
+        ? { value: cookie.slice(name.length + 1) } : undefined }),
+    },
+    "@/lib/better-auth": { auth: createAuth() },
+    "@/lib/account-access": { isAccessBlocked: async () => false },
+    "@/lib/db": { prisma: {
+      user: { findUnique: async ({ where }: { where: { id: string } }) => store.user.find(u => u.id === where.id) },
+      session: {
+        findFirst: async () => null,
+        deleteMany: async ({ where }: { where: { token: { in: string[] } } }) => {
+          const index = store.session.findIndex(s => where.token.in.includes(s.token));
+          assert.ok(index >= 0);
+          store.session.splice(index, 1);
+        },
+      },
+    } },
+  };
+  const app = isolated<typeof import("../lib/auth")>("lib/auth.ts", deps);
+  const logout = isolated<typeof import("../app/api/auth/sign-out/route")>("app/api/auth/sign-out/route.ts", deps);
+  assert.equal((await app.requireUser()).id, store.user[0].id);
+  assert.equal((await logout.GET()).status, 405);
+  assert.equal(store.session.length, 2);
+  const response = await logout.POST();
+  assert.equal(response.status, 200);
+  for (const name of sessionCookies.sessionCookieNames) assert.equal(response.cookies.get(name)?.maxAge, 0);
+  assert.equal(store.session.length, 1);
+  assert.equal(await app.resolveCurrentUser(), null);
+  cookie = second;
+  assert.equal((await app.requireUser()).id, store.user[0].id);
+});
+
+test("a returning email-code user keeps their app ID without a password or linked social account", async () => {
+  const { betterAuth } = await import("better-auth");
+  const { memoryAdapter } = await import("better-auth/adapters/memory");
+  const { emailOTP } = await import("better-auth/plugins");
+  const email = "returning@example.test";
+  const user = { id: "existing", name: "Returning", email, emailVerified: true, createdAt: new Date(), updatedAt: new Date() };
+  const store = { user: [user], account: [], session: [], verification: [] };
+  let code = "";
+  const createAuth = () => betterAuth({
+    baseURL: "https://example.test", secret: "temporary-secret-fixture-c65166ed-e103-4a60-b286",
+    database: memoryAdapter(store), emailAndPassword: { enabled: true },
+    advanced: { cookiePrefix: "tlf", useSecureCookies: true },
+    plugins: [emailOTP({ otpLength: 6, expiresIn: 300, sendVerificationOTP: async ({ otp }) => { code = otp; } })],
+  });
+  const app = createAuth();
+  await app.api.sendVerificationOTP({ body: { email, type: "sign-in" } });
+  assert.ok(code);
+  const login = await app.api.signInEmailOTP({ body: { email, otp: code }, asResponse: true });
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("set-cookie")!.split(";")[0];
+  const session = await createAuth().api.getSession({ headers: new Headers({ cookie }) });
+  assert.equal(session?.user.id, user.id);
+  assert.equal(store.user.length, 1);
+  assert.equal(store.account.length, 0);
+});

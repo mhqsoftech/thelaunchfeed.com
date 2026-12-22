@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { reconcileOrder } from "@/lib/directory-orders/payment";
+import { directoryWebhookSecret, reconcileOrder } from "@/lib/directory-orders/payment";
 import crypto from "crypto";
 import { activatePlacementSlot, PlacementTier } from "@/lib/dodopayments";
 import { prisma } from "@/lib/db";
@@ -48,11 +48,14 @@ export async function POST(req: Request) {
     const secret = process.env.DODO_PAYMENTS_WEBHOOK_SECRET || process.env.DODO_WEBHOOK_SECRET;
 
     // Fail closed: without a configured secret, do not activate anything.
-    if (!secret) {
+    const directorySecret = directoryWebhookSecret();
+    if (!secret && !directorySecret) {
       console.error("[api/webhooks/dodo] DODO_PAYMENTS_WEBHOOK_SECRET not configured — rejecting");
       return NextResponse.json({ error: "WEBHOOK_NOT_CONFIGURED" }, { status: 503 });
     }
-    if (!verifyDodoSignature(rawBody, req.headers, secret)) {
+    const launchVerified = !!secret && verifyDodoSignature(rawBody, req.headers, secret);
+    const directoryVerified = !!directorySecret && verifyDodoSignature(rawBody, req.headers, directorySecret);
+    if (!launchVerified && !directoryVerified) {
       return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 401 });
     }
 
@@ -69,18 +72,21 @@ export async function POST(req: Request) {
     // Directory payments have their own order table and never activate launch slots.
     const directoryId = data.metadata?.directoryOrderId;
     if (eventType === "payment.succeeded" && typeof directoryId === "string") {
+      if (!directoryVerified) return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 401 });
       const order = await prisma.directoryOrder.findUnique({ where: { id: directoryId } });
       if (order && order.status === "PENDING" && !(await reconcileOrder(order))) {
         return NextResponse.json({ error: "PAYMENT_NOT_CONFIRMED" }, { status: 503 });
       }
       return NextResponse.json({ received: true });
     }
-    if (eventType === "refund.succeeded" && typeof data.payment_id === "string") {
+    if (directoryVerified && eventType === "refund.succeeded" && typeof data.payment_id === "string") {
       const order = await prisma.directoryOrder.findUnique({ where: { paymentId: data.payment_id } });
       if (order) await reconcileOrder(order);
       return NextResponse.json({ received: true });
     }
 
+    // A separate test webhook must never activate a real placement.
+    if (!launchVerified) return NextResponse.json({ received: true });
     if (
       eventType === "payment.succeeded" ||
       eventType === "checkout.session.completed" ||

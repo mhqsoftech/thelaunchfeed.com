@@ -1,4 +1,6 @@
 import "server-only";
+import { APIError } from "better-auth/api";
+import { isAccessBlocked } from "./account-access";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
@@ -134,6 +136,18 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          if (await isAccessBlocked(session.userId)) {
+            throw APIError.from("FORBIDDEN", {
+              code: "BANNED_USER",
+              message: "This account has been banned. Contact support if you think this is a mistake.",
+            });
+          }
+        },
+      },
+    },
     user: {
       create: {
         before: async (user) => {

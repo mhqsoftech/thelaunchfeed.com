@@ -1,3 +1,4 @@
+import { founderHandle } from "@/lib/founder-links";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getFounderScore } from "@/lib/founder-score";
@@ -88,7 +89,7 @@ export async function GET(req: Request) {
       makerName: p.owner.isProfilePublic ? p.owner.name || p.owner.username : "",
     }));
 
-    const formattedFounders = users.map((u) => {
+    const formattedFounders = users.filter(u => founderHandle(u.username)).map((u) => {
       const productsCount = u.products.length;
       const totalVotes = u.products.reduce((acc, p) => acc + p.voteCount, 0);
       const votesGiven = (u as any)._count?.votes ?? 0;
@@ -101,7 +102,7 @@ export async function GET(req: Request) {
 
       return {
         id: u.id,
-        username: u.username || u.name.toLowerCase().replace(/\s+/g, ""),
+        username: u.username,
         name: u.name || u.username,
         title: u.title || "Independent Builder",
         image: u.image,

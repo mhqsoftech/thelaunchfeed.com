@@ -1,5 +1,6 @@
 "use client";
 
+import { founderPath } from "@/lib/founder-links";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -226,8 +227,8 @@ export default function CategoryClientView({
 
                     {/* Metadata strip: Maker, Launch date, Verified revenue, Tags */}
                     <div className="flex items-center gap-2 sm:gap-3 mt-1 text-[10px] sm:text-xs flex-wrap">
-                      <Link
-                        href={`/founder/${prod.owner.username}`}
+                      {prod.owner.username && <><Link
+                        href={founderPath(prod.owner.username)}
                         className="text-ink-faint hover:text-ink font-mono truncate flex items-center gap-1 transition-colors"
                       >
                         {prod.owner.image && (
@@ -240,7 +241,7 @@ export default function CategoryClientView({
                         <span>{prod.owner.name || `@${prod.owner.username}`}</span>
                       </Link>
 
-                      <span className="text-hairline">·</span>
+                      <span className="text-hairline">·</span></>}
                       <time
                         dateTime={new Date(prod.launchedAt).toISOString()}
                         className="text-ink-faint font-mono text-[10px]"

@@ -1,0 +1,102 @@
+/* Scope the viewport and portalled dialogs to the admin route. */
+html:has(.admin-workspace),
+body:has(.admin-workspace),
+body:has(.admin-workspace) * {
+  scrollbar-width: none;
+}
+html:has(.admin-workspace)::-webkit-scrollbar,
+body:has(.admin-workspace)::-webkit-scrollbar,
+body:has(.admin-workspace) *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.admin-workspace {
+  --panel-line: color-mix(in srgb, var(--color-hairline) 72%, transparent);
+  --panel-shadow: 0 2px 3px rgb(0 0 0 / .025), 0 8px 26px rgb(0 0 0 / .035);
+  --color-ink-faint: color-mix(in srgb, var(--color-ink-dim) 88%, var(--color-void));
+}
+.admin-workspace :is(header, aside, nav) { border-color: var(--panel-line); }
+.admin-workspace > header :is(a, button):is(.h-8, .h-9) {
+  border-radius: .8rem;
+  min-height: 2.2rem;
+}
+.admin-workspace aside nav :is(button, a)[aria-current]::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  width: 3px;
+  height: 55%;
+  background: var(--color-signal);
+  border-radius: 0 8px 8px 0;
+}
+.admin-workspace main {
+  background: radial-gradient(ellipse 65% 25rem at 100% 0, color-mix(in srgb, var(--color-signal) 4%, transparent), transparent), var(--color-void);
+  scroll-padding: 1.25rem;
+}
+.admin-workspace main > div { margin-inline: auto; width: min(100%, 92rem); }
+.admin-content { padding-bottom: 2rem; }
+.admin-content :is(.shadow-card, .rounded-xl.bg-card.border) {
+  border-radius: 1.05rem;
+  box-shadow: var(--panel-shadow);
+}
+.admin-content .bg-card.border-hairline { border-color: var(--panel-line); }
+.admin-content :is(h2, h3) { letter-spacing: -.018em; text-wrap: balance; }
+.admin-content :is(h2, h3).uppercase { text-transform: none; }
+.admin-content :is(input, textarea, select):where(.border) {
+  border-radius: .7rem;
+  min-width: 0;
+  max-width: 100%;
+  transition: background-color .15s, box-shadow .15s, border-color .15s;
+}
+.admin-content :is(input, textarea, select):where(.border):focus {
+  border-color: var(--color-signal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-signal) 12%, transparent);
+}
+.admin-workspace button:enabled { cursor: pointer; }
+.admin-content :is(button, a).rounded-md { border-radius: .65rem; }
+.admin-workspace .bg-signal.text-white { color: var(--color-on-signal); }
+.admin-content table { border-collapse: separate; border-spacing: 0; }
+.admin-content table th {
+  background-color: var(--color-surface);
+  font-weight: 600;
+  color: var(--color-ink-dim);
+  padding-block: .8rem;
+}
+.admin-content table tbody tr + tr > td { border-top: 1px solid var(--panel-line); }
+.admin-content table tbody tr:where(:hover, :focus-within) {
+  background-color: color-mix(in srgb, var(--color-signal) 4%, var(--color-card));
+}
+.admin-content table td { padding-block: .85rem; }
+.admin-content table :is(th, td):first-child { padding-inline-start: 1.1rem; }
+.admin-content table :is(th, td):last-child { padding-inline-end: 1.1rem; }
+.admin-content .admin-metric {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-card);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--panel-line);
+  border-radius: 1.1rem;
+}
+.admin-content .admin-metric:first-child {
+  background: linear-gradient(125deg, var(--color-signal-dim), var(--color-card));
+}
+.admin-metric::after {
+  content: "";
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  width: 90px;
+  height: 80px;
+  background: radial-gradient(currentColor 1px, transparent 1.5px) 0 0 / 7px 7px;
+  mask-image: linear-gradient(135deg, transparent 20%, black);
+  opacity: .15;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .admin-workspace main { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .admin-content :is(input, select, textarea):where(.border) { font-size: 1rem; }
+  .admin-content table td { padding-block: .65rem; }
+  .admin-content :is(.overflow-x-auto, .overflow-auto) { overscroll-behavior-inline: contain; }
+}

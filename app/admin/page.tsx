@@ -1,6 +1,7 @@
 import { connection } from "next/server";
-import { getCurrentUser, isAdminUser } from "@/lib/auth";
-import catalog from "@/lib/directory-orders/catalog.json";
+import { directoryAccess } from "@/lib/directory-orders/access";
+import { isAdminUser } from "@/lib/auth";
+import { getCatalog } from "@/lib/directory-orders/catalog";
 import AdminClientView from "./AdminClientView";
 
 export const metadata = {
@@ -11,7 +12,7 @@ export const metadata = {
 
 export default async function AdminPage() {
   await connection();
-  const user = await getCurrentUser();
+  const {user} = await directoryAccess();
   const adminId = user && isAdminUser(user) ? user.id : null;
-  return <AdminClientView adminId={adminId} directoryCatalog={adminId ? catalog : []} />;
+  return <AdminClientView adminId={adminId} directoryCatalog={adminId ? await getCatalog() : []} />;
 }

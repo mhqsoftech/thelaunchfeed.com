@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidateFoundersCache } from "@/lib/queries/founders";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
@@ -114,6 +115,7 @@ export async function toggleSectionDelist(
 
   revalidatePath("/");
   revalidatePath("/admin");
+  invalidateFoundersCache();
   revalidatePath("/founders");
   revalidatePath("/category");
   revalidatePath("/submit");
@@ -152,6 +154,7 @@ export async function delistAllSections(): Promise<{
 
   revalidatePath("/");
   revalidatePath("/admin");
+  invalidateFoundersCache();
   revalidatePath("/founders");
   revalidatePath("/category");
   revalidatePath("/submit");
@@ -184,6 +187,7 @@ export async function restoreAllSections(): Promise<{
 
   revalidatePath("/");
   revalidatePath("/admin");
+  invalidateFoundersCache();
   revalidatePath("/founders");
   revalidatePath("/category");
   revalidatePath("/submit");
@@ -229,6 +233,7 @@ export async function unpublishAllProductsFromFeeds(): Promise<{
 
   revalidatePath("/");
   revalidatePath("/admin");
+  invalidateFoundersCache();
   revalidatePath("/founders");
   revalidatePath("/category");
   revalidatePath("/submit");
@@ -260,6 +265,7 @@ export async function publishAllArchivedProductsToFeeds(): Promise<{
 
   revalidatePath("/");
   revalidatePath("/admin");
+  invalidateFoundersCache();
   revalidatePath("/founders");
   revalidatePath("/category");
   revalidatePath("/submit");
@@ -333,6 +339,7 @@ export async function purgeAllSeedData(): Promise<{ success: boolean; message: s
   // Revalidate routes
   revalidatePath("/");
   revalidatePath("/admin");
+  invalidateFoundersCache();
   revalidatePath("/founders");
   revalidatePath("/category");
   revalidatePath("/submit");

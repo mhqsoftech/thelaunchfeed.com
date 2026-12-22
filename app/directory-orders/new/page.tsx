@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import MainLayoutShell from "@/app/MainLayoutShell";
 import { directoryAccess } from "@/lib/directory-orders/access";
+import { isAdminUser } from "@/lib/auth";
+import { directoryCheckout, directoryMode } from "@/lib/directory-orders/payment";
 import { ordersPaused } from "@/lib/directory-orders/settings";
 import { prisma } from "@/lib/db";
-import { packages, pausedMessage } from "@/lib/directory-orders/shared";
+import { orderFormPath, packages, pausedMessage } from "@/lib/directory-orders/shared";
 import { webUrl, type Listing } from "@/lib/directory-orders/validation";
 import OrderForm from "./OrderForm";
 
@@ -13,10 +15,12 @@ export const metadata = { title: "Order manual submissions", robots: { index: fa
 export default async function NewOrder({ searchParams }: { searchParams: Promise<{ count?: string; submission?: string }> }) {
   const { count, submission } = await searchParams;
   const { user } = await directoryAccess();
-  if (!user) notFound();
   const plan = packages.find(p => p.quantity === Number(count));
   if (!plan) redirect("/pricing#directories");
-  if (await ordersPaused()) return <MainLayoutShell rails={false}>
+  if (!user) redirect("/login?redirect=" + encodeURIComponent(orderFormPath(plan.quantity, submission)));
+  const admin = isAdminUser(user);
+  const paused = await ordersPaused();
+  if (paused) return <MainLayoutShell rails={false}>
     <div className="max-w-xl mx-auto my-16 text-center bg-card border border-hairline p-10 rounded-2xl space-y-5">
       <h1 className="text-2xl font-semibold tracking-tight">{pausedMessage}</h1>
       <Link className="inline-block text-signal" href="/directory-orders">View existing orders →</Link>
@@ -48,7 +52,7 @@ export default async function NewOrder({ searchParams }: { searchParams: Promise
       <h1 className="mt-5 text-3xl sm:text-4xl font-semibold tracking-tight">Prepare your listing</h1>
       <p className="mt-2 mb-7 text-ink-dim text-sm">{source ? "Review the details copied from your launch. Edits here apply only to this order." :
         "We’ll use these details for directory submissions. This order won’t create a Launch Feed listing."}</p>
-      <OrderForm {...plan} submissionId={submission} listing={listing} name={source?.name ?? ""}
+      <OrderForm {...plan} admin={admin} available={admin || !!directoryCheckout(plan.quantity)} test={directoryMode() === "test_mode"} submissionId={submission} listing={listing} name={source?.name ?? ""}
         websiteUrl={source?.websiteUrl ?? ""} brief={(source?.description || field(d.overviewPitch)).slice(0, 5000)} />
       {source && <Link className="text-sm text-ink-dim underline" href="/profile?tab=products">Skip this add-on and view my launch</Link>}
     </div>

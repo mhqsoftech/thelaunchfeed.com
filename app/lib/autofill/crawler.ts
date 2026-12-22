@@ -314,9 +314,34 @@ function extractSocials(html: string): string[] {
   ];
   while ((m = re.exec(html))) {
     const href = m[1] || m[2];
-    for (const p of patterns) if (p.test(href)) hrefs.add(href.split("?")[0]);
+    for (const p of patterns) if (p.test(href)) {
+      // A YouTube watch link needs its video ID.
+      const video = href.match(/^https?:\/\/(?:www\.)?youtube\.com\/watch\?v=[\w-]+/i);
+      hrefs.add(video?.[0] ?? href.split("?")[0]);
+    }
   }
   return Array.from(hrefs).slice(0, 30);
+}
+
+// Keep published listing links even when the page text has no visible URL.
+export function listingLinks(page: CrawledPage): string[] {
+  const links = new Set<string>();
+  for (const match of (page.html ?? "").matchAll(/<(a|iframe)\b[^>]*>/gi)) {
+    const href = attr(match[0], match[1].toLowerCase() === "a" ? "href" : "src");
+    const link = absolutize(page.url, href?.replace(/&amp;/gi, "&"));
+    if (!link || link.length > 2048 || !/^https?:\/\//i.test(link)) continue;
+    const url = new URL(link);
+    if (url.username || url.password) continue;
+    if (/(?:^|[./#_-])(demo|pricing|plans|press|media-kit|press-kit|brand-kit)(?:[./#_-]|$)/i.test(url.pathname + url.hash) ||
+        /(^|\.)(loom\.com|vimeo\.com|youtube\.com|youtu\.be)$/i.test(url.hostname)) {
+      const video = url.searchParams.get("v");
+      url.search = "";
+      if (video && /(^|\.)youtube\.com$/i.test(url.hostname)) url.searchParams.set("v", video);
+      links.add(url.href);
+    }
+    if (links.size >= 20) break;
+  }
+  return [...links];
 }
 
 function absolutize(base: string, href?: string): string | undefined {

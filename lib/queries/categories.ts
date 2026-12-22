@@ -53,7 +53,7 @@ export async function getCategoryBySlug(slug: string) {
             launchedAt: true,
             tags: true,
             owner: {
-              select: { username: true, name: true, image: true },
+              select: { username: true, name: true, image: true, isProfilePublic: true },
             },
             revenue: {
               select: { isVerified: true, mrrCents: true },
@@ -91,7 +91,7 @@ export async function getCategoryBySlug(slug: string) {
               launchedAt: true,
               tags: true,
               owner: {
-                select: { username: true, name: true, image: true },
+                select: { username: true, name: true, image: true, isProfilePublic: true },
               },
               revenue: {
                 select: { isVerified: true, mrrCents: true },
@@ -108,6 +108,8 @@ export async function getCategoryBySlug(slug: string) {
       ...category,
       products: category.products.map((p) => ({
         ...p,
+        owner: p.owner.isProfilePublic && p.launchedAt <= new Date()
+          ? p.owner : { name: "", username: "", image: null, isProfilePublic: false },
         websiteUrl: formatProductWebsiteUrl(p.websiteUrl),
       })),
     };

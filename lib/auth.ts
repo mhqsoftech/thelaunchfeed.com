@@ -1,8 +1,9 @@
 import { cache } from "react";
 import { headers, cookies } from "next/headers";
 import { prisma } from "@/lib/db";
+import { isAccessBlocked } from "@/lib/account-access";
 import { auth } from "@/lib/better-auth";
-import { syncNeonAuthSession } from "@/lib/neon-auth-sync";
+import { appSessionTokens, readSessionCookie } from "@/lib/session-cookies";
 import type { User } from "@prisma/client";
 
 /**
@@ -11,94 +12,43 @@ import type { User } from "@prisma/client";
  * reads the cookie and returns a { user, session } pair (or null).
  */
 
-const userSessionCache = new Map<string, { user: User; timestamp: number }>();
-const USER_SESSION_TTL_MS = 30_000; // 30s
+// Only deduplicate within a single request. A cross-request token cache can
+// return a revoked session on another server after an admin bans the account.
+export const resolveCurrentUser = cache(async function resolveCurrentUser(): Promise<User | null> {
+  const token = readSessionCookie(await cookies());
+  if (!token) return null;
 
-export function invalidateUserSessionCache(userId?: string) {
-  if (!userId) {
-    userSessionCache.clear();
-    return;
+  const h = await headers();
+  const result = await auth.api.getSession({ headers: h }).catch(() => null);
+  if (result?.user?.id) {
+    const [user, blocked] = await Promise.all([
+      prisma.user.findUnique({ where: { id: result.user.id } }),
+      isAccessBlocked(result.user.id, result.session.createdAt),
+    ]);
+    return blocked ? null : user;
   }
-  for (const [key, val] of userSessionCache.entries()) {
-    if (val.user.id === userId) {
-      userSessionCache.delete(key);
-    }
-  }
-}
 
-export const getCurrentUser = cache(async function getCurrentUser(): Promise<User | null> {
+  // Preserve existing first-party sessions. Only a valid, unexpired token
+  // can match here. A session ID alone is never a login credential.
+  const tokens = appSessionTokens(token);
+  if (!tokens.length) return null;
+  const session = await prisma.session.findFirst({
+    where: { token: { in: tokens }, expiresAt: { gt: new Date() } },
+    include: { user: true },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!session?.user || await isAccessBlocked(session.user.id, session.createdAt)) return null;
+  return session.user;
+});
+
+export async function getCurrentUser(): Promise<User | null> {
   try {
-    const cookieStore = await cookies();
-
-    // Only trust cookies we explicitly own. The old "any cookie whose name
-    // contains 'session' or 'token'" heuristic picked up CSRF cookies, analytics
-    // cookies, and other unrelated values, then treated them as auth secrets.
-    const token =
-      cookieStore.get("tlf.session_token")?.value ||
-      cookieStore.get("__Secure-tlf.session_token")?.value ||
-      cookieStore.get("better-auth.session_token")?.value ||
-      cookieStore.get("__Secure-better-auth.session_token")?.value ||
-      cookieStore.get("neon-auth.session_token")?.value ||
-      cookieStore.get("__Secure-neon-auth.session_token")?.value;
-
-    // Fast-path: if no auth session cookie exists, the visitor is unauthenticated.
-    if (!token) return null;
-
-    const cached = userSessionCache.get(token);
-    if (cached && Date.now() - cached.timestamp < USER_SESSION_TTL_MS) {
-      return cached.user;
-    }
-
-    const h = await headers();
-    const result = await auth.api.getSession({ headers: h }).catch(() => null);
-    if (result?.user?.id) {
-      const u = await prisma.user.findUnique({ where: { id: result.user.id } });
-      if (u) {
-        userSessionCache.set(token, { user: u, timestamp: Date.now() });
-        return u;
-      }
-    }
-
-    // Fallback: check session tokens directly from cookies (support both token and id)
-    const decoded = decodeURIComponent(token);
-    const cleanToken = decoded.replace(/^s:/, "");
-    const dotSplit = cleanToken.split(".")[0];
-    const rawSplit = token.split(".")[0];
-
-    // Match by TOKEN only. session.id is a database primary key that leaks in
-    // logs and audit trails — treating it as an authenticator lets anyone with
-    // a leaked id impersonate the user.
-    const session = await prisma.session.findFirst({
-      where: {
-        OR: [
-          { token },
-          { token: decoded },
-          { token: cleanToken },
-          { token: dotSplit },
-          { token: rawSplit },
-        ],
-        expiresAt: { gt: new Date() },
-      },
-      include: { user: true },
-      orderBy: { createdAt: "desc" },
-    });
-    if (session?.user) {
-      userSessionCache.set(token, { user: session.user, timestamp: Date.now() });
-      return session.user;
-    }
-
-    // Check if session exists in neon_auth schema and auto-sync
-    const synced = await syncNeonAuthSession(token);
-    if (synced?.user) {
-      userSessionCache.set(token, { user: synced.user, timestamp: Date.now() });
-      return synced.user;
-    }
+    return await resolveCurrentUser();
   } catch (err) {
     console.warn("[auth:getCurrentUser] error resolving session:", err);
+    return null;
   }
-
-  return null;
-});
+}
 
 export async function requireUser(): Promise<User> {
   const u = await getCurrentUser();

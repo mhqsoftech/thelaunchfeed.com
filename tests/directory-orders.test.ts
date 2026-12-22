@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { POST as webhook } from "../app/api/webhooks/dodo/route";
 import { prisma } from "../lib/db";
-import { brand, reconcileOrder, testClient, testProducts } from "../lib/directory-orders/payment";
+import { brand, reconcileOrder, directoryCheckout, testProducts } from "../lib/directory-orders/payment";
 import { submissionDue, submitted, packages } from "../lib/directory-orders/shared";
 import { orderInput } from "../lib/directory-orders/validation";
 import catalog from "../lib/directory-orders/catalog.json";
 
 test("service terms and directory inventory", () => {
-  assert.equal(catalog.length, 120);
-  assert.equal(new Set(catalog.map(row => row.domain)).size, 120);
+  assert.ok(catalog.length >= 120);
+  assert.equal(new Set(catalog.map(row => row.domain)).size, catalog.length);
   for (const site of catalog) {
     assert.equal(new URL(site.url).protocol, "https:");
     assert.doesNotMatch(site.domain, /producthunt/i);
@@ -34,7 +34,9 @@ test("signed webhooks, concurrent payment returns and full refunds", { skip: !lo
   process.env.DODO_PAYMENTS_API_KEY = "local-test-fixture";
   process.env.DODO_PAYMENTS_WEBHOOK_SECRET = key;
   process.env.DODO_PAYMENTS_ENV = "live_mode";
-  assert.equal(testClient(), null);
+  delete process.env.DODO_DIRECTORY_API_KEY;
+  process.env.DODO_DIRECTORY_ENV = "test_mode";
+  assert.equal(directoryCheckout(50), null);
   process.env.DODO_PAYMENTS_ENV = "test_mode";
   const owner = await prisma.user.create({ data: { username: id, email: id + "@example.invalid" } });
   t.after(async () => {

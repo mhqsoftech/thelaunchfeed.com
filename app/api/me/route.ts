@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser, isAdminUser } from "@/lib/auth";
+import { resolveCurrentUser, isAdminUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -9,27 +9,17 @@ export const dynamic = "force-dynamic";
  * Returns the current signed-in user in the client-side UserSession shape
  * (see app/data.ts). The client SessionBridge fetches this once on mount
  * and hydrates localStorage so legacy getStoredSession() callers work
- * against the real Stack-authenticated user.
+ * against the current app session.
  *
  * 200 { session } when signed in, 200 { session: null } otherwise.
  */
 export async function GET() {
   try {
-    const u = await getCurrentUser();
+    const u = await resolveCurrentUser();
     if (!u) {
-      const { cookies } = await import("next/headers");
-      const cookieStore = await cookies();
-      const hasAnyToken =
-        cookieStore.has("tlf.session_token") ||
-        cookieStore.has("__Secure-tlf.session_token") ||
-        cookieStore.has("better-auth.session_token") ||
-        cookieStore.has("__Secure-better-auth.session_token") ||
-        cookieStore.has("neon-auth.session_token");
-
-      return NextResponse.json({
-        session: null,
-        unauthenticated: !hasAnyToken,
-      });
+      // Revoked sessions can still have a browser cookie. Failed lookups
+      // throw to the 503 handler so the bridge can preserve local state.
+      return NextResponse.json({ session: null, unauthenticated: true });
     }
 
     const votes = await prisma.vote.findMany({

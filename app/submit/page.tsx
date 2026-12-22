@@ -1,5 +1,7 @@
 import { ordersPaused } from "@/lib/directory-orders/settings";
 import { connection } from "next/server";
+import { isAdminUser } from "@/lib/auth";
+import { directoryCheckout, directoryMode } from "@/lib/directory-orders/payment";
 import { directoryAccess } from "@/lib/directory-orders/access";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -59,8 +61,10 @@ export const metadata: Metadata = {
 
 export default async function SubmitPage() {
   await connection();
-  const { user: directoryAdmin } = await directoryAccess();
-  const paused = !!directoryAdmin && await ordersPaused();
+  const [{ user }, paused] = await Promise.all([directoryAccess(), ordersPaused()]);
+  const admin = !!user && isAdminUser(user);
+  const test = directoryMode() === "test_mode";
+  const available = admin || !!(directoryCheckout(50) && directoryCheckout(110));
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -89,7 +93,7 @@ export default async function SubmitPage() {
           </div>
         }
       >
-        <SubmitClientView directoryAccess={!!directoryAdmin && !paused} directoryPaused={paused} footer={<FaqSection faqs={SUBMIT_FAQS} heading="Questions about launching" />} />
+        <SubmitClientView directoryAccess={available && !paused} directoryAdmin={admin} directoryTest={test} directoryPaused={paused} footer={<FaqSection faqs={SUBMIT_FAQS} heading="Questions about launching" />} />
       </Suspense>
     </>
   );

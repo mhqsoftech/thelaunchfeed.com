@@ -13,7 +13,6 @@ import { requireUser } from "@/lib/auth";
  */
 
 import { invalidateFeedCache } from "@/lib/queries/products";
-import { invalidateUserSessionCache } from "@/lib/auth";
 
 async function assertLiveProduct(productId: string) {
   const p = await prisma.product.findUnique({
@@ -66,7 +65,6 @@ export async function toggleVote(productId: string): Promise<{ voted: boolean; v
   }
 
   invalidateFeedCache();
-  invalidateUserSessionCache(user.id);
   revalidatePath(`/product/${product.slug}`);
   // Founder tier points depend on total votes across their products — refresh
   // the owner's public profile + the founders leaderboard so tier updates are
@@ -106,7 +104,6 @@ export async function toggleBookmark(productId: string): Promise<{ saved: boolea
     data: { savedProductIds: Array.from(current) },
   });
 
-  invalidateUserSessionCache(user.id);
   revalidatePath("/profile");
   return { saved };
 }

@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
 import { getPublicSlots, getSlotsCacheVersion } from "@/lib/queries/slots";
-import { getTopFounders } from "@/lib/queries/founders";
+import { getFoundersCacheVersion, getTopFounders } from "@/lib/queries/founders";
 
 import { getCategoriesWithCounts } from "@/lib/queries/categories";
 import { getDirectoryEmbeds } from "@/app/actions/directoryEmbeds";
@@ -15,6 +15,7 @@ export const maxDuration = 60;
 let layoutServerCache: {
   timestamp: number;
   slotsVersion: number;
+  foundersVersion: number;
   data: any;
 } | null = null;
 const LAYOUT_CACHE_TTL_MS = 30_000; // 30 seconds
@@ -33,6 +34,7 @@ export async function GET() {
     if (
       layoutServerCache &&
       layoutServerCache.slotsVersion === getSlotsCacheVersion() &&
+      layoutServerCache.foundersVersion === getFoundersCacheVersion() &&
       Date.now() - layoutServerCache.timestamp < LAYOUT_CACHE_TTL_MS
     ) {
       return NextResponse.json(layoutServerCache.data, {
@@ -43,6 +45,7 @@ export async function GET() {
     }
 
     const slotsVersionAtStart = getSlotsCacheVersion();
+    const foundersVersion = getFoundersCacheVersion();
     const now = new Date();
     const weekStart = new Date(Date.now() - 7 * 86400 * 1000);
     const monthStart = new Date(Date.now() - 30 * 86400 * 1000);
@@ -148,7 +151,7 @@ export async function GET() {
       directoryEmbeds,
     };
 
-    layoutServerCache = { timestamp: Date.now(), slotsVersion: slotsVersionAtStart, data: responseData };
+    layoutServerCache = { timestamp: Date.now(), slotsVersion: slotsVersionAtStart, foundersVersion, data: responseData };
 
     return NextResponse.json(responseData, {
       headers: {
