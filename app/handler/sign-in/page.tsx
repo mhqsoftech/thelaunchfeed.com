@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import MainLayoutShell from "@/app/MainLayoutShell";
 import { authClient } from "@/lib/auth-client";
+import { safeReturnPath } from "@/lib/return-path";
 import { saveSession, UserSession } from "@/app/data";
 import { LaunchFeedLoader } from "@/components/ui/LaunchFeedLoader";
 
@@ -47,10 +48,7 @@ function GithubIcon({ className = "w-4 h-4 shrink-0" }: { className?: string }) 
 
 function SignInInner() {
   const search = useSearchParams();
-  const returnTo = (() => {
-    const p = search.get("after_auth_return_to");
-    return p && p.startsWith("/") ? p : "/profile";
-  })();
+  const returnTo = safeReturnPath(search.get("after_auth_return_to"));
 
   const [mode, setMode] = useState<Mode>("sign_in");
   const [step, setStep] = useState<Step>("form");
