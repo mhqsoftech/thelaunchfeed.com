@@ -58,13 +58,22 @@ export default function ProductComments({
   const roots = comments.filter((c) => !c.parentId);
   const repliesOf = (id: string) => comments.filter((c) => c.parentId === id);
 
+  const showFlash = (text: string) => {
+    setFlash(text);
+    setTimeout(() => setFlash((current) => (current === text ? null : current)), 6000);
+  };
+
   const post = (parentId?: string) => {
     if (!session) return;
     const text = (parentId ? replyBody : body).trim();
     if (!text) return;
     startTransition(async () => {
       try {
-        await postComment({ productSlug, body: text, parentId });
+        const result = await postComment({ productSlug, body: text, parentId });
+        if ("error" in result) {
+          showFlash(result.error);
+          return;
+        }
         if (parentId) {
           setReplyBody("");
           setReplyTo(null);
@@ -72,9 +81,8 @@ export default function ProductComments({
           setBody("");
         }
         await refresh();
-      } catch (e) {
-        setFlash(String((e as Error).message));
-        setTimeout(() => setFlash(null), 3000);
+      } catch {
+        showFlash("Couldn't post your comment. Please try again.");
       }
     });
   };
@@ -82,10 +90,13 @@ export default function ProductComments({
   const flag = (c: CommentRow) => {
     if (!session) return;
     startTransition(async () => {
-      await reportComment(c.id, "reported");
-      setFlash(`Reported comment by ${c.userName}. Moderators will review.`);
-      setTimeout(() => setFlash(null), 3000);
-      await refresh();
+      try {
+        const { error } = await reportComment(c.id, "reported");
+        showFlash(error ?? `Reported comment by ${c.userName}. Moderators will review.`);
+        if (!error) await refresh();
+      } catch {
+        showFlash("Couldn't send your report. Please try again.");
+      }
     });
   };
 
@@ -123,7 +134,7 @@ export default function ProductComments({
       </div>
 
       {flash && (
-        <div className="border-b border-hairline px-4 py-2 text-xs text-signal bg-void">
+        <div role="status" className="border-b border-hairline px-4 py-2 text-xs text-signal bg-void">
           {flash}
         </div>
       )}
@@ -152,6 +163,7 @@ export default function ProductComments({
                         value={replyBody}
                         onChange={(e) => setReplyBody(e.target.value)}
                         rows={2}
+                        maxLength={4000}
                         placeholder="Reply as founder…"
                         className="w-full p-2 text-xs bg-surface border border-hairline focus:outline-none focus:border-signal text-ink"
                       />
@@ -246,6 +258,7 @@ export default function ProductComments({
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={3}
+              maxLength={4000}
               placeholder={`Ask a question or leave feedback for ${productName}…`}
               className="w-full p-3 text-sm bg-void border border-hairline focus:outline-none focus:border-signal text-ink leading-relaxed placeholder:text-ink-faint"
             />

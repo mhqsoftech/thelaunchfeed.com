@@ -3,13 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requireAdmin, requireUser } from "@/lib/auth";
-import type { Comment } from "@prisma/client";
+import { getCurrentUser, requireAdmin } from "@/lib/auth";
+import { commentBlockReason, VERIFY_EMAIL_MESSAGE } from "@/lib/comment-limits";
 
 const PostSchema = z.object({
   productSlug: z.string().min(1),
-  body: z.string().min(1).max(4000),
+  body: z.string().trim().min(1).max(4000),
   parentId: z.string().optional(),
+});
+
+const ReportSchema = z.object({
+  commentId: z.string().min(1).max(64),
+  reason: z.string().trim().max(500).optional(),
 });
 
 // In-process cache removed: on serverless (Vercel) each lambda instance owns
@@ -74,42 +79,70 @@ export async function listCommentsForSlug(productSlug: string) {
   return result;
 }
 
-export async function postComment(input: z.infer<typeof PostSchema>): Promise<Comment> {
-  const user = await requireUser();
-  const parsed = PostSchema.parse(input);
+// Expected failures are returned, not thrown: Next.js hides thrown messages
+// from the browser in production.
+export type CommentResult = { error: string } | { id: string };
+
+export async function postComment(input: z.infer<typeof PostSchema>): Promise<CommentResult> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Please sign in again to comment." };
+  if (!user.emailVerified) return { error: VERIFY_EMAIL_MESSAGE };
+  const parsed = PostSchema.safeParse(input);
+  if (!parsed.success) return { error: "Comments must be between 1 and 4,000 characters." };
+  const { productSlug, body, parentId } = parsed.data;
+
   const product = await prisma.product.findUnique({
-    where: { slug: parsed.productSlug },
-    select: { id: true },
+    where: { slug: productSlug },
+    select: { id: true, status: true, ownerId: true, makers: { select: { userId: true } } },
   });
-  if (!product) throw new Error("PRODUCT_NOT_FOUND");
+  if (!product || product.status !== "LIVE") return { error: "This product isn't open for comments." };
+  const isFounder = product.ownerId === user.id || product.makers.some((m) => m.userId === user.id);
 
-  const comment = await prisma.comment.create({
-    data: {
-      productId: product.id,
-      userId: user.id,
-      body: parsed.body.trim(),
-      parentId: parsed.parentId,
-    },
+  const result = await prisma.$transaction(async (tx): Promise<CommentResult> => {
+    if (parentId) {
+      const parent = await tx.comment.findUnique({
+        where: { id: parentId },
+        select: { productId: true, parentId: true, isDeleted: true },
+      });
+      if (!parent || parent.isDeleted || parent.parentId || parent.productId !== product.id) {
+        return { error: "The comment you're replying to is no longer available." };
+      }
+    }
+    const error = await commentBlockReason(tx, user, { body, productId: product.id, isFounder });
+    if (error) return { error };
+
+    const comment = await tx.comment.create({
+      data: { productId: product.id, userId: user.id, body, parentId },
+      select: { id: true },
+    });
+    await tx.product.update({ where: { id: product.id }, data: { commentCount: { increment: 1 } } });
+    return comment;
   });
 
-  await prisma.product.update({
-    where: { id: product.id },
-    data: { commentCount: { increment: 1 } },
-  });
-
-  invalidateCommentsCache(parsed.productSlug);
-  revalidatePath(`/product/${parsed.productSlug}`);
-  return comment;
+  if ("id" in result) revalidatePath(`/product/${productSlug}`);
+  return result;
 }
 
-export async function reportComment(commentId: string, reason?: string): Promise<void> {
-  const user = await requireUser();
+const MAX_REPORTS_PER_DAY = 20;
+
+export async function reportComment(commentId: string, reason?: string): Promise<{ error?: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Please sign in again to report comments." };
+  if (!user.emailVerified) return { error: VERIFY_EMAIL_MESSAGE };
+  const parsed = ReportSchema.safeParse({ commentId, reason });
+  if (!parsed.success) return { error: "That report couldn't be sent." };
+
+  const reports = await prisma.commentFlag.count({
+    where: { raisedById: user.id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+  });
+  if (reports >= MAX_REPORTS_PER_DAY) return { error: "You've reached today's report limit." };
+
   // upsert flag row so we don't double-count per reporter
   await prisma.$transaction([
     prisma.commentFlag.upsert({
       where: { commentId_raisedById: { commentId, raisedById: user.id } },
-      create: { commentId, raisedById: user.id, reason },
-      update: { reason },
+      create: { commentId, raisedById: user.id, reason: parsed.data.reason },
+      update: { reason: parsed.data.reason },
     }),
     prisma.comment.update({
       where: { id: commentId },
@@ -117,6 +150,7 @@ export async function reportComment(commentId: string, reason?: string): Promise
     }),
   ]);
   revalidatePath("/admin");
+  return {};
 }
 
 /* ─────────── moderation ─────────── */

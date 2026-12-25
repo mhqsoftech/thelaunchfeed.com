@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { VERIFY_EMAIL_MESSAGE } from "@/lib/comment-limits";
 
 /**
  * Vote and bookmark ("save") persistence.
@@ -24,7 +25,11 @@ async function assertLiveProduct(productId: string) {
   return p;
 }
 
-export async function toggleVote(productId: string): Promise<{ voted: boolean; voteCount: number }> {
+const MAX_VOTES_PER_HOUR = 30;
+
+export async function toggleVote(
+  productId: string,
+): Promise<{ voted: boolean; voteCount: number; error?: undefined } | { error: string }> {
   const user = await requireUser();
   const product = await assertLiveProduct(productId);
 
@@ -36,6 +41,14 @@ export async function toggleVote(productId: string): Promise<{ voted: boolean; v
   const existing = await prisma.vote.findUnique({
     where: { productId_userId: { productId, userId: user.id } },
   });
+
+  if (!existing) {
+    if (!user.emailVerified) return { error: VERIFY_EMAIL_MESSAGE };
+    const recent = await prisma.vote.count({
+      where: { userId: user.id, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
+    });
+    if (recent >= MAX_VOTES_PER_HOUR) return { error: "You're voting too fast. Try again later." };
+  }
 
   let voted: boolean;
   let voteCount = 0;

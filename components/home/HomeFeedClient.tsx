@@ -53,6 +53,14 @@ function UpvoteButton({ productId, voteCount, emphasis = false }: { productId: s
   const [currentVotes, setCurrentVotes] = useState(voteCount);
   // Plays the vote "launch" (arrow, ring, count roll) for one beat.
   const [launch, setLaunch] = useState(false);
+  // Why the server refused the vote, e.g. an unverified email.
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   useEffect(() => {
     setVoted(isProductUpvoted(productId));
@@ -76,6 +84,11 @@ function UpvoteButton({ productId, voteCount, emphasis = false }: { productId: s
     }
     try {
       const res = await toggleVote(productId);
+      if (res.error !== undefined) {
+        setNotice(res.error);
+        throw new Error(res.error);
+      }
+      setNotice(null);
       setVoted(res.voted);
       setCurrentVotes(res.voteCount);
       trackAnalyticsEvent("product_interaction", {
@@ -97,32 +110,42 @@ function UpvoteButton({ productId, voteCount, emphasis = false }: { productId: s
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleUpvote}
-      aria-pressed={voted}
-      aria-label={`${voted ? "Remove upvote" : "Upvote"} (${currentVotes} votes)`}
-      data-launch={launch || undefined}
-      className={`tlf-upvote relative z-10 shrink-0 w-14 h-14 sm:w-16 sm:h-16 flex flex-col items-center justify-center gap-0.5 rounded-xl border transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-95 ${
-        voted
-          ? "border-signal bg-signal text-white shadow-[0_8px_20px_-10px_var(--color-signal)]"
-          : emphasis
-          ? "border-signal/40 bg-signal-dim text-signal hover:border-signal hover:shadow-[0_6px_16px_-10px_var(--color-signal)]"
-          : "border-hairline bg-card text-ink hover:border-signal hover:bg-signal-dim hover:text-signal hover:shadow-[0_6px_16px_-10px_var(--color-signal)]"
-      }`}
-    >
-      <span className="tlf-upvote-icon w-3.5 h-3.5" aria-hidden="true">
-        <svg className="tlf-upvote-trail w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4}>
-          <path strokeLinejoin="round" d="M12 5.5 20 18H4z" />
-        </svg>
-        <svg className="tlf-upvote-arrow w-3.5 h-3.5" viewBox="0 0 24 24" fill={voted ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2.4}>
-          <path strokeLinejoin="round" d="M12 5.5 20 18H4z" />
-        </svg>
-      </span>
-      <span key={currentVotes} className="tlf-upvote-count text-[13px] font-mono font-bold leading-none tabular-nums">
-        {currentVotes}
-      </span>
-    </button>
+    <div className="relative z-10 shrink-0">
+      <button
+        type="button"
+        onClick={handleUpvote}
+        aria-pressed={voted}
+        aria-label={`${voted ? "Remove upvote" : "Upvote"} (${currentVotes} votes)`}
+        data-launch={launch || undefined}
+        className={`tlf-upvote relative w-14 h-14 sm:w-16 sm:h-16 flex flex-col items-center justify-center gap-0.5 rounded-xl border transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-95 ${
+          voted
+            ? "border-signal bg-signal text-white shadow-[0_8px_20px_-10px_var(--color-signal)]"
+            : emphasis
+            ? "border-signal/40 bg-signal-dim text-signal hover:border-signal hover:shadow-[0_6px_16px_-10px_var(--color-signal)]"
+            : "border-hairline bg-card text-ink hover:border-signal hover:bg-signal-dim hover:text-signal hover:shadow-[0_6px_16px_-10px_var(--color-signal)]"
+        }`}
+      >
+        <span className="tlf-upvote-icon w-3.5 h-3.5" aria-hidden="true">
+          <svg className="tlf-upvote-trail w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4}>
+            <path strokeLinejoin="round" d="M12 5.5 20 18H4z" />
+          </svg>
+          <svg className="tlf-upvote-arrow w-3.5 h-3.5" viewBox="0 0 24 24" fill={voted ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2.4}>
+            <path strokeLinejoin="round" d="M12 5.5 20 18H4z" />
+          </svg>
+        </span>
+        <span key={currentVotes} className="tlf-upvote-count text-[13px] font-mono font-bold leading-none tabular-nums">
+          {currentVotes}
+        </span>
+      </button>
+      {notice && (
+        <p
+          role="status"
+          className="absolute right-0 top-full z-20 mt-1 w-52 rounded-lg border border-hairline bg-card p-2 text-xs text-ink shadow-md"
+        >
+          {notice}
+        </p>
+      )}
+    </div>
   );
 }
 
