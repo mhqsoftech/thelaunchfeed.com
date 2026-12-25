@@ -60,7 +60,7 @@ test("visitor IP is read from Cloudflare only when Cloudflare made the connectio
 });
 
 test("a forged internal IP header is replaced and the request body survives", async () => {
-  const req = withClientIp(new Request("https://example.test/api/auth/sign-in/email", {
+  const req = await withClientIp(new Request("https://example.test/api/auth/sign-in/email", {
     method: "POST", body: "{\"a\":1}",
     headers: { [CLIENT_IP_HEADER]: "9.9.9.9", "x-real-ip": "198.51.100.7", cookie: "k=v" },
   }));
@@ -68,8 +68,19 @@ test("a forged internal IP header is replaced and the request body survives", as
   assert.equal(req.headers.get("cookie"), "k=v");
   assert.equal(req.method, "POST");
   assert.deepEqual(await req.json(), { a: 1 });
-  const none = withClientIp(new Request("https://example.test/", { headers: { [CLIENT_IP_HEADER]: "9.9.9.9" } }));
+  const none = await withClientIp(new Request("https://example.test/", { headers: { [CLIENT_IP_HEADER]: "9.9.9.9" } }));
   assert.equal(none.headers.get(CLIENT_IP_HEADER), null);
+});
+
+test("the request Next.js wraps in a Proxy is never passed to the Request constructor", async () => {
+  // Node 22 accepts a proxied Request and Node 24 throws. A plain object fails on both.
+  const wrapped = {
+    url: "https://example.test/api/auth/ok", method: "POST", headers: new Headers({ "x-real-ip": "198.51.100.7" }),
+    arrayBuffer: async () => new TextEncoder().encode("{}").buffer,
+  } as unknown as Request;
+  const req = await withClientIp(wrapped);
+  assert.equal(req.headers.get(CLIENT_IP_HEADER), "198.51.100.7");
+  assert.equal(await req.text(), "{}");
 });
 
 test("throwaway inboxes are caught by domain or mail server, and DNS errors fail open", async () => {

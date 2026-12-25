@@ -39,10 +39,15 @@ export function clientIp(h: Pick<Headers, "get">): string | null {
 /** Internal header Better Auth reads. The auth route always overwrites it. */
 export const CLIENT_IP_HEADER = "x-tlf-client-ip";
 
-export function withClientIp(req: Request): Request {
+/**
+ * Rebuilds the request from its parts. Next.js hands route handlers a Proxy,
+ * and on Node 24 (used by Vercel) `new Request(proxy)` throws. Node 22 allows it.
+ */
+export async function withClientIp(req: Request): Promise<Request> {
   const headers = new Headers(req.headers);
   headers.delete(CLIENT_IP_HEADER);
   const ip = clientIp(req.headers);
   if (ip) headers.set(CLIENT_IP_HEADER, ip);
-  return new Request(req, { headers });
+  const hasBody = req.method !== "GET" && req.method !== "HEAD";
+  return new Request(req.url, { method: req.method, headers, body: hasBody ? await req.arrayBuffer() : undefined });
 }
