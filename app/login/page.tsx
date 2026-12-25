@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { safeReturnPath } from "@/lib/return-path";
 
 export const metadata = {
   title: "Sign In - The Launch Feed",
@@ -12,9 +13,8 @@ export const metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect?: string }>;
+  searchParams: Promise<{ redirect?: string | string[] }>;
 }) {
   const { redirect: to } = await searchParams;
-  const dest = to && to.startsWith("/") ? to : "/profile";
-  redirect(`/handler/sign-in?after_auth_return_to=${encodeURIComponent(dest)}`);
+  redirect(`/handler/sign-in?after_auth_return_to=${encodeURIComponent(safeReturnPath(to))}`);
 }
