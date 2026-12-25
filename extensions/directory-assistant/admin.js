@@ -1,6 +1,27 @@
-if (location.pathname === "/admin" && (location.hostname !== "localhost" || location.port === "3000")) {
+if (location.pathname === "/admin" && (location.hostname !== "localhost" || location.port === "3000") && !globalThis.tlfAssistantInstalled) {
+  globalThis.tlfAssistantInstalled = true;
+  // Checking the version never claims another tab's active task.
+  document.addEventListener("tlf-assistant-probe", () => {
+    if (location.pathname === "/admin" && chrome.runtime.id)
+      document.dispatchEvent(new CustomEvent("tlf-assistant-ready", {detail:chrome.runtime.getManifest().version}));
+  });
+  document.addEventListener("tlf-assistant-activate", async event => {
+    const button = event.target;
+    if (location.pathname !== "/admin" || !button.matches?.("[data-assistant-connect]")) return;
+    try {
+      const result = await chrome.runtime.sendMessage({type:"register"});
+      if (result?.registered && location.pathname === "/admin")
+        button.dispatchEvent(new Event("tlf-assistant-connected"));
+    } catch { /* The dashboard shows recovery instructions on timeout. */ }
+  });
   chrome.runtime.onMessage.addListener((request, sender, respond) => {
-    if (sender.id !== chrome.runtime.id || !["prepare", "proof"].includes(request.type)) return;
+    if (sender.id !== chrome.runtime.id) return;
+    if (request.type === "disconnect") {
+      document.dispatchEvent(new Event("tlf-assistant-disconnected"));
+      respond({});
+      return;
+    }
+    if (!["prepare", "proof"].includes(request.type)) return;
     const active = () => document.querySelector("[data-directory-assistant]");
     async function handle() {
       const panel = active();
@@ -11,8 +32,9 @@ if (location.pathname === "/admin" && (location.hostname !== "localhost" || loca
         method:"POST", headers:{"Content-Type":"application/json"},
         body: JSON.stringify({ ...binding, action:"fields" }), cache:"no-store", redirect:"error"
       });
-      if (!response.ok || active()?.dataset.directoryAssistant !== selected) return null;
+      if (!response.ok) return null;
       const job = await response.json();
+      if (location.pathname !== "/admin" || active() !== panel || panel.dataset.directoryAssistant !== selected) return null;
       const key = JSON.stringify([job.orderId, job.taskId, job.version, job.domain, job.url]);
       if (request.type === "prepare") return { ...job, key };
       if (key !== request.key || !request.data.startsWith("data:image/jpeg;base64,")) return null;
@@ -29,5 +51,5 @@ if (location.pathname === "/admin" && (location.hostname !== "localhost" || loca
     handle().then(respond).catch(() => respond(null));
     return true;
   });
-  chrome.runtime.sendMessage({type:"register"}).catch(()=>{});
+  document.dispatchEvent(new Event("tlf-assistant-installed"));
 }

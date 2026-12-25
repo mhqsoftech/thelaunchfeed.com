@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { input, textarea, cardPad } from "@/app/admin/ui";
 import { normalizeProductUrl } from "@/app/lib/autofill/normalize";
-import { directoryFields, listingLabels, pricingModels } from "@/lib/directory-orders/shared";
+import { cmsPlatforms, directoryFields, listingLabels, pricingModels } from "@/lib/directory-orders/shared";
 import { orderInput, type Listing } from "@/lib/directory-orders/validation";
 
 type Props = {
@@ -59,6 +59,7 @@ function Section({ number, title, children }: { number: string; title: string; c
 }
 
 export default function OrderForm(props: Props) {
+  const [footer, setFooter] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [logo, setLogo] = useState<Media | undefined>(props.listing.logoUrl);
@@ -173,6 +174,7 @@ export default function OrderForm(props: Props) {
       quantity: props.quantity, submissionId: props.submissionId, authorized: form.has("authorized"),
       name: form.get("name"), websiteUrl: form.get("websiteUrl"), brief: form.get("brief"), assetUrl: form.get("assetUrl") || undefined,
       listing: {
+        footerHelp: footer ? { platform: form.get("cmsPlatform"), scope: form.get("cmsScope") } : undefined,
         ...Object.fromEntries(Object.keys(listingLabels).filter(k => String(form.get(k) || "").trim()).map(k => [k, form.get(k)])),
         logoUrl: typeof logo === "string" ? logo : undefined, screenshots: shots.filter(s => typeof s === "string"),
       },
@@ -254,8 +256,24 @@ export default function OrderForm(props: Props) {
         {field("githubUrl", "https://github.com/…")}
       </Section>
       <Section number="05" title="For our team only">
+        <div className="rounded-xl bg-surface p-4 space-y-3">
+          <label className="flex gap-2 items-start font-medium"><input type="checkbox" className="mt-1 accent-signal"
+            checked={footer} onChange={e => setFooter(e.target.checked)} />Request help adding an optional footer badge</label>
+          <p className="text-xs text-ink-dim">Directory submissions never require a badge. Leave this off to submit without website access.</p>
+          {footer && <>
+            <label className="block">CMS platform *
+              <select className={style} name="cmsPlatform" required defaultValue="">
+                <option value="" disabled>Choose your CMS</option>
+                {cmsPlatforms.map(platform => <option key={platform}>{platform}</option>)}
+              </select>
+            </label>
+            <p className="text-xs leading-relaxed text-ink-dim">After checkout, use your CMS to invite the address shown in your order. Limit access to the footer and remove it after the edit. If your CMS only offers wider access, install the badge yourself. Never share passwords, invite links or sign-in codes here.</p>
+            <label className="flex gap-2 items-start text-[13px]"><input type="checkbox" required name="cmsScope" value="footer-only" className="mt-1 accent-signal" />
+              I’ll approve the specific badge before any edit and grant footer-only access through my CMS.</label>
+          </>}
+        </div>
         {field("exclusions", "Existing listings or directories to avoid", 2000, 2)}
-        {field("notes", "Additional instructions. Never include passwords or API keys.", 2000, 3)}
+        {field("notes", "Additional instructions. Do not enter passwords, invite links or API keys.", 2000, 3)}
       </Section>
     </div>
     <aside className={cardPad + " lg:sticky lg:top-32 space-y-5"}>

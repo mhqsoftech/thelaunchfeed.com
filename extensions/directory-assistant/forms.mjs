@@ -4,10 +4,10 @@ export function fillForm(fields, expected, path) {
     ["pricingUrl", /\bpricing (page|url|link)\b/],
     ["demo", /\b(video|demo|youtube) (url|link)\b/],
     ["github", /\b(github|repository)( url| link)?\b/],
-    ["tagline", /\b(tagline|tag line|short description|one liner|headline|one sentence)\b/],
-    ["description", /\b(description|overview|what does (your|this|the) (tool|product) do|what does it do)\b/],
+    ["tagline", /\b(tagline|tag line|short description|one line description|one line|one liner|headline|one sentence)\b/],
+    ["description", /\b(description|overview|what does (your|this|the) (tool|product) do|what does it do|what does your tool do)\b/],
     ["name", /\b(product|app|company|startup|website|api|agent|software|project|tool|site|business) (name|title)\b/],
-    ["website", /^(?:(?:official|product|tool|website|startup|company|site|app|project|your|homepage) )*(website|url|site|homepage|website link)$/],
+    ["website", /^(?:(?:official|product|tool|website|startup|company|site|app|project|your|homepage) )*(website|url|site|homepage|website link|link to product)$/],
     ["contact", /\b(support|business|public|product|company) (contact )?email\b/],
     ["keywords", /\b(keywords|tags)\b/],
     ["features", /\b(key features|main features)\b/],
@@ -27,7 +27,7 @@ export function fillForm(fields, expected, path) {
     const match = patterns.find(([, re])=>labels.some(s=>re.test(s)));
     if (field.form && new URL(field.form.action, location.href).origin !== expected) continue;
     let value = fields[match?.[0]];
-    if (!value || (field.maxLength > 0 && value.length > field.maxLength)) continue;
+    if (typeof value !== "string" || !value || (field.maxLength > 0 && value.length > field.maxLength)) continue;
     if (field instanceof HTMLSelectElement) {
       value = [...field.options].find(o=>!o.disabled && o.text.trim().toLowerCase()===value.toLowerCase())?.value;
       if (!value) continue;

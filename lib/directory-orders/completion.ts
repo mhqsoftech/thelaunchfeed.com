@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { renderEmail } from "@/lib/email/layout";
 import { enqueue } from "@/lib/jobs/queue";
 import { fillTemplate, type MailTemplate } from "./shared";
+import { readReport, reportFilename } from "./report";
 import { readSettings, mailId } from "./settings";
 
 // Called inside the same transaction as the final proof. Both manual and
@@ -15,7 +16,7 @@ export async function queueCompletion(tx: Prisma.TransactionClient, id: string, 
       name: true, quantity: true, status: true, completionLogId: true,
       owner: { select: { id: true, name: true, email: true, username: true, isSeed: true } },
       _count: { select: { tasks: { where: {
-        stage: { in: ["SUBMITTED", "LIVE", "DECLINED"] }, events: { some: { hasProof: true } },
+        stage: { in: ["SUBMITTED", "LIVE", "DECLINED"] }, events: { some: { hasProof: true, proof: { not: null }, stage: { in: ["SUBMITTED", "LIVE", "DECLINED"] } } },
       } } } },
     },
   });
@@ -32,7 +33,9 @@ export async function queueCompletion(tx: Prisma.TransactionClient, id: string, 
   });
   const { html, text } = renderEmail({
     preheader: subject, heading: "Directory submissions complete", eyebrow: "The Launch Feed",
-    intro: body.split(/\n+/).filter(Boolean),
+    intro: [...body.split(/\n+/).filter(Boolean), ...(order.quantity === 110 ? [
+      "Your attached CSV lists all 110 submissions. Sign in to The Launch Feed with your order account to open the screenshot links.",
+    ] : [])],
     details: [["Product", order.name], ["Submitted", String(order.quantity)]],
     cta: { label: "View submissions and proof", url: "/directory-orders?order=" + encodeURIComponent(id) },
     reason: "You’re receiving this update because you ordered directory submissions on The Launch Feed.",
@@ -51,7 +54,7 @@ export async function deliverCompletion({ id, logId }: { id: string; logId: stri
   if (!log) return { skipped: true };
   const order = await prisma.directoryOrder.findFirst({
     where: { id, completionLogId: logId, status: "PAID", ownerId: log.toUserId ?? "", owner: { email: log.toEmail, isSeed: false } },
-    select: { id: true },
+    select: { id: true, quantity: true, ownerId: true },
   });
   const disabled = log.triggerEvent !== "manual" && !(await readSettings()).automatic;
   const finish = async (data: Prisma.EmailLogUpdateInput) => {
@@ -69,7 +72,13 @@ export async function deliverCompletion({ id, logId }: { id: string; logId: stri
     await finish({ status: "FAILED", errorMessage: "Email delivery is not configured" });
     return { delivered: false };
   }
+  const csv = order.quantity === 110 ? await readReport(prisma, id, order.ownerId, log.createdAt) : null;
+  if (order.quantity === 110 && !csv) {
+    await finish({ status: "FAILED", errorMessage: "Incomplete directory proof report. Review all 110 submissions before sending." });
+    return { delivered: false };
+  }
   const result = await new Resend(key).emails.send({
+    ...(csv && { attachments: [{ filename: reportFilename, content: Buffer.from(csv, "utf8").toString("base64"), contentType: "text/csv" }] }),
     from: process.env.EMAIL_FROM || "The Launch Feed <hi@thelaunchfeed.com>",
     to: log.toEmail, subject: log.subject, html: log.html!, text: (log.meta as { text: string }).text,
   }, { idempotencyKey: "directory-complete-" + logId });

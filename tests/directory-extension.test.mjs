@@ -86,7 +86,13 @@ test("worker requires a verified admin, current task, reviewed form and focused 
   await register("https://thelaunchfeed.com/directory-orders");
   await register("https://other.test/admin");
   assert.match((await send("fill")).error, /Open the Launch Feed admin/);
-  await register("https://thelaunchfeed.com/admin#orders");
+  tab.url = "https://thelaunchfeed.com/admin#orders";
+  assert.match((await send("inspect")).message, /Assistant detected/);
+  assert.equal(scripts, 1);
+  scripts = 0;
+  tab.url = location.href;
+  const registered = await send("register",{url:"https://thelaunchfeed.com/profile",tab:{id:1,url:"https://thelaunchfeed.com/admin#orders"}});
+  assert.equal(registered.registered,true);
   assert.match((await send("inspect")).error, /admin session/);
   job = {url:location.href, domain:"directory.test", key:"changed", fields:{name:"Demo"}};
   assert.match((await send("capture")).error, /Task changed/);
@@ -110,4 +116,58 @@ test("worker requires a verified admin, current task, reviewed form and focused 
   assert.equal(shots, 1);
   assert.equal(attached, 1);
   assert.equal(store.watch, undefined);
+});
+
+test("dashboard detects the bridge, activates once, and proof only reaches the unchanged admin form", async () => {
+  const document = new EventTarget();
+  const location = {pathname:"/admin"};
+  const job = {orderId:"order",taskId:"task",domain:"directory.test",version:3,url:origin+"/submit",fields:{name:"Demo"}};
+  const input = new EventTarget();
+  input.files = [];
+  const form = {dataset:{directoryAssistant:JSON.stringify(job)},querySelector:()=>input};
+  document.querySelector = () => form;
+  let receive, registered = 0, changes = 0, version, connected = 0;
+  const chrome = {runtime:{
+    id:"assistant", getManifest:()=>({version:"1.1.0"}),
+    onMessage:{addListener:fn=>{receive=fn;}},
+    sendMessage:async message=>{assert.equal(message.type,"register"); registered++; return {registered:true};},
+  }};
+  class DataTransfer {
+    files = [];
+    items = {add:file=>this.files.push(file)};
+  }
+  const context = vm.createContext({chrome, document, location, CustomEvent, Event, DataTransfer, File, atob,
+    fetch:async (url, options)=>{
+      assert.equal(url,"/api/directory-orders/assistant");
+      assert.equal(JSON.parse(options.body).action,"fields");
+      return {ok:true,json:async()=>job};
+    }});
+  const code=readFileSync(new URL("admin.js",dir),"utf8");
+  vm.runInContext(code,context);
+  vm.runInContext(code,context);
+  document.addEventListener("tlf-assistant-ready",e=>{version=e.detail;});
+  document.dispatchEvent(new Event("tlf-assistant-probe"));
+  assert.equal(version,"1.1.0");
+  assert.equal(registered,0);
+  document.matches = () => true;
+  document.addEventListener("tlf-assistant-connected",()=>{connected++;});
+  document.dispatchEvent(new Event("tlf-assistant-activate"));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(registered,1);
+  assert.equal(connected,1);
+  const send = message => new Promise(resolve=>receive(message,{id:"assistant"},resolve));
+  const {key} = await send({type:"prepare"});
+  input.addEventListener("change",()=>{changes++;});
+  const proof = {type:"proof",key,data:"data:image/jpeg;base64,AA=="};
+  assert.equal(await send({...proof,key:"wrong"}),null);
+  const pending = send(proof);
+  form.dataset.directoryAssistant = "{}";
+  assert.equal(await pending,null);
+  form.dataset.directoryAssistant = JSON.stringify(job);
+  assert.equal((await send(proof)).attached,true);
+  assert.equal(input.files[0].name,"confirmation.jpg");
+  assert.equal(await send(proof),null);
+  assert.equal(changes,1);
+  location.pathname="/directory-orders";
+  assert.equal(await send({type:"prepare"}),null);
 });

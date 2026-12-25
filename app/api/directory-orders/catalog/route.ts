@@ -5,6 +5,14 @@ import { directoryAccess } from "@/lib/directory-orders/access";
 import { getCatalog, reviewPrefix } from "@/lib/directory-orders/catalog";
 import { domainName, matchingSite, reviewInput } from "@/lib/directory-orders/review";
 
+// Research leads are deliberately separate from getCatalog() and cannot be assigned.
+export async function GET() {
+  const { user, status } = await directoryAccess();
+  if (!user || !isAdminUser(user)) return new Response(null, { status: user ? 403 : status });
+  const { default: leads } = await import("@/lib/directory-orders/prospects.json");
+  return Response.json(leads, { headers: { "Cache-Control": "private, no-store" } });
+}
+
 const requestSchema = z.union([z.object({ suspend: domainName }).strict(), reviewInput]);
 
 export async function POST(request: Request) {

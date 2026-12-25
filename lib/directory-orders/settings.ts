@@ -1,7 +1,20 @@
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { defaultMail, type DirectorySettings } from "./shared";
-import { mailInput } from "./validation";
+import { cmsEmail, mailInput } from "./validation";
+
+export const cmsKey = "DIRECTORY_CMS_INVITE_EMAIL";
+
+export function resolveCmsRecipient(value: unknown, fallback: string | undefined) {
+  const cmsInviteEmail = cmsEmail.safeParse(value === undefined ? fallback : value).data ?? "";
+  const cmsSource = !cmsInviteEmail ? "off" : value === undefined ? "environment" : "dashboard";
+  return { cmsInviteEmail, cmsSource } as const;
+}
+
+export async function cmsRecipient(db: Prisma.TransactionClient = prisma) {
+  const saved = await db.appSetting.findUnique({ where: { key: cmsKey } });
+  return resolveCmsRecipient(saved?.value, process.env.DIRECTORY_CMS_INVITE_EMAIL);
+}
 
 export const pauseKey = "directory.orders.paused";
 export const templateKey = "directory.completion.template";
@@ -21,9 +34,10 @@ export async function lockIntake(tx: Prisma.TransactionClient) {
 }
 
 export async function readSettings(db: Prisma.TransactionClient = prisma): Promise<DirectorySettings> {
-  const [paused, rule, saved] = await Promise.all([
+  const [cms, paused, rule, saved] = await Promise.all([
+    cmsRecipient(db),
     ordersPaused(db), db.automationRule.findUnique({ where: { templateId: mailId } }),
     db.appSetting.findUnique({ where: { key: templateKey } }),
   ]);
-  return { paused, automatic: rule?.enabled ?? true, template: mailInput.safeParse(saved?.value).data ?? defaultMail };
+  return { ...cms, paused, automatic: rule?.enabled ?? true, template: mailInput.safeParse(saved?.value).data ?? defaultMail };
 }
