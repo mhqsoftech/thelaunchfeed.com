@@ -20,7 +20,7 @@ export function useSettings() {
     }).catch(() => { if (!controller.signal.aborted) setError("Could not load order settings. Refresh to retry."); });
     return () => controller.abort();
   }, []);
-  async function save(value: Partial<DirectorySettings>) {
+  async function save(value: Partial<DirectorySettings> | { cmsInviteEmail: null }) {
     setError(""); loading(true);
     try {
       const res = await fetch(settingsUrl, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(value) });
@@ -60,6 +60,37 @@ function Editor({ initial, order, submit }: { initial: MailTemplate; order?: Ord
   </form>;
 }
 
+function CmsRecipient({ state }: { state: ReturnType<typeof useSettings> }) {
+  const { settings, save, busy } = state;
+  const [draft, setDraft] = useState<string>();
+  const email = draft ?? settings?.cmsInviteEmail ?? "";
+  const [saved, setSaved] = useState(false);
+  if (!settings) return null;
+  async function update(cmsInviteEmail: string | null) {
+    setSaved(false);
+    if (await save({ cmsInviteEmail })) { setDraft(undefined); setSaved(true); }
+  }
+  return <details className="pt-3 border-t border-hairline">
+    <summary className="text-signal cursor-pointer font-medium text-[13px] break-all">
+      CMS invite email · {settings.cmsInviteEmail || "Off"}
+    </summary>
+    <form className="mt-4 space-y-3" onSubmit={e => { e.preventDefault(); void update(email.trim()); }}>
+      <label className="block text-sm font-medium">Footer-only invitation recipient
+        <input type="email" autoComplete="off" required maxLength={254} placeholder="cms@example.com"
+          className={input + " block mt-1.5 w-full max-w-md"} value={email} onChange={e => { setDraft(e.target.value); setSaved(false); }} />
+      </label>
+      <p className="text-xs leading-relaxed text-ink-dim">Use a mailbox you control. Customers who request footer help will see this address after payment. Changing it affects future requests for the address. Existing invitations must be revoked in the CMS.</p>
+      <p className="text-xs text-ink-dim break-words">Source · {settings.cmsSource === "environment" ? "DIRECTORY_CMS_INVITE_EMAIL" : settings.cmsSource === "dashboard" ? "Dashboard override" : "Invitations disabled"}</p>
+      <div className="flex flex-wrap gap-2">
+        <button disabled={busy || !email.trim() || email.trim() === settings.cmsInviteEmail} className={btn + " " + primary}>Save address</button>
+        <button type="button" disabled={busy || !settings.cmsInviteEmail} onClick={() => void update("")} className={btn + " " + secondary}>Disable invitations</button>
+        <button type="button" disabled={busy || settings.cmsSource === "environment"} onClick={() => void update(null)} className={btn + " " + secondary}>Use environment setting</button>
+      </div>
+      {saved && <p className="text-xs text-verified" role="status">Invitation settings saved.</p>}
+    </form>
+  </details>;
+}
+
 export function Controls({ state }: { state: ReturnType<typeof useSettings> }) {
   const { settings, save, busy, error } = state;
   return <section className={cardPad + " space-y-4"}>
@@ -79,6 +110,7 @@ export function Controls({ state }: { state: ReturnType<typeof useSettings> }) {
           </div>
         ))}
       </div>
+      <CmsRecipient state={state} />
       <details className="pt-3 border-t border-hairline">
         <summary className="text-signal cursor-pointer font-medium text-[13px]">Edit completion email template</summary>
         <Editor initial={settings.template} submit={template => save({ template })} />
@@ -97,6 +129,7 @@ export function Completion({ order, refresh }: { order: Order; refresh: () => vo
   return <section className={cardPad}>
     <h3 className="font-semibold mb-2">Completion email</h3>
     <p className="text-ink-dim">{status || "Not sent"} · {order.owner.email}{order.mail?.sentAt && " · " + new Date(order.mail.sentAt).toLocaleString()}</p>
+    {order.quantity === 110 && <p className="text-xs text-ink-dim mt-2">Automatic and manual emails include a CSV with all 110 submission records and private proof links.</p>}
     {available && settings && <details className="mt-2">
       <summary className="cursor-pointer text-signal">Review and send manually</summary>
       <Editor initial={settings.template} order={order} submit={async draft => {
@@ -144,4 +177,37 @@ export function Brief({ order }: { order: Order }) {
       <p className="text-xs text-ink-dim">Order account · {order.owner.name} · {order.owner.email}</p>
     </div>
   </details>;
+}
+
+export function FooterAccess({ order, complete, edit }: { order: Order; complete: boolean; edit: boolean }) {
+  const [address, setAddress] = useState<string | null>();
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const request = order.listing?.footerHelp;
+  if (!request || order.status !== "PAID") return null;
+  async function check() {
+    setBusy(true);
+    setError(false);
+    setAddress(undefined);
+    try {
+      const res = await fetch(api + "/" + encodeURIComponent(order.id) + "/cms-invite", { cache: "no-store" });
+      if (!res.ok) throw new Error();
+      setAddress((await res.json()).email);
+    } catch { setError(true); }
+    finally { setBusy(false); }
+  }
+  return <section className={cardPad + " space-y-2"}>
+    <h3 className="font-semibold">Optional footer badge · {request.platform}</h3>
+    {order.test ? <p>Test order. Please do not grant site access.</p> : complete ?
+      <p>Remove any remaining access in your CMS.</p> : <>
+        <p className="text-ink-dim">{edit ? "The customer requested help. Confirm their choice of badge before editing the footer. This request does not confirm access."
+          : "Approve the badge first. Then invite the address below through your CMS with permission to edit the footer only. Revoke access after the edit. If your CMS needs wider permissions, install the badge yourself."}</p>
+        <button className={btn + " " + secondary} disabled={busy} onClick={check}>{busy ? "Checking…" : address ? "Refresh invite email" : "Show invite email"}</button>
+        <div aria-live="polite" className="break-all font-medium">
+          {address || (address === null ? (edit ? "Set an address under Directory orders → CMS invite email." : "Invitations are currently off. No access is needed for your submissions.") : null)}
+          {error && "Could not check the invite address. Refresh the order before retrying."}
+        </div>
+        <p className="text-xs text-ink-dim">Never share your password, sign-in code or invitation link.</p>
+      </>}
+  </section>;
 }

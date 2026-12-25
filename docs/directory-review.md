@@ -1,314 +1,610 @@
-# Directory review · December 22, 2026
+# Directory review · December 25, 2026
 
-**Keep directory checkout in test mode.** Of 276 unique candidates, four have enough public evidence to consider for a suitable product. That falls short of the 200-directory target and either paid batch. Neither package has enough coverage from this list.
+The 566-entry library combines the original list, a [second screening pass](directory-followup.md), a December 25 recheck of every open candidate and research lead, and a wider search the same day. **155 meet the public-evidence threshold**, which passes the 150-directory badge-free target. That covers the 50 package. The 110 package fits AI products only, because about 105 of these sites take general SaaS, 5 short, and the rest are limited to AI tools, MCP servers, Mac apps, one region or another niche. Product matching and duplicate checks reduce it further, because some sites only take AI agents, no-code products or creator tools. Keep paid intake paused until capacity is sufficient. This report covers the bundled catalog. Admin reviews and suspensions can change actual availability.
 
-## How to use the catalog
+The 139 sites under “Check the full form and rules” are the fastest route forward. Most offer a free listing with no badge or link requirement found, but don't say whether an agency may submit. Ask the operator, then approve them in Admin.
 
-The catalog includes leads from [Submit by Hand](https://submitbyhand.com/directories) and public submission pages. Each row links to a proposed route and, when available, another source. Third-party guides can identify a lead, but only a directory's own terms and submission process can establish eligibility. A review date records an attempt, including cases where the page was unavailable. No accounts were created or listings submitted during the review.
+## The wider search
 
-Ready destinations have a free route open to a representative or a public nomination, with no required link, badge or exchange on the customer's site, and evidence of relevant product discovery. Listings and search filters help assess relevance. Traffic and referral value remain unmeasured.
+The December 25 search read more than 6,000 domains taken from public directory lists and from lists published by the directories themselves. Most were offline, had no submission page, charged a fee or required a badge. A site was marked ready only after its own terms, form or FAQ showed a free route, no compulsory badge or link, and permission for representatives or third parties. Many of these sites are new and small. Eligibility says nothing about their traffic, so choose by product fit. Several have long free queues or limits per account, noted in each finding.
 
-- [Business Tool Vault](https://www.businesstoolvault.com/submit/) accepts representatives. Its [badge is optional](https://www.businesstoolvault.com/badge/). [Example listing](https://www.businesstoolvault.com/tool/qralp/).
-- [ToolVerity](https://toolverity.com/submit) accepts agency submissions for AI tools. Disclose the relationship. [Example listing](https://toolverity.com/tool/kineo).
-- [ToolTrove](https://tooltrove.net/for-makers) accepts nominations for AI tools. Use the editorial route and skip the [partner badge](https://tooltrove.net/badge).
-- [AskPDF](https://askpdf.top/submit-tool) has a free route for authorized submitters. Prioritize document workflows and skip the optional priority link.
+## How to read the evidence
 
-Confirm fit and customer exclusions before each submission. Look for an existing listing and check the current terms through the final step. Stop if a site requires payment, reciprocal links or votes, embedded code, or impersonating the founder. Use **Review directories** in the admin dashboard to record evidence or suspend a site. Approvals expire after 60 days.
+The review checked free submission and retention, permission to submit as a representative or nominate someone else’s tool, absence of compulsory links, badges or exchanges, and signs of relevant editorial discovery. A free tier alone is insufficient. Recheck the live form before every use. Public documentation cannot establish traffic or customer outcomes.
 
-The tables reflect the bundled catalog. Dashboard approvals and suspensions can change the available inventory.
+Of the original 276 routes, 185 returned public pages, 29 showed account steps, 11 returned limited content and 51 returned no readable page. These describe the reviewer's access. A public page may be a pricing page or a redirect. An unreadable route does not establish that a site is offline. A targeted search for the unreadable routes did not establish eligibility. Earlier findings are retained where current evidence was incomplete. Third-party guides are leads only. No accounts were opened, listings submitted, emails sent or payments made.
 
-## Ready for a product fit check · 4
+- [FinderLaunch](https://finderlaunch.com/submit) allows submission for clients on the free route. Confirm ownership of the launch account and the scheduled date with the customer. [Zearches](https://zearches.com/listing-policy.php) allows representatives and requires no badge. Use the [Software & SaaS category](https://zearches.com/directory.php?slug=software-saas) and book a free time after verification.
+- [We Are Founders](https://directory.wearefounders.uk/submit/) accepts agencies, but the [actual intake form](https://tally.so/r/PdvzgQ) asks for a return link before review.
+- [The Startup Project](https://startupproject.org/submit-startup/) describes its badge as optional, yet the consent field requires a link to retain the listing.
+- [ToolTrove's partner badge](https://tooltrove.net/badge/) affects partner placement. Use editorial review and skip verification. Obtain permission for uploaded assets under its [terms](https://tooltrove.net/terms).
+- [Toolfitr](https://www.toolfitr.com/submit-tool/) accepts non-maker recommendations. The free form prepares an email. A draft is not evidence of sending. Use the authorized submission mailbox and redact private information.
+- [FindToolz](https://findtoolz.com/submit-tool/) accepts agencies the owner has authorized. [AIToolFinder](https://aitoolfinder.org/submit) contradicts itself: the form says no badge, but its pricing page asks new free requests for a verified link. [LaunchitX](https://launchitx.com/) bans submission agents, so never use it for client work.
 
-| Submission route | Finding | Additional source |
-|---|---|---|
-| [askpdf.top](https://askpdf.top/submit-tool) | The free editorial route allows representatives with permission. Skip the optional priority link. Prioritize document or PDF workflows. | [askpdf.top](https://askpdf.top/) |
-| [businesstoolvault.com](https://www.businesstoolvault.com/submit/) | Free business software reviews. Representatives accepted and the badge is optional. Buyers can filter by team and budget. | [businesstoolvault.com](https://www.businesstoolvault.com/badge/) |
-| [tooltrove.net](https://tooltrove.net/submit) | Open AI nominations with free human review. Use standard editorial review only. Skip ownership verification and the partner badge. | [tooltrove.net](https://tooltrove.net/for-makers) |
-| [toolverity.com](https://toolverity.com/submit) | Free editorial AI review explicitly requires no backlink. Disclose the agency relationship. Public profiles are organized by task. | [toolverity.com](https://toolverity.com/terms) |
+Use **Review directories** in Admin to record evidence. Ready entries expire after 60 days. Verify the actual product fit and authorization, avoid duplicates, and stop on any fee, exchange, badge or ownership requirement.
 
-## Check the full form and rules · 24
+## Ready from public documentation · 155
 
-| Submission route | Finding | Additional source |
-|---|---|---|
-| [ai-tool.ai](https://ai-tool.ai/submit-tool) | Authorized representatives accepted for free basic listings. Searchable tool categories. Check link rules at the last step. | [Third-party guide](https://submitbyhand.com/submit/ai-tool-ai) |
-| [aicompare.to](https://aicompare.to/submit) | Invites missing tools for review. Comparisons include features and pricing. Verify the free path. | [Third-party guide](https://submitbyhand.com/submit/aicompare-to) |
-| [aidevtools.dev](https://www.aidevtools.dev/submit) | Free tool nominations for a curated developer audience. Verify the final no-link terms. | [Third-party guide](https://submitbyhand.com/submit/aidevtools-dev) |
-| [aidirectory.com](https://aidirectory.com/submit) | Public nominations with a free nofollow listing. Confirm the final no-link terms and select the free tier. | [aidirectory.com](https://aidirectory.com/docs/how-product-submissions-work) |
-| [aimadeeasy.app](https://aimadeeasy.app/submit-tool/) | Agencies can declare a commercial relationship. Disclose compensation. Prioritize tools with self-service sign-up. Verify optional badge terms. | [Third-party guide](https://submitbyhand.com/submit/aimadeeasy-app) |
-| [aitoolpodium.com](https://aitoolpodium.com/submit/) | Free suggestions from readers. Comparisons by use case. Verify standard queue terms without priority review. | [Third-party guide](https://submitbyhand.com/submit/aitoolpodium-com) |
-| [aitoolsdirectory.com](https://aitoolsdirectory.com/submit-tool) | Community nominations and manual testing. Check the standard route, use original copy and disclose pricing. | [Third-party guide](https://submitbyhand.com/submit/aitoolsdirectory-com) |
-| [aivalley.ai](https://aivalley.ai/submit-tool/) | Open suggestion form and AI catalog. Confirm free listing terms through the last step. | [Third-party guide](https://submitbyhand.com/submit/aivalley-ai) |
-| [apislist.com](https://apislist.com/api/add) | Community submissions for public APIs. Choose the standard free queue and include documentation and authentication details. | [Third-party guide](https://submitbyhand.com/submit/apislist-com) |
-| [catchaiinfo.com](https://catchaiinfo.com/submit-a-tool/) | Public suggestions and free review. Confirm retention rules and ensure no exchange is required. | [catchaiinfo.com](https://catchaiinfo.com/our-process/) |
-| [delv.tools](https://delv.tools/submit) | Community AI suggestions and editorial comparisons. Skip the paid fast lane. Expect a long review queue. | [Third-party guide](https://submitbyhand.com/submit/delv-tools) |
-| [digitalcreatorai.com](https://digitalcreatorai.com/submit-a-tool/) | Open creator-tool suggestions. Check cost and remaining form requirements. | [Third-party guide](https://submitbyhand.com/submit/digitalcreatorai-com) |
-| [directory.wearefounders.uk](https://directory.wearefounders.uk/submit/) | Free editorial review for products useful to founders. Agency submissions explicitly accepted. Verify no link through the last step. | [directory.wearefounders.uk](https://directory.wearefounders.uk/standards/) |
-| [directoryofagents.com](https://directoryofagents.com/submit) | Accepts discovered agents and frameworks for free editorial review. Match to a concrete small-business workflow. | [Third-party guide](https://submitbyhand.com/submit/directoryofagents-com) |
-| [ecomagenthub.com](https://ecomagenthub.com/submit) | Free reviews with no backlink for ecommerce AI products. Check representative role choices. | — |
-| [findtoolz.com](https://findtoolz.com/submit-tool/) | Free AI profiles with comparisons. Authorized agencies accepted. Show live pricing and check for existing listings first. | [Third-party guide](https://submitbyhand.com/submit/findtoolz-com) |
-| [futuretools.io](https://futuretools.io/submit-a-tool) | Public nominations to a manually curated AI directory. Review conditions after CAPTCHA. | [Third-party guide](https://submitbyhand.com/submit/futuretools-io) |
-| [insidr.ai](https://www.insidr.ai/submit-tools/) | Editorial AI suggestions. Confirm the free route and use a work contact for sponsor inquiries. | [Third-party guide](https://submitbyhand.com/submit/insidr-ai) |
-| [launchingnext.com](https://www.launchingnext.com/submit/) | Accepts user suggestions for startups. Choose free review, skip the paid upgrade and confirm the marketing budget with the customer. | [Third-party guide](https://submitbyhand.com/submit/launchingnext-com) |
-| [listedstartups.com](https://listedstartups.com/submit) | Open product contribution API with duplicate lookup and attribution. Community listings are unverified. Assess catalog quality and confirm final terms before enabling. | [Third-party guide](https://submitbyhand.com/submit/listedstartups-com) |
-| [minimal.gallery](https://minimal.gallery/submit/) | Handpicked design gallery accepts discovered websites. Use only for distinctive sites or tools for creatives. | [Third-party guide](https://submitbyhand.com/submit/minimal-gallery) |
-| [myaiexp.com](https://www.myaiexp.com/en/submit) | Public nominations for reviewed AI tools with category, alternatives and ranking pages. Check the final submission terms. | [Third-party guide](https://submitbyhand.com/submit/myaiexp-com) |
-| [toolfitr.com](https://www.toolfitr.com/submit-tool/) | No backlink or fee. Check if the maker disclosure accepts client work. The form prepares an email draft. | — |
-| [videogenguide.com](https://videogenguide.com/submit/) | Manual review with no fees, links or badges. Verify representative permissions for AI video tools. | — |
+| Submission route | Access | Finding | Additional source |
+|---|---|---|---|
+| [affirmostools.com](https://affirmostools.com/submit/) | Public page | Free with no account. The form accepts people authorized to submit the product. Aimed at creators, coaches and purpose-driven businesses. | — |
+| [agman.app](https://www.agman.app/submit) | Public page | Free listing for businesses and products you are authorised to represent. No badge to install. | [www.agman.app](https://www.agman.app/pricing) |
+| [ai-tool.ai](https://ai-tool.ai/submit-tool) | Public page | Basic listing is completely free for an official representative. No badge or link asked for. | — |
+| [aiagents.directory](https://aiagents.directory/submit/) | Public page | AI agents only. Anyone can submit one for free. No account and no badge asked for. | [aiagents.directory](https://aiagents.directory/about/) |
+| [aiagents.org](https://aiagents.org/submit) | Public page | Free after editors review it. Being the maker is optional. Only AI agents and AI tools. | — |
+| [aiatlasdictionary.com](https://aiatlasdictionary.com/submit-tool) | Public page | AI tools only. Free route with no badge or payment, for people authorized to submit the tool. | — |
+| [aicompare.ninja](https://www.aicompare.ninja/en/submit-tool) | Public page | Free listing for anyone entitled to submit the tool. Free reviews run in rounds about every 3 to 6 months. The badge is optional. Headquarters details are required. | — |
+| [aicrazy.org](https://aicrazy.org/submit-tool) | Account gate | AI tools only. Anyone can submit. Free listings publish at least 30 days later. No badge asked for. Account needed. | [aicrazy.org](https://aicrazy.org/about) |
+| [aicxstack.com](https://aicxstack.com/submit) | Account gate | Free, for products you are authorised to represent. Only AI tools for customer support and experience. Account needed. | [aicxstack.com](https://aicxstack.com/terms) |
+| [aidevtools.dev](https://www.aidevtools.dev/submit) | Public page | Open to anyone who knows a developer AI tool. All submissions are free with review within 48 hours. The badge belongs to paid plans only. | — |
+| [aifinderhub.site](https://aifinderhub.site/suggest) | Public page | AI tools only, and they need a free plan. Anyone can suggest one, and no listed tool pays. The owner chooses what to publish. | — |
+| [aiforme.wiki](https://aiforme.wiki/submit) | Public page | Free, reviewed by hand, and the terms say anyone can submit a tool. No paid tier, badge or link asked for. | [aiforme.wiki](https://aiforme.wiki/terms) |
+| [aiforyourworld.com](https://aiforyourworld.com/submit-tool/) | Public page | AI tools only. Free editorial review. The form accepts people who use a tool as well as its makers. | — |
+| [ainave.com](https://www.ainave.com/submit/products) | Public page | Listing is free. Guidelines accept products you are authorized to list. The $5 verification is optional. Services and agencies themselves are not listed. | [ainave.com](https://ainave.com/help/products-guidelines) |
+| [ainovatools.com](https://ainovatools.com/tools/submit) | Account gate | AI tools only. Free, and terms rule out required links or badges. Vendors and community members may submit. Account needed. | [ainovatools.com](https://ainovatools.com/terms-of-service) |
+| [aisaasradar.com](https://aisaasradar.com/submit) | Public page | Free queue with no promised date. The listing policy accepts anyone authorized by the business. Manual submissions only. Badges are optional. | [aisaasradar.com](https://aisaasradar.com/listing-policy) |
+| [aiteamguide.com](https://aiteamguide.com/submit-agent/) | Public page | Free. The form accepts anyone with permission to submit the product. AI agents only. | — |
+| [aitoolpier.com](https://aitoolpier.com/submit) | Public page | The free nofollow plan states no badge required and invites tools from anyone. Choose Free, not Free plus badge. | — |
+| [aitoolpodium.com](https://aitoolpodium.com/submit/) | Public page | Free suggestions from readers or makers, reviewed in about a week. The ranking badge is a gift, not a condition. Skip the $39 fast track. | — |
+| [alchemistai.cc](https://alchemistai.cc/guidelines.php) | Account gate | Free listing for AI products you are authorised to represent. No badge or link asked for on public pages. Account needed. | [alchemistai.cc](https://alchemistai.cc/terms.php) |
+| [applauncher.dev](https://applauncher.dev/submit/) | Public page | Free launch at least eight days out. Welcomes agencies launching client apps. The badge only affects the link type. No directories or templates. | [applauncher.dev](https://applauncher.dev/about/) |
+| [apprater.net](https://apprater.net/#submit) | Public page | Free to submit and to stay listed. Submit a product you did not build only if you are authorised to represent it. The badge is optional. | [apprater.net](https://apprater.net/about) |
+| [artificin.com](https://artificin.com/submit-ai-tool) | Account gate | AI tools only. Members list for free from their profile, for tools they are authorised to represent. The submit page itself sells the paid option. Account needed. | [artificin.com](https://artificin.com/terms-and-conditions) |
+| [askpdf.top](https://askpdf.top/submit-tool) | Public page | The free editorial route allows representatives with permission. Skip the optional priority link. Prioritize document or PDF workflows. | [askpdf.top](https://askpdf.top/) |
+| [azn8.com](https://azn8.com/submit-saas) | Account gate | Free and published at once. Accepts people who own, work for or are authorized to promote the product. No badge or backlink. Account needed. | [azn8.com](https://azn8.com/terms) |
+| [b2bsaasreviews.com](https://b2bsaasreviews.com/for-vendors/list-free/) | Public page | Free with no renewal. The form accepts people authorized to list on the company's behalf. Only B2B sales, marketing and customer success products. | — |
+| [botpages.net](https://botpages.net/submit) | Public page | Free and instant. Anyone can add software, including on someone's behalf. The badge only makes the link dofollow. One listing per domain. | [botpages.net](https://botpages.net/about) |
+| [browse.fyi](https://browse.fyi/submit) | Public page | Submitting is completely free and the FAQ allows resources you don't own. No badge or link asked for. | — |
+| [builtineu.eu](https://builtineu.eu/submit) | Public page | Free. The form accepts users, employees and people who just found the product. Only European products. | — |
+| [businesstoolvault.com](https://www.businesstoolvault.com/submit/) | Public page | Free business software reviews. Representatives accepted and the badge is optional. Buyers can filter by team and budget. | [www.businesstoolvault.com](https://www.businesstoolvault.com/badge/) |
+| [catchaiinfo.com](https://catchaiinfo.com/submit-a-tool/) | Public page | The free plan is included automatically and the form accepts anyone with the right to submit. Skip paid add-ons. No return link asked for. | — |
+| [cheapestalternative.com](https://www.cheapestalternative.com/en/submit-product) | Public page | Free in about two to three weeks. The form accepts people suggesting someone else's tool. A public pricing page is required. | — |
+| [chipjourney.com](https://chipjourney.com/directory/submit/) | Public page | Free with no account, payment or badge. The form accepts anyone with permission to submit the website. | — |
+| [citablehub.com](https://citablehub.com/submit) | Account gate | Free. Agencies can apply when they name the client and have its authorization. The badge is optional. Account needed. | [citablehub.com](https://citablehub.com/faq) |
+| [creatortoolslist.com](https://creatortoolslist.com/list-your-tool) | Public page | Free. Terms accept tools you have permission to list. Streamer and content creator tools only. One account per person. | [creatortoolslist.com](https://creatortoolslist.com/terms) |
+| [credibleaitools.com](https://credibleaitools.com/submit-tool/) | Public page | AI tools only. Free standard listing, and terms say anyone can submit a tool. The badge is offered, not required. | [credibleaitools.com](https://credibleaitools.com/terms-conditions/) |
+| [dailylaunch.io](https://dailylaunch.io/submit) | Public page | Free launch with an optional badge. Terms cover submitting for someone else. Submit by hand, since bulk or automated entries are refused. | [dailylaunch.io](https://dailylaunch.io/legal/terms) |
+| [dailyshipped.com](https://dailyshipped.com/submit) | Account gate | Free. Anyone can submit a launch, not only its maker. Two in review at a time and six per account every 30 days. Account needed. | [dailyshipped.com](https://dailyshipped.com/about) |
+| [delv.tools](https://delv.tools/submit) | Public page | Submitting is free and the form covers submitting for someone else. Skip the $19 fast lane. The outcome goes to the email given, so use a real mailbox. | — |
+| [digitaldany.com](https://digitaldany.com/saas/submit/) | Public page | Free SaaS listing for people authorised to submit the product. Complete it by hand, since automated entries are refused. | [digitaldany.com](https://digitaldany.com/terms-conditions/) |
+| [digitalhelp.uno](https://digitalhelp.uno/submit-tool/) | Public page | Basic listings are always free. Terms accept anyone with permission to submit. The badge belongs to the paid option only. | [digitalhelp.uno](https://digitalhelp.uno/terms-of-service/) |
+| [directree.io](https://www.directree.io/submit) | Public page | Free. Anyone can submit an eligible tool and the badge is optional. Don't open accounts in a customer's name without permission. | [www.directree.io](https://www.directree.io/docs/submit-a-tool) |
+| [discoverlaunches.com](https://discoverlaunches.com/submit) | Public page | Free launch after review for owners and authorised representatives. The badge only makes the link dofollow. One account per person. | [discoverlaunches.com](https://discoverlaunches.com/terms) |
+| [discoverthetools.com](https://discoverthetools.com/submit-tool) | Public page | Free review. The form has an agency or partner role and names submission services as a source. No badge or link asked for. | — |
+| [ecomagenthub.com](https://ecomagenthub.com/submit) | Public page | Free, and standard listings need no backlink. Choose agency or partner on the form. Only for tools used by Shopify, Amazon or TikTok Shop merchants. Skip the optional backlink exchange. | — |
+| [find-extensions.com](https://find-extensions.com/submit/) | Public page | Free after editorial review. Anyone can submit. Only Chrome extensions. | — |
+| [finderlaunch.com](https://finderlaunch.com/submit) | Public page | Free client launches are expressly permitted with authorization. No badge or reciprocal link. Agree on account control and scheduling first. Free dates are at least 65 days out. | [finderlaunch.com](https://finderlaunch.com/) |
+| [findesse.com](https://findesse.com/list-your-product) | Account gate | Free, for products you make or have the right to represent. States no badge is needed. Two new products a day per account. Account needed. | [findesse.com](https://findesse.com/terms) |
+| [findtoolz.com](https://findtoolz.com/submit-tool/) | Public page | Free listing. Only the owner, its team or an agency the owner authorized may submit. Choose the agency role on the form. Public pricing is needed. No badge or link asked for. | — |
+| [founderbattle.com](https://founderbattle.com/submit) | Public page | Free submission for owners or people with the owner's permission to list and manage the product. No badge needed. | [founderbattle.com](https://founderbattle.com/terms) |
+| [freeaidirectory.com](https://freeaidirectory.com/submit-tool/) | Public page | Free after editorial review, for tools you own or are authorised to represent. No badge asked for. Only AI tools. | [freeaidirectory.com](https://freeaidirectory.com/terms-and-conditions/) |
+| [freeaigo.com](https://www.freeaigo.com/submit/) | Public page | Free editorial suggestions. The product needs useful free access. The form drafts an email that you must send yourself. | — |
+| [freeboard.lol](https://freeboard.lol/submit) | Public page | Anyone authorised to submit a site can use the free verified-email review. Skip the backlink and paid routes. | [freeboard.lol](https://freeboard.lol/about) |
+| [freesaasdirectories.com](https://freesaasdirectories.com/submit-tool) | Public page | Free permanent profile for products you are authorised to represent. No badge asked for. Its multi-directory service is a separate paid offer. | [freesaasdirectories.com](https://freesaasdirectories.com/terms) |
+| [futuretools.io](https://futuretools.io/submit-a-tool) | Public page | Asks anyone who knows an AI tool to submit it. No fee, badge or link asked for. Personally reviewed, so many tools are not selected. | — |
+| [gateofai.com](https://gateofai.com/submit-tool-wizard/) | Account gate | AI tools only. Free listing in English and Arabic for people with authority to submit the tool. The badge only affects the link type. Account needed. | [gateofai.com](https://gateofai.com/terms-and-conditions/) |
+| [get-seen.live](https://get-seen.live/submit) | Public page | Free and live after automatic checks. Accepts authorised representatives. One listing per domain and three submissions a day. | [get-seen.live](https://get-seen.live/terms) |
+| [getindieapps.com](https://getindieapps.com/submit) | Public page | Free with no paid slots. Anyone may submit an app that is live on the App Store or Google Play. | [getindieapps.com](https://getindieapps.com/terms) |
+| [greateststartups.com](https://greateststartups.com/submit) | Public page | 20 free launches a day for products you are authorised to promote. The badge only skips the queue. | [greateststartups.com](https://greateststartups.com/legal/terms) |
+| [heresmyai.com](https://heresmyai.com/tools/submit) | Public page | Submitting and being listed costs nothing, and makers and fans are both welcome. Account needed. Only for tools where AI does the main job. | — |
+| [indieshipped.com](https://indieshipped.com/pricing) | Account gate | Free weekly launch for products you own or are authorised to represent. Ten free slots a week. No badge asked for. Account needed. | [indieshipped.com](https://indieshipped.com/legal/terms) |
+| [ithub.directory](https://www.ithub.directory/submit) | Account gate | Free listing, published 30 days after approval. You can suggest a project you don't own. Account needed. | [www.ithub.directory](https://www.ithub.directory/about) |
+| [jayde.com](https://www.jayde.com/submit.html) | Public page | Free business web directory. Terms allow a third party acting for a company if it gives that company's contact details. | [www.jayde.com](https://www.jayde.com/terms.html) |
+| [kingy.ai](https://kingy.ai/ai-launches/submit/) | Public page | Free editorial review with an authorized to submit on its behalf option. Disclose the paid relationship. Needs an official source for the launch. No link asked for. | — |
+| [landing.gallery](https://www.landing.gallery/submit) | Public page | Free gallery of landing pages. Requires the owner's explicit permission. Judged on design, with a nofollow link. | [www.landing.gallery](https://www.landing.gallery/terms) |
+| [launch.ignlab.net](https://launch.ignlab.net/submit.html) | Public page | Free with no account and no paid placement. Anyone can submit a tool. No badge condition on public pages. | [launch.ignlab.net](https://launch.ignlab.net/terms.php) |
+| [launchaijam.com](https://launchaijam.com/submit) | Account gate | AI tools only. Free permanent listing. Anyone can submit and you don't have to be the maker. Account needed. | [launchaijam.com](https://launchaijam.com/faq) |
+| [launchator.com](https://launchator.com/submit) | Public page | Free listing. Terms accept products you are authorised to represent. No badge or link asked for on public pages. Agency services themselves are not listed. | [launchator.com](https://launchator.com/terms) |
+| [launchef.com](https://launchef.com/submit) | Public page | Anyone can launch a product for free. A badge or three upvotes only affects the link type. | [launchef.com](https://launchef.com/about) |
+| [launchingnext.com](https://www.launchingnext.com/submit/) | Public page | Free startup queue that takes submissions from its users as well as startups. No badge or link asked for. Skip the $99 upgrade. | — |
+| [launchleague.xyz](https://launchleague.xyz/pricing) | Account gate | Free weekly launch. Terms accept authorized representatives of the project. Account needed. | [launchleague.xyz](https://launchleague.xyz/terms-of-service) |
+| [launchlist.si](https://launchlist.si/pricing) | Account gate | Free place in a weekly batch, for products you are authorized to represent. No badge asked for. Only AI products. Account needed. | [launchlist.si](https://launchlist.si/terms) |
+| [launchmori.com](https://launchmori.com/account/new) | Account gate | Free queue for makers and authorized representatives. No backlink required. The badge only shortens the wait. Account needed. | [launchmori.com](https://launchmori.com/terms) |
+| [launchorbit.co](https://launchorbit.co/create) | Public page | Free for owners and people acting for them. Skip the badge and it publishes four weeks after approval. Limit of five free launches per account. | [launchorbit.co](https://launchorbit.co/terms) |
+| [launchsignal.ai](https://launchsignal.ai/submit) | Public page | Free after a person reviews it. Terms accept products you have permission to list. No badge or link asked for on public pages. | [launchsignal.ai](https://launchsignal.ai/terms) |
+| [launchvoid.com](https://www.launchvoid.com/submit) | Account gate | Free starter profile for products you are authorized to represent. No badge required. Account needed. | [www.launchvoid.com](https://www.launchvoid.com/terms) |
+| [launchy.tools](https://launchy.tools/submit) | Account gate | Free place in the next available weekly batch, for products you are authorized to represent. No badge condition on public pages. Account needed. | [launchy.tools](https://launchy.tools/terms) |
+| [letslaunch.today](https://letslaunch.today/submit-your-startup) | Account gate | Free, for products you are authorised to represent. 20 free places a week. The badge only makes the link dofollow. Listings may later need five upvotes to stay visible. Account needed. | [letslaunch.today](https://letslaunch.today/terms) |
+| [listatool.com](https://listatool.com/submit) | Public page | Free queue with a nofollow link and no account. Accepts tools you own or have permission to list. The badge plan is optional. | — |
+| [listedbyagent.com](https://listedbyagent.com/submit) | Public page | Free with no account for projects you are authorised to submit. Entries are public at once. Proof of ownership is optional. | [listedbyagent.com](https://listedbyagent.com/terms) |
+| [listicle.fulinlabs.com](https://listicle.fulinlabs.com/submit) | Public page | Free listing for products you are authorised to promote, with no badge required. The optional badge adds homepage placement. | [listicle.fulinlabs.com](https://listicle.fulinlabs.com/terms) |
+| [macbase.app](https://macbase.app/) | Account gate | Native Mac apps only. Free for apps you are allowed to list for their makers. The badge is optional. Account needed. | [macbase.app](https://macbase.app/terms) |
+| [madelaunch.com](https://madelaunch.com/submit) | Account gate | Free launch for the creator or an authorized representative. No badge asked for on public pages. One account per person. Account needed. | [madelaunch.com](https://madelaunch.com/terms) |
+| [mcp.tc](https://mcp.tc/submit) | Public page | Public MCP servers only. Anyone can suggest one for free. No account needed to suggest. | [mcp.tc](https://mcp.tc/terms) |
+| [navs.site](https://navs.site/submit) | Account gate | AI tools only. Any signed-in user can recommend a tool for free. No badge asked for. Account needed. | [navs.site](https://navs.site/submission-guidelines) |
+| [navtools.ai](https://navtools.ai/submit) | Public page | The Basic submission is free for anyone with the right to submit. Review takes 30 to 90 days. No badge or link asked for. | [navtools.ai](https://navtools.ai/terms) |
+| [nocodelist.co](https://nocodelist.co/submit) | Public page | Free. Accepts software that is yours or someone else's. No-code and low-code products only. | — |
+| [openappscout.com](https://openappscout.com/submit/) | Account gate | Free. Anyone can suggest an app. Only open-source apps, sent through GitHub. Account needed. | [openappscout.com](https://openappscout.com/about/) |
+| [openlaunch.co](https://openlaunch.co/pricing) | Account gate | The free tier takes the next available weekly drop. Accepts products you are authorized to represent. No badge asked for. Account needed. | [openlaunch.co](https://openlaunch.co/terms) |
+| [pickthistool.com](https://pickthistool.com/submit/) | Account gate | AI tools only. Free listing if you have the rights and permissions to submit it. No badge asked for on public pages. Account needed. | [pickthistool.com](https://pickthistool.com/terms-and-conditions/) |
+| [postlaunchkit.com](https://postlaunchkit.com/directory/submit/) | Public page | Free. The form accepts products you are allowed to represent. No required backlink. The badge only changes the link type. | — |
+| [postyourbuildideas.com](https://postyourbuildideas.com/submit) | Public page | Free on a booked day for makers and people authorised by the owner. The badge is only for launching the same day. | [postyourbuildideas.com](https://postyourbuildideas.com/terms) |
+| [powerfulwebsites.io](https://powerfulwebsites.io/submit) | Public page | Free queue, live 15 to 30 days after approval. Accepts people with permission to list the site. The badge is optional. | [powerfulwebsites.io](https://powerfulwebsites.io/terms) |
+| [prkatalog.info](https://prkatalog.info/submit-site) | Public page | Free. Anyone can suggest a good website in English or Polish. The badge only affects placement. | [prkatalog.info](https://prkatalog.info/help) |
+| [productsboost.com](https://productsboost.com/submit) | Public page | Free launch for owners and people authorised to promote the product. The badge is optional. Free product pages are kept out of Google. | [productsboost.com](https://productsboost.com/terms) |
+| [productsubmitter.com](https://productsubmitter.com/submit-tool) | Account gate | Free product page after a person reviews it. Accepts products you own, operate or are authorised to represent. No badge asked for. Account needed. | [productsubmitter.com](https://productsubmitter.com/terms) |
+| [profittoolsai.com](https://profittoolsai.com/submit.html) | Public page | Free listing for the owner or an authorized representative. Paid placements are optional. No badge or return link asked for. | — |
+| [projecthunt.me](https://projecthunt.me/submit/) | Public page | Free, reviewed by a person. Terms accept anyone authorised to submit for the product or company. Submit by email, one product per email. | [projecthunt.me](https://projecthunt.me/terms/) |
+| [promoteindex.com](https://promoteindex.com/submit) | Public page | Free. Terms allow submitting for a maker with permission. The first five listings per website need no badge. | [promoteindex.com](https://promoteindex.com/terms) |
+| [prompthive.pages.dev](https://prompthive.pages.dev/submit/) | Public page | Free with no paid tier. The FAQ accepts agencies submitting for a client. Say so in the notes. They may ask the company to confirm. | [prompthive.pages.dev](https://prompthive.pages.dev/submit/faq/) |
+| [queststack.io](https://queststack.io/submit-your-tool) | Public page | Free for authorised representatives with no badge. The free review queue is very long with no promised date, so start early. | [queststack.io](https://queststack.io/terms) |
+| [rightagent.ai](https://rightagent.ai/submit) | Account gate | Free. Anyone can add an agent they found, but only its builder may claim it. AI agents only. Account needed. | [rightagent.ai](https://rightagent.ai/terms) |
+| [romanlaunch.com](https://romanlaunch.com/submit) | Account gate | Free after review. Terms allow submitting someone else's product, but never present yourself as its maker. Account needed. | [romanlaunch.com](https://romanlaunch.com/terms) |
+| [saasaur.com](https://saasaur.com/submit) | Account gate | Free launch for anyone who represents the product or has permission to promote it. The badge only makes the link dofollow. Account needed. | [saasaur.com](https://saasaur.com/terms) |
+| [saashelf.com](https://saashelf.com/submit) | Public page | Free while the site grows. Accepts people authorised to represent the product. The badge is optional. | [saashelf.com](https://saashelf.com/terms) |
+| [saaspartout.com](https://saaspartout.com/submit-tool/) | Public page | Free with no account. Anyone can suggest a SaaS or AI tool, and each one is reviewed. | — |
+| [saaspic.com](https://saaspic.com/submit/) | Public page | Free review and listing. The form accepts people who only suggest a tool. Editors choose what to publish. | — |
+| [saasquirrel.com](https://www.saasquirrel.com/submit) | Public page | Free with an account. Accepts authorized representatives and states no badge is required. The free queue was about 11 weeks long when checked. | [www.saasquirrel.com](https://www.saasquirrel.com/terms) |
+| [saastore.ai](https://saastore.ai/) | Account gate | Free listing after a manual review. Terms accept anyone the owner has expressly authorized. The customer may need to approve an email or phone check. Account needed. | [saastore.ai](https://saastore.ai/terms) |
+| [seailife.com](https://seailife.com/pricing) | Account gate | Free queue for products you are authorized to represent. The badge route is optional. Editors choose what to list and don't notify rejections. Account needed. | [seailife.com](https://seailife.com/legal/submission-guidelines) |
+| [seolisting.io](https://seolisting.io/add-listing) | Public page | Free business listing. The submitter must be authorised by the business. Its own domain is required and invented claims are refused. | [seolisting.io](https://seolisting.io/terms) |
+| [shipcircle.dev](https://shipcircle.dev/submit) | Account gate | Free weekly launch for products you own or are authorised to represent. 14 free places a week. The badge only makes the link dofollow. Account needed. | [shipcircle.dev](https://shipcircle.dev/terms) |
+| [shipli.st](https://shipli.st/submit) | Account gate | Free launch about four weeks out for authorised representatives. The badge only makes the link dofollow. Account needed. | [shipli.st](https://shipli.st/terms) |
+| [shiplist.co](https://shiplist.co/submit) | Public page | Free. Anyone can submit a tool. The badge only makes the link dofollow. Separate from shipli.st. | [shiplist.co](https://shiplist.co/about) |
+| [shipstage.lol](https://shipstage.lol/submit/) | Account gate | Free launch for products you built or are authorized to represent. The badge only unlocks a followed link. Account needed. | [shipstage.lol](https://shipstage.lol/faq/) |
+| [shortlistsaas.com](https://shortlistsaas.com/for-founders) | Public page | Free SaaS listing. Terms accept anyone allowed to represent the product. Account needed. No badge or link asked for. | [shortlistsaas.com](https://shortlistsaas.com/terms) |
+| [simplifyaitools.com](https://simplifyaitools.com/submit-tool/) | Public page | Free listing. Guidelines name agencies and partners with permission. Links are nofollow and no badge is asked for. AI tools only. | [simplifyaitools.com](https://simplifyaitools.com/submission-guidelines/) |
+| [smartbiztools.io](https://smartbiztools.io/submit-tool/) | Public page | Free editorial review in two to six weeks. Terms count authorised representatives as tool providers. No badge asked for. Only AI tools. | [smartbiztools.io](https://smartbiztools.io/terms-conditions/) |
+| [smartbusinessdirectory.co.uk](https://smartbusinessdirectory.co.uk/business-advertising/) | Account gate | Free, reviewed within about 45 days. Accepts businesses that gave you permission to list them. Only UK businesses. Account needed. | [smartbusinessdirectory.co.uk](https://smartbusinessdirectory.co.uk/terms/) |
+| [sofarbot.com](https://www.sofarbot.com/submit) | Public page | AI tools only. Free listing for authorized submitters, reviewed within a month. The badge only speeds up review. | [www.sofarbot.com](https://www.sofarbot.com/terms) |
+| [sohamlaunches.com](https://sohamlaunches.com/submit) | Public page | Free queue for products you are authorised to represent. The badge only makes the link dofollow. | [sohamlaunches.com](https://sohamlaunches.com/terms) |
+| [spotmy.app](https://spotmy.app/submit) | Public page | Free queue for products you own or are authorised to promote. States it never asks for badges or link exchanges. | [spotmy.app](https://spotmy.app/terms) |
+| [spotstartups.com](https://spotstartups.com/submitgenie) | Account gate | Free for authorized representatives. The badge is only for faster verification. Account needed. | [spotstartups.com](https://spotstartups.com/terms-and-conditions.php) |
+| [stackscape.tools](https://stackscape.tools/submit) | Public page | Free basic listing after review. Terms let anyone submit a tool. No badge asked for. Only AI tools. | [stackscape.tools](https://stackscape.tools/terms) |
+| [starstack.eu](https://starstack.eu/submit) | Public page | Free. Accepts suggestions for new services after a review. Only services from EU, EEA or EFTA companies. | [starstack.eu](https://starstack.eu/faq) |
+| [submitandrank.com](https://submitandrank.com/submit-tool) | Account gate | Free permanent listing after a person reviews it. Accepts products you own, operate or are authorised to represent. No badge asked for. Account needed. | [submitandrank.com](https://submitandrank.com/terms) |
+| [thefreshbake.com](https://thefreshbake.com/submit) | Public page | Free. Anyone entitled to list the product may submit. No badge or link back. One listing per domain. | [thefreshbake.com](https://thefreshbake.com/about) |
+| [thegtmdirectory.com](https://thegtmdirectory.com/submit) | Public page | Free, with no paid placement. Anyone can suggest a tool. Only go-to-market software. | — |
+| [thenextai.com](https://www.thenextai.com/submit-ai-tool/) | Public page | Free basic listing for anyone with the right to submit. The badge belongs to the $199 option only. | [thenextai.com](https://thenextai.com/terms/) |
+| [thetooldirectory.com](https://thetooldirectory.com/submit-a-tool/) | Public page | Free after review. The site says anyone can submit a tool. No badge or link asked for. | [thetooldirectory.com](https://thetooldirectory.com/) |
+| [tinydebuts.com](https://tinydebuts.com/account/submit) | Account gate | Free without a badge after manual review. Accepts a product you make or represent. The badge only skips the queue. Account needed. | [tinydebuts.com](https://tinydebuts.com/terms) |
+| [tinystartups.com](https://www.tinystartups.com/submit) | Account gate | Free queue for products you have authorisation to promote. No badge required and the backlink is an optional extra. Submit only with the customer's knowledge. Account needed. | [www.tinystartups.com](https://www.tinystartups.com/terms) |
+| [toolfitr.com](https://www.toolfitr.com/submit-tool/) | Public page | Free AI nominations from non-makers, no backlink or fee to stay listed. Disclose the relationship. The form opens an email draft. Send manually and capture redacted proof of sending. | [www.toolfitr.com](https://www.toolfitr.com/tools/) |
+| [toolhunt.io](https://toolhunt.io/submit/) | Public page | Free after editorial review. The form invites anyone who knows a good tool. No badge or link asked for. | — |
+| [toolnest.ai](https://toolnest.ai/submit-tool) | Public page | Free listings are reviewed in order for anyone entitled to submit. Account needed. No badge or link asked for. | [toolnest.ai](https://toolnest.ai/terms) |
+| [toolportmarket.com](https://toolportmarket.com/en/submit/) | Public page | Free listing with a submission agency role on the form. Terms say no account or reciprocal link is required. Leave the optional services unticked. | [toolportmarket.com](https://toolportmarket.com/en/terms/) |
+| [tools-ai.online](https://www.tools-ai.online/submit-tool) | Public page | Free to submit for anyone with the legal right to share the tool's details. No badge or link asked for. | [tools-ai.online](https://tools-ai.online/terms) |
+| [toolscase.com](https://toolscase.com/submit-tool) | Public page | Free with no account. The form accepts people recommending a tool they don't own. Free reviews take eight weeks or more. | — |
+| [tooltrove.net](https://tooltrove.net/submit) | Public page | Open AI nominations with free human review. Use standard editorial review only. Skip ownership verification and the partner badge. | [tooltrove.net](https://tooltrove.net/for-makers) |
+| [toolverity.com](https://toolverity.com/submit) | Public page | Free editorial AI review explicitly requires no backlink. Disclose the agency relationship. Public profiles are organized by task. | [toolverity.com](https://toolverity.com/terms) |
+| [toolzhunt.com](https://www.toolzhunt.com/list-your-tool/) | Public page | Free SaaS listing. The form accepts anyone with permission to list the tool. No badge or link asked for. | — |
+| [toptool.io](https://toptool.io/submit) | Account gate | Free after a person reviews it, for products you are allowed to submit. No badge required. Up to three can wait for review. Account needed. | [toptool.io](https://toptool.io/terms) |
+| [trueaitools.com](https://trueaitools.com/submit) | Public page | AI tools only. Free standard review for people authorized to submit the tool. Skip the paid review and placements. | — |
+| [tuvavo.com](https://tuvavo.com/submit-tool) | Public page | Basic listings are completely free for anyone with the right to submit. No badge or link asked for. | [tuvavo.com](https://tuvavo.com/terms) |
+| [upstartradar.com](https://upstartradar.com/list.php) | Public page | Free with the creator's permission. No badge required. The followed link lapses without one helpful comment on another project every 30 days. | [upstartradar.com](https://upstartradar.com/terms.php) |
+| [ux.tools](https://ux.tools/submit-tool/) | Public page | Free review in four weeks or more. Anyone who found a tool can submit it. Only design and UX tools. | — |
+| [vanetools.com](https://vanetools.com/submit) | Public page | Free listing in a weekly review batch. Invites AI tools from anyone who knows one. The badge tier is optional. | [vanetools.com](https://vanetools.com/about) |
+| [vonalab.com](https://vonalab.com/en/ai-tools/submit) | Public page | Submitting costs nothing and the form has an agency or partner role. Editorial selection with no guarantee of a listing. | — |
+| [vouchdex.com](https://vouchdex.com/submit/) | Public page | Free, with a person checking each entry. Accepts anyone with permission to submit. The badge is only for makers who want to be verified. | [vouchdex.com](https://vouchdex.com/terms/) |
+| [weblisty.net](https://weblisty.net/submit-your-website) | Public page | Free after manual review, with a nofollow link. Requires the website owner's permission. No badge asked for. | — |
+| [website.show](https://www.website.show/submit) | Account gate | Free without the badge if the listing has at least 150 original words. Accepts authorised representatives. Account needed. | [www.website.show](https://www.website.show/terms) |
+| [worthtotry.com](https://worthtotry.com/submit) | Public page | Free launch that asks for no badge, backlink or condition. Accepts authorised representatives. | [worthtotry.com](https://worthtotry.com/terms) |
+| [ynteractive.com](https://ynteractive.com/for-makers) | Public page | AI tools only. Free, and it accepts listing services and agencies acting for clients. No account and no link back. | — |
+| [ystartups.com](https://ystartups.com/submit) | Account gate | Free weekly launch. Terms only bar posting someone else's product without permission. No badge needed. Account needed. | [ystartups.com](https://ystartups.com/terms) |
+| [zearches.com](https://zearches.com/) | Public page | Use the Software & SaaS category. Representatives are accepted without a backlink, badge or fee. Verify email and reserve a free slot. Skip ownership claims. | [zearches.com](https://zearches.com/listing-policy.php) |
 
-## Needs review · 218
+## Check the full form and rules · 139
 
-| Submission route | Finding | Additional source |
-|---|---|---|
-| [10015.io](https://10015.io/product-finder/submit) | Free product page with paid indexing options. Check role and later steps before use. | [10015.io](https://10015.io/product-finder) |
-| [agentlaunch.tools](https://agentlaunch.tools/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/agentlaunch-tools) |
-| [agentrank.tech](https://www.agentrank.tech/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/agentrank-tech) |
-| [ai-directory.com](https://ai-directory.com/contact-us/) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/ai-directory-com) |
-| [ai-saas.org](https://ai-saas.org/projects/submit) | Sign-in gate hides actual listing terms. | — |
-| [aiagentslisting.com](https://aiagentslisting.com/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/aiagentslisting-com) |
-| [aiai.tools](https://aiai.tools/submit-ai-tool) | Only the search and submission shell was readable. | — |
-| [aiappdrop.com](https://aiappdrop.com/submit/) | Free editorial AI discovery and category pages. Check representative permission. | — |
-| [aibesttools.org](https://aibesttools.org/submit) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/aibesttools-org) |
-| [aibookmarks.net](https://aibookmarks.net/submit) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/aibookmarks-net) |
-| [aibrew.io](https://www.aibrew.io/submit) | Free AI review without an account. Check submitter authority and product fit. | — |
-| [aicompare.ninja](https://www.aicompare.ninja/en/submit-tool) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/aicompare-ninja) |
-| [aicpb.com](https://www.aicpb.com/submit) | No clear combination of free entry, client permission and no link requirement. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/aicpb-com) |
-| [aidirectory.org](https://www.aidirectory.org/user-submit/) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/aidirectory-org) |
-| [aidrips.com](https://www.aidrips.com/submit-tool) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/aidrips-com) |
-| [aier.im](https://aier.im/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/aier-im) |
-| [aiforme.wiki](https://aiforme.wiki/submit) | Free AI listings reviewed manually. Confirm role rules for a client submission. | — |
-| [aigclist.com](https://aigclist.com/submit) | Free plan links are conditional for follow status. Confirm the no-badge path after sign-in. | — |
-| [aigearbase.com](https://aigearbase.com/submit) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/aigearbase-com) |
-| [aigenerator.tools](https://aigenerator.tools/submit) | Public AI tool form. Fee and representative rules unclear. | — |
-| [aigreenpages.com](https://www.aigreenpages.com/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/aigreenpages-com) |
-| [aikendra.com](https://aikendra.com/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/aikendra-com) |
-| [aimarketing.directory](https://www.aimarketing.directory/submit) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/aimarketing-directory) |
-| [aimarketly.com](https://www.aimarketly.com/submit) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/aimarketly-com) |
-| [aimyflow.com](https://aimyflow.com/en/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/aimyflow-com) |
-| [ainavdir.com](https://www.ainavdir.com/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/ainavdir-com) |
-| [ainave.com](https://www.ainave.com/submit/products) | Free listing advertised. Check eligibility beyond the first step. | — |
-| [aipikr.com](https://aipikr.com/submit) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/aipikr-com) |
-| [aisaasradar.com](https://aisaasradar.com/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/aisaasradar-com) |
-| [aishortcutlab.com](https://aishortcutlab.com/submit-tool) | Review form available. Confirm the cost and representative policy. | — |
-| [aisotools.com](https://aisotools.com/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/aisotools-com) |
-| [aisuggests.ai](https://aisuggests.ai/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/aisuggests-ai) |
-| [aisupersmart.com](https://www.aisupersmart.com/submit-tool/) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/aisupersmart-com) |
-| [aitogrow.com](https://aitogrow.com/) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/aitogrow-com) |
-| [aitoolboard.com](https://aitoolboard.com/submit) | Submission page did not expose usable review or pricing terms. | — |
-| [aitoolex.com](https://aitoolex.com/submit-ai-tool) | Pricing page mentions backlink priority. Verify the free path independently. | [aitoolex.com](https://aitoolex.com/pricing) |
-| [aitoolfinder.org](https://aitoolfinder.org/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/aitoolfinder-org) |
-| [aitoolindex.io](https://aitoolindex.io/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/aitoolindex-io) |
-| [aitools-directory.com](https://www.aitools-directory.com/submit-your-ai-tool-2/) | Free AI review offered. Check submitter authority and last step. | — |
-| [aitools.ai](https://www.aitools.ai/submit-a-resource) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/aitools-ai) |
-| [aitools.inc](https://aitools.inc/submit) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/aitools-inc) |
-| [aitools.sh](https://aitools.sh/submit-a-tool/) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/aitools-sh) |
-| [aitoolscapital.com](https://aitoolscapital.com/submit-tool/) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/aitoolscapital-com) |
-| [aitoolsdirectory.site](https://aitoolsdirectory.site/submit.html) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/aitoolsdirectory-site) |
-| [aitoolshunt.com](https://aitoolshunt.com/submit-ai-tool/) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/aitoolshunt-com) |
-| [aitoolslist.top](https://www.aitoolslist.top/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/aitoolslist-top) |
-| [aitoolslister.com](https://aitoolslister.com/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/aitoolslister-com) |
-| [aitoolsmagic.com](https://aitoolsmagic.com/submit-tool) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/aitoolsmagic-com) |
-| [aitoolsup.com](https://aitoolsup.com/submit-tool/) | Conflicting free and paid listing language. Verify the final price. | — |
-| [aitoolsxplorer.in](https://www.aitoolsxplorer.in/submit-tool) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/aitoolsxplorer-in) |
-| [aitophub.com](https://aitophub.com/) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/aitophub-com) |
-| [aitoptools.com](https://aitoptools.com/claim-your-tool/) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/aitoptools-com) |
-| [aiwizard.ai](https://www.aiwizard.ai/submit-new) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/aiwizard-ai) |
-| [aixplore.in](https://aixplore.in/submit_tool) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/aixplore-in) |
-| [allmcps.com](https://allmcps.com/submit) | MCP servers only. Separate ownership claim and submission rights need checking. | — |
-| [alternative.me](https://alternative.me/how-to/submit-software/) | Account required. Community additions are open, but the final logged-in conditions need checking. | — |
-| [appcritica.com](https://www.appcritica.com/get-listed/) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/appcritica-com) |
-| [apprater.net](https://apprater.net/#submit) | Original link opens the main feed with a paid offer. Check for a free submission route. | — |
-| [artificialintelligencedirectory.site](https://artificialintelligencedirectory.site/en/submit) | Could not verify an active submission route. | — |
-| [bai.tools](https://bai.tools/submit-ai-tools) | Explicit free option without a backlink. Confirm the submitter role and downstream sign-in requirements. | [bai.tools](https://bai.tools/tos) |
-| [bestaitools.com](https://www.bestaitools.com/tool-suggestion-form/) | Only the suggestion heading was visible. Full form unavailable. | — |
-| [bizmenia.com](https://bizmenia.com/for-businesses) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/bigstartups-co) |
-| [bro.directory](https://bro.directory/products/submit) | Sign-in required before viewing full listing terms. | — |
-| [bufferapps.com](https://bufferapps.com/submit-product) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/bufferapps-com) |
-| [buildvoyage.com](https://buildvoyage.com/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/buildvoyage-com) |
-| [builtbyindies.com](https://builtbyindies.com/submit) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/builtbyindies-com) |
-| [builtbyme.io](https://builtbyme.io/submit) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/builtbyme-io) |
-| [business-software.com](https://www.business-software.com/add-your-product/) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/business-software-com) |
-| [businesshunt.co](https://businesshunt.co/home) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/businesshunt-co) |
-| [chatableapps.com](https://chatableapps.com/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/chatableapps-com) |
-| [cloudfindr.co](https://www.cloudfindr.co/list-your-app) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/cloudfindr-co) |
-| [content-and-marketing.com](https://www.content-and-marketing.com/submit-a-tool/) | Free editorial marketing tools. Confirm role requirements and avoid sponsored options. | [content-and-marketing.com](https://www.content-and-marketing.com/) |
-| [credibleaitools.com](https://credibleaitools.com/submit-tool/) | Free tier mentions an embed badge. Confirm whether it can be omitted. | — |
-| [ctrlalt.cc](https://ctrlalt.cc/join) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/ctrlalt-cc) |
-| [deekoyaai.in](https://deekoyaai.in/submit-tool) | Free AI listing shown. Verify review quality and representative access. | — |
-| [devpages.io](https://devpages.io/submit-a-tool) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/devpages-io) |
-| [digitalhelp.uno](https://digitalhelp.uno/submit-tool/) | Free basic listings. Verify product discovery depth and submitter rights. | — |
-| [discoverai.tools](https://discoverai.tools/submit-a-tool) | Editorial AI reviews. Needs product evidence, pricing and an informed contact. Check representative role. | [discoverai.tools](https://discoverai.tools/terms) |
-| [dynamite-ai.com](https://www.dynamite-ai.com/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/dynamite-ai-com) |
-| [ebool.com](https://www.ebool.com/submit/start?plan=free) | Free queue leads to an account step. Confirm final listing terms. | — |
-| [every-ai.com](https://every-ai.com/submit) | Free standard option with a conditional followed link. Verify that the badge can be skipped throughout. | — |
-| [exploreai.tools](https://exploreai.tools/submit-tool) | Company workspace and claim flow. Confirm a separate representative path. | — |
-| [falcoscan.com](https://falcoscan.com/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/falcoscan-com) |
-| [fastpedia.io](https://fastpedia.io/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/fastpedia-io) |
-| [featuredcustomers.com](https://www.featuredcustomers.com/vendor-solutions) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/featuredcustomers-com) |
-| [findstack.com](https://findstack.com/signup) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/findstack-com) |
-| [findyoursaas.com](https://findyoursaas.com/) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/findyoursaas-com) |
-| [firsto.co](https://firsto.co/projects/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/firsto-co) |
-| [forwardfuture.com](https://forwardfuture.com/tools/submit) | Free editorial AI form and staff picks. Check representative role and usage requirements. | [forwardfuture.com](https://forwardfuture.com/tools) |
-| [founderkit.com](https://founderkit.com/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/founderkit-com) |
-| [free-ai-tools-directory.com](https://free-ai-tools-directory.com/submit-request/) | Indexed form but incomplete public page. Confirm current terms. | — |
-| [freeaio.com](https://freeaio.com/submit-ai-tool/) | AI listing marketed around backlinks. Check free terms and editorial value independently. | — |
-| [fridayhunt.com](https://fridayhunt.com/projects/submit) | No clear combination of free entry, client permission and no link requirement. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/fridayhunt-com) |
-| [futureaitoolbox.com](https://futureaitoolbox.com/new-tool-form/) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/futureaitoolbox-com) |
-| [getaitools.site](https://getaitools.site/submit) | Free eligibility varies by company size and product. Paid submissions otherwise. | — |
-| [getstackdrop.com](https://getstackdrop.com/submit) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/getstackdrop-com) |
-| [goodfirms.co](https://www.goodfirms.co/get-listed) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/goodfirms-co) |
-| [goze.tools](https://goze.tools/en/submit) | AI catalog intake exposed. Check final cost and representative consent. | — |
-| [humanornot.co](https://www.humanornot.co/submit-tool) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/humanornot-co) |
-| [hunt0.com](https://hunt0.com/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/hunt0-com) |
-| [hypertools.so](https://hypertools.so/submit) | Free placement option. Verify full submission rules and active audience. | — |
-| [iahunt.com](https://www.iahunt.com/en/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/iahunt-com) |
-| [ideakiln.com](https://ideakiln.com/dashboard/submit-idea) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/ideakiln-com) |
-| [index.dodopayments.com](https://index.dodopayments.com/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/index-dodopayments-com) |
-| [indiehustles.com](https://indiehustles.com/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/indiehustles-com) |
-| [indietools.app](https://www.indietools.app/dashboard/products/new) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/indietools-app) |
-| [inouts.com](https://www.inouts.com/add-service) | Service submission behind account controls. Check the complete process. | — |
-| [inside.thewarehouse.ai](https://inside.thewarehouse.ai/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/inside-thewarehouse-ai) |
-| [intelligenttools.co](https://intelligenttools.co/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/intelligenttools-co) |
-| [joinly.xyz](https://www.joinly.xyz/submit-startup) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/joinly-xyz) |
-| [justpickai.com](https://justpickai.com/submit-tool) | Public AI review form. Confirm free listing and submitter role. | — |
-| [lachief.io](https://tally.so/r/w4Jb4b) | External Tally form offers free listing. Confirm the directory still links to this form and accepts representatives. | [lachief.io](https://www.lachief.io/browse-tools) |
-| [landing.mycloudmedia.co.uk](https://landing.mycloudmedia.co.uk/apps-and-websites-submit-ai-or-saas-tool/new-submission.html) | Requires a privacy policy and visible company contact. Verify price and directory audience. | — |
-| [largemi.com](https://www.largemi.com/en/submit-tool) | Free queue advertised. Verify post-selection terms before use. | — |
-| [launch-list.org](https://www.launch-list.org/login) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/launch-list-org) |
-| [launchpad.ms](https://launchpad.ms/projects/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/launchpad-ms) |
-| [launchtoolsai.com](https://launchtoolsai.com/submit-tool) | Free tool review and comparison pages. Confirm representative permission. | — |
-| [launchy.tools](https://launchy.tools/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/launchy-tools) |
-| [leanvibe.io](https://leanvibe.io/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/leanvibe-io) |
-| [library.phygital.plus](https://library.phygital.plus/tool-submission) | Public tool invitation found, but the complete embedded form was unavailable. | — |
-| [lionaibox.com](https://www.lionaibox.com/profile/product) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/lionaibox-com) |
-| [listai.cc](https://listai.cc/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/listai-cc) |
-| [listedai.co](https://www.listedai.co/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/listedai-co) |
-| [listyouridea.com](https://listyouridea.com/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/listyouridea-com) |
-| [liteworker.ai](https://liteworker.ai/about/#submit-tool) | Aggregator found. The original submission anchor could not be confirmed. | — |
-| [llmrelevance.com](https://www.llmrelevance.com/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/llmrelevance-com) |
-| [lookaitools.com](https://lookaitools.com/submit-listing/) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/lookaitools-com) |
-| [make.rs](https://make.rs/sign-up) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/make-rs) |
-| [makeitla.st](https://www.makeitla.st/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/makeitla-st) |
-| [makerhunt.io](https://makerhunt.io/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/makerhunt-io) |
-| [manytools.ai](https://manytools.ai/submit-tool/) | Short form lacks clear fee and representative conditions. | — |
-| [manytools.com](https://manytools.com/submit-tool/) | Free tool form, but site terms limit commercial use. Check permission first. | [manytools.com](https://manytools.com/static/terms/) |
-| [marketingdb.live](https://marketingdb.live/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/marketingdb-live) |
-| [marsx.dev](https://marsx.dev/ai-startups/) | Curated AI startup collection. Verify the actual application and representative terms. | — |
-| [mcptrove.com](https://mcptrove.com/submit) | Free reviews for MCP servers. Check representative terms for the repository or endpoint. | — |
-| [neeed.directory](https://neeed.directory/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/neeed-directory) |
-| [newaitoolstoday.com](https://newaitoolstoday.com/submit/) | Badge incentives and paid priority. Verify queue quality and no-link path. | — |
-| [nextbigproduct.com](https://nextbigproduct.com/list-fast) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/nextbigproduct-com) |
-| [nextgentools.me](https://nextgentools.me/submit-your-tool) | Paid link packages and an embedded form. Confirm a separate free submission. | — |
-| [nextool.ai](https://nextool.ai/submit-a-tool/) | Free basic review described. Check final form and submission authority. | — |
-| [nextpedia.io](https://nextpedia.io/submit-tool/) | Could not verify current submission or representative rules. | — |
-| [nextweekai.com](https://www.nextweekai.com/submit/) | Indexed submission route found on the bare domain. Confirm the complete terms. | [nextweekai.com](https://nextweekai.com/submit/) |
-| [nxgntools.com](https://www.nxgntools.com/pricing) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/nxgntools-com) |
-| [paggu.com](https://www.paggu.com/submit-your-startup/) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/paggu-com) |
-| [pavelaunch.com](https://www.pavelaunch.com/store/add) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/pavelaunch-com) |
-| [peerlist.io](https://peerlist.io/launchpad) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/peerlist-io) |
-| [peerpush.com](https://peerpush.com/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/peerpush-com) |
-| [poweredbyai.app](https://poweredbyai.app/submit-tool) | Plan selection appears after the details form. Confirm the final free path. | — |
-| [profittoolsai.com](https://profittoolsai.com/submit.html) | Could not confirm a functioning free submission page. | — |
-| [prompthive.pages.dev](https://prompthive.pages.dev/submit/) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/prompthive-pages-dev) |
-| [prototypr.io](https://prototypr.io/toolbox/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/prototypr-io) |
-| [pwa.directory](https://pwa.directory/submit) | Installable PWAs only. Free queue available. Verify eligibility and representative permission. | [pwa.directory](https://pwa.directory/) |
-| [qwenai.site](https://qwenai.site/en/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/qwenai-site) |
-| [rankmyai.com](https://www.rankmyai.com/tool-addition) | Specialist AI rankings and free inclusion. Confirm representative eligibility for this product. | [rankmyai.com](https://www.rankmyai.com/) |
-| [roozna.com](https://www.roozna.com/submit) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/roozna-com) |
-| [saashub.com](https://www.saashub.com/services/submit) | Product-domain email requested for verification. Check representative access and the final free route. | — |
-| [saashunt.best](https://saashunt.best/projects/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/saashunt-best) |
-| [saaspa.ge](https://www.saaspa.ge/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/saaspa-ge) |
-| [saasplace.io](https://saasplace.io/submit/) | Free and hand-curated, but the About page describes a very small collection. Reassess audience depth. | [saasplace.io](https://saasplace.io/about/) |
-| [saasradius.com](https://www.saasradius.com/add-listing) | Manual SaaS-only review. Confirm free terms and who can submit. | — |
-| [saasworthy.com](https://www.saasworthy.com/vendorsportal/index.php) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/saasworthy-com) |
-| [shipstry.com](https://shipstry.com/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/shipstry-com) |
-| [showmysites.com](https://www.showmysites.com/accounts/signup/) | Sign-up page only. Check the complete free listing terms after login. | — |
-| [sidehunt.io](https://sidehunt.io/submit) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/sidehunt-io) |
-| [sideprojects.net](https://sideprojects.net/projects/submit) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/sideprojects-net) |
-| [sololaunches.com](https://sololaunches.com/sign-in) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/sololaunches-com) |
-| [solopush.com](https://solopush.com/) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/solopush-com) |
-| [spotsaas.com](https://www.spotsaas.com/get-listed) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/spotsaas-com) |
-| [startupcollections.com](https://startupcollections.com/submit-product/) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/startupcollections-com) |
-| [startupdope.com](https://startupdope.com/submit) | Free queue available. Domain and founder information require checking first. | — |
-| [startupinspire.com](https://www.startupinspire.com/signup) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/startupinspire-com) |
-| [startuplist.ing](https://startuplist.ing/products/new) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/startuplist-ing) |
-| [startupresources.io](https://startupresources.io/add-resource/) | Embedded Typeform hides the complete requirements. | — |
-| [startups.watch](https://startups.watch/startups/new) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/startups-watch) |
-| [stellarlaunch.org](https://www.stellarlaunch.org/projects/submit) | Account or login prompt. Check the final form, representative role and any link requirements. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/stellarlaunch-org) |
-| [submit.biz](https://www.submit.biz/submit_url.php) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/submit-biz) |
-| [submitbear.com](https://www.submitbear.com/launch) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/submitbear-com) |
-| [superlaunch.io](https://superlaunch.io/submit) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/superlaunch-io) |
-| [superpublic.org](https://superpublic.org/submit) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/superpublic-org) |
-| [technwz.com](https://technwz.com/submit-your-startup/) | Open free nominations. Confirm the no-link conditions and assess startup coverage. | — |
-| [techreel.in](https://techreel.in/submit-tool/) | AI review form. Verify free terms and role for client submissions. | — |
-| [techtrendin.com](https://www.techtrendin.com/products/submit) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/techtrendin-com) |
-| [thatsmy.ai](https://thatsmy.ai/submit-tool) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/thatsmy-ai) |
-| [thejoai.com](https://thejoai.com/aitools/submissions/) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/thejoai-com) |
-| [thenextai.com](https://www.thenextai.com/submit-ai-tool/) | Free basic listing advertised alongside paid promotion. Check curation and representative permission. | — |
-| [thetoolbus.ai](https://www.thetoolbus.ai/ai-tools/submit) | Search result mentions a free listing. Full form could not be checked. | — |
-| [tinylaunch.com](https://www.tinylaunch.com/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/tinylaunch-com) |
-| [tinystartups.com](https://www.tinystartups.com/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/tinystartups-com) |
-| [tinytools.directory](https://forms.gle/AkoaGNDPo1uWgw338) | External form could not be inspected or matched to an active catalog. | — |
-| [tipseason.com](https://www.tipseason.com/ai-tools/submit-free) | Free AI form and a separate promotion offer. Verify representative eligibility. | — |
-| [toolfolio.com](https://toolfolio.com/list-your-tool) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/toolfolio-io) |
-| [toolfound.com](https://toolfound.com/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/toolfound-com) |
-| [toolgpt.co](https://www.toolgpt.co/submit/listing) | No clear combination of free entry, client permission and no link requirement. | [Third-party guide](https://submitbyhand.com/submit/toolgpt-co) |
-| [toolhunter.ai](https://www.toolhunter.ai/submit-a-tool) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/toolhunter-ai) |
-| [tooloso.com](https://www.tooloso.com/submit-tool/) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/tooloso-com) |
-| [tools-ai.online](https://www.tools-ai.online/submit-tool) | Submission page indexed, but the full route could not be verified. | — |
-| [tools.landin.page](https://tools.landin.page/submittools) | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [Third-party guide](https://submitbyhand.com/submit/tools-landin-page) |
-| [tools.launchllama.co](https://tools.launchllama.co/auth) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/tools-launchllama-co) |
-| [tools.zalize.com](https://tools.zalize.com/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/tools-zalize-com) |
-| [toolsaiapp.com](https://toolsaiapp.com/submit-your-ai-tool/) | Free AI listing advertised. Verify representative eligibility and editorial quality. | — |
-| [toolsclaw.com](https://toolsclaw.com/submit) | Multiple plans. Free path and representative permissions unclear. | — |
-| [toolscout.ai](https://toolscout.ai/submit) | Sign-in precedes submission. Check the exact badge terms and submitter rights. | — |
-| [toolsnocode.com](https://toolsnocode.com/tools/new) | Existing listings found, but the submission route could not be inspected. | — |
-| [tracxn.com](https://tracxn.com/listyourstartup) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/tracxn-com) |
-| [trendystartups.com](https://trendystartups.com/register) | Account creation page hides final submission conditions. | — |
-| [trylaunch.ai](https://trylaunch.ai/start) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/trylaunch-ai) |
-| [tulimoa.com](https://tulimoa.com/docs/submit) | Requires agency partner status or owner verification. Confirm eligibility before use. | — |
-| [tuvavo.com](https://tuvavo.com/submit-tool) | Basic AI listing described as free. Check editorial depth and permission. | — |
-| [versily.com](https://versily.com/signup) | Sign-up page only. Check whether an authorized representative can submit. | — |
-| [viralgo.lol](https://www.viralgo.lol/submit) | No fee or backlink and allows representatives. Instant publication requires a deeper quality check. | — |
-| [vonalab.com](https://vonalab.com/en/ai-tools/submit) | Free business AI intake aimed at developers and sellers. Confirm permission for representatives. | — |
-| [waildworld.com](https://waildworld.com/) | Link or badge language found. Confirm whether it can be skipped without payment. | [Third-party guide](https://submitbyhand.com/submit/waildworld-com) |
-| [webcatalog.io](https://webcatalog.io/en/apps/submit) | Public form could not be inspected. Public discovery quality unconfirmed. | [Third-party guide](https://submitbyhand.com/submit/webcatalog-io) |
-| [websitehunt.co](https://www.websitehunt.co/websites/submit/create) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/websitehunt-co) |
-| [websitelaunches.com](https://websitelaunches.com/submit-site.php) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/websitelaunches-com) |
-| [weekhack.com](https://www.weekhack.com/launches/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/weekhack-com) |
-| [welcome.ai](https://www.welcome.ai/submit) | Account or login prompt. Check the final form, representative role and any link requirements. | [Third-party guide](https://submitbyhand.com/submit/welcome-ai) |
-| [whattheai.tech](https://whattheai.tech/submit) | Submission controls did not expose enough terms to qualify. | — |
+| Submission route | Access | Finding | Additional source |
+|---|---|---|---|
+| [10015.io](https://10015.io/product-finder/submit) | Public page | Free to submit. The backlink is a paid extra for the product. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [101aitools.com](https://101aitools.com/submit) | Public page | AI tools only. Free basic listing with no badge or backlink. Doesn't say who may submit. | — |
+| [agents.net](https://agents.net/submit-your-agent) | Public page | Free listing. AI agents only. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [agentstackdirectory.com](https://agentstackdirectory.com/submit/) | Public page | Free with no backlink. Written for the builder, with no rule about agencies. Only tools for AI agents. | — |
+| [ai-powered.com](https://ai-powered.com/submit) | Public page | Listing is free. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [aiappdrop.com](https://aiappdrop.com/submit/) | Public page | Free listing for qualifying tools. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [aicompare.to](https://aicompare.to/submit) | Public page | Invites missing tools for review. Comparisons include features and pricing. Verify the free path. | [submitbyhand.com](https://submitbyhand.com/submit/aicompare-to) |
+| [aidirectory.com](https://aidirectory.com/submit) | Public page | Free nofollow tier offered. Check representative access and whether a reciprocal link is needed later. | [aidirectory.com](https://aidirectory.com/docs/how-product-submissions-work) |
+| [aidust.io](https://aidust.io/submit-ai-tool/) | Public page | Free to submit. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [aimadeeasy.app](https://aimadeeasy.app/submit-tool/) | Public page | Use the paid agency disclosure for client work. Free editorial submission with self-service signup required for tools. Confirm badge terms. | — |
+| [aimyflow.com](https://aimyflow.com/en/submit) | Public page | Core listings stay free. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [ainavdir.com](https://www.ainavdir.com/submit) | Public page | Free after a queue. The badge is optional. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [aisotools.com](https://aisotools.com/submit) | Public page | Free listing. The badge is a paid extra. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [aitach.com](https://aitach.com/submit-a-tool) | Public page | Free for people authorised to list the tool, but only one free tool per account. Not workable for repeat client work without permission. | [aitach.com](https://aitach.com/terms) |
+| [aitoolbox.fyi](https://aitoolbox.fyi/en/submit-tool) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [aitoolbox.fyi](https://aitoolbox.fyi/en/editorial-policy) |
+| [aitoolbunch.com](https://www.aitoolbunch.com/submit-tool/) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [www.aitoolbunch.com](https://www.aitoolbunch.com/terms-of-use/) |
+| [aitoolsbox.com](https://aitoolsbox.com/submit-tool/) | Public page | AI tools only. Accepts people with permission to submit the tool. The page doesn't state a price. | — |
+| [aitoolsdirectory.com](https://aitoolsdirectory.com/submit-tool) | Public page | Invites users to share AI tools. Requires clear pricing. Confirm the cost of the standard route and any post-review obligations. | — |
+| [aitoolsdirectory.site](https://aitoolsdirectory.site/submit.html) | Public page | Free with manual review. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [aitoolsmagic.com](https://aitoolsmagic.com/submit-tool) | Public page | Listing is completely free. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [aitoolsup.com](https://aitoolsup.com/submit-tool/) | Public page | Free queue and listings don't expire. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [aivalley.ai](https://aivalley.ai/submit-tool/) | Public page | Open suggestion form and AI catalog. Confirm free listing terms through the last step. | [submitbyhand.com](https://submitbyhand.com/submit/aivalley-ai) |
+| [allaboutai.com](https://allaboutai.com/submit/) | Public page | AI tools only. Basic submission is free. Doesn't say who may submit or mention a badge. | — |
+| [another.directory](https://another.directory/submit) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [another.directory](https://another.directory/terms) |
+| [apislist.com](https://apislist.com/api/add) | Public page | Free standard queue of up to 30 days. APIs only. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [appclimb.co](https://appclimb.co/submit) | Public page | Free listings are read by hand. No badge condition found. Doesn't say who may submit. | — |
+| [arcapush.com](https://arcapush.com/submit) | Account gate | Free for up to three products per account, and proving ownership is optional. The badge is optional. Doesn't say whether an agency may submit. Account needed. | — |
+| [artificialintelligencedirectory.site](https://artificialintelligencedirectory.site/en/submit) | Public page | Free review for small companies and independent developers. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [artificialintelligencetoolslist.com](https://www.artificialintelligencetoolslist.com/list-your-tool) | Public page | AI tools only. Free if you are allowed to submit it. More than ten tools needs prior agreement by email, so ask before using it for clients. | [www.artificialintelligencetoolslist.com](https://www.artificialintelligencetoolslist.com/terms-of-use) |
+| [bai.tools](https://bai.tools/submit-ai-tools) | Public page | The free plan is explicitly without a backlink. Live in 1 to 6 months. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [bestaiagents.org](https://bestaiagents.org/submit/) | Public page | Free in about 6 months. AI agents only. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [bestaitools4u.com](https://bestaitools4u.com/submit) | Public page | Accepts nominations with permission. Check free retention, exchange rules and availability before use. | — |
+| [betterlaunch.app](https://betterlaunch.app/pricing) | Account gate | Free for authorized representatives, but limited to three products per account for life and scored before acceptance. Account needed. | [betterlaunch.app](https://betterlaunch.app/launch-rules) |
+| [betterlaunch.co](https://www.betterlaunch.co/submit-your-startup) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [www.betterlaunch.co](https://www.betterlaunch.co/terms) |
+| [builthere.eu](https://builthere.eu/pricing) | Account gate | Free weekday queue with a nofollow link. The FAQ welcomes anyone who built a product, so ask about agencies. Account needed. | [builthere.eu](https://builthere.eu/faq) |
+| [capylaunch.com](https://capylaunch.com/submit) | Account gate | Free launch. The product link seems tied to its badge, and who may submit isn't stated. Account needed. | — |
+| [chaiship.com](https://chaiship.com/submit) | Account gate | Free with 25 places a week and no badge condition found. Terms ask for the right to list the product but don't mention agencies. Account needed. | [chaiship.com](https://chaiship.com/terms) |
+| [content-and-marketing.com](https://www.content-and-marketing.com/submit-a-tool/) | Public page | Free basic listing with manual review. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [ctrlaltship.com](https://ctrlaltship.com/submit) | Public page | Free after an automated review. Written for makers, with no rule about agencies. | [ctrlaltship.com](https://ctrlaltship.com/terms-of-service) |
+| [debvy.com](https://debvy.com/submit) | Account gate | Accepts products you represent. The badge can be skipped, but then the customer must prove ownership with a site tag or an email on their domain. Account needed. | [debvy.com](https://debvy.com/terms) |
+| [deekoyaai.in](https://deekoyaai.in/submit-tool) | Public page | Free listing with manual review. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [devhunt.org](https://devhunt.org/account/tools/new) | Public page | Free developer tool launches. Agency access is not stated, so ask first. | [devhunt.org](https://devhunt.org/faq) |
+| [digitalcreatorai.com](https://digitalcreatorai.com/submit-a-tool/) | Public page | Open creator-tool suggestions. Check cost and remaining form requirements. | [submitbyhand.com](https://submitbyhand.com/submit/digitalcreatorai-com) |
+| [directory.project-bs.com](https://directory.project-bs.com/submit) | Public page | Free without an account. Launches wait at least 115 days. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [directoryofagents.com](https://directoryofagents.com/submit) | Public page | A basic listing is always free. AI agents only. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [discoverai.tools](https://discoverai.tools/submit-a-tool) | Public page | Free editorial consideration. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [dotprotools.com](https://dotprotools.com/submit-your-tool) | Public page | Free listing, but the form asks you to confirm the tool is yours. | — |
+| [ebool.com](https://www.ebool.com/submit/start?plan=free) | Public page | Free standard queue with an account. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [europealternative.com](https://europealternative.com/submit/) | Public page | Accepts suggestions from users. Cost isn't stated. Only European products. | — |
+| [findaifor.me](https://findaifor.me/pricing) | Public page | AI tools only. Free and no badge needed to be listed. Doesn't say who may submit. | — |
+| [findoryx.com](https://findoryx.com/submit) | Account gate | Free launch day. Terms only cover content you are authorised to publish. The badge changes the link type. Account needed. | [findoryx.com](https://findoryx.com/terms) |
+| [foundercatalog.com](https://foundercatalog.com/submit) | Account gate | Free with no badge or link, but the customer must prove they control the domain. Doesn't say whether an agency may submit. Account needed. | [foundercatalog.com](https://foundercatalog.com/docs) |
+| [freesaaslist.com](https://freesaaslist.com/en/submit) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [freesaaslist.com](https://freesaaslist.com/en/terms) |
+| [freesoftwarex.com](https://www.freesoftwarex.com/submit.html) | Public page | Accepts free programs from anyone, but a free entry doesn't show the website link. | — |
+| [geniusfirms.com](https://www.geniusfirms.com/get-listed/) | Public page | Free slots in popular categories are full, and the wait is four to six weeks or longer. | — |
+| [getaitools.site](https://getaitools.site/submit) | Public page | Free review for small companies and independent developers. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [getlatka.com](https://getlatka.com/add) | Account gate | Free profiles need an email at the company. Other addresses need a paid plan. Account needed. | — |
+| [goodforbots.com](https://goodforbots.com/) | Public page | Free, and anyone can submit a website. The listing publishes a public score for how well bots can read the site, so get the customer's agreement first. | [goodforbots.com](https://goodforbots.com/faq) |
+| [indieclash.com](https://www.indieclash.com/submit) | Account gate | Free listing. Terms only ask that you have the rights to the content. Account needed. | [www.indieclash.com](https://www.indieclash.com/terms) |
+| [indiefa.me](https://indiefa.me/submit) | Account gate | Free with no badge needed. Terms ask for permissions covering the content but don't mention agencies. Account needed. | — |
+| [indiegrowth.app](https://www.indiegrowth.app/submit/) | Public page | Free launch for products from teams of up to twelve. Public pages don't say who may submit. | [www.indiegrowth.app](https://www.indiegrowth.app/guidelines/) |
+| [indiesignal.club](https://www.indiesignal.club/pricing) | Public page | Free with no backlink required. Terms ask for rights to the content but don't mention agencies. | [www.indiesignal.club](https://www.indiesignal.club/terms) |
+| [infrabase.ai](https://infrabase.ai/submit) | Public page | Free with no strings attached. AI infrastructure products only. Agency access is not stated, so ask first. | [infrabase.ai](https://infrabase.ai/terms) |
+| [insidr.ai](https://www.insidr.ai/submit-tools/) | Public page | Invites editorial suggestions and sends sponsor information by email. Verify free retention and permission to submit for clients. | — |
+| [junkstartups.com](https://junkstartups.com/submit) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [junkstartups.com](https://junkstartups.com/terms) |
+| [justpickai.com](https://justpickai.com/submit-tool) | Public page | Free listing based on editorial fit. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [kkb.ai](https://kkb.ai/en/submit) | Account gate | Free with no backlink or badge. Doesn't say who may submit. Account needed. | — |
+| [lachief.io](https://tally.so/r/w4Jb4b) | Public page | Free listing in about 7 days. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | [www.lachief.io](https://www.lachief.io/browse-tools) |
+| [landingpage.fyi](https://www.landingpage.fyi/submit) | Public page | Listings are free and never sold. Landing page tools only. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [largemi.com](https://www.largemi.com/en/submit-tool) | Public page | Free standard queue. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [launch.li](https://launch.li/submit) | Account gate | Free for new and upcoming products. The badge only changes the link type. Who may submit isn't stated. Account needed. | — |
+| [launches.uicomet.com](https://launches.uicomet.com/submit) | Public page | Adds launches it missed. Cost and who may submit aren't stated. The badge is optional. | — |
+| [launchfill.com](https://launchfill.com/submit) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [launchfill.com](https://launchfill.com/legal/terms) |
+| [launchfree.io](https://launchfree.io/submit.html) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [launchfree.io](https://launchfree.io/terms) |
+| [launchingdirectory.com](https://www.launchingdirectory.com/submit) | Public page | Standard listings are free. The form has a backlink step whose rules aren't public. | [www.launchingdirectory.com](https://www.launchingdirectory.com/faq) |
+| [launchmention.com](https://launchmention.com/submit) | Public page | Authorized products accepted without a backlink. Confirm the price, email verification and editorial terms before use. | — |
+| [launchnestln.site](https://launchnestln.site/submit-product) | Account gate | Free standard launch. Public pages don't say who may submit. Account needed. | [launchnestln.site](https://launchnestln.site/faq) |
+| [launchnests.com](https://www.launchnests.com/submit) | Public page | Free, and the badge only affects the link type. Terms ask for all rights to the content but don't mention agencies. | [www.launchnests.com](https://www.launchnests.com/terms) |
+| [launcholio.com](https://launcholio.com/submit) | Account gate | Free with no badge and open to authorized representatives, but each account gets one active free product. Account needed. | [launcholio.com](https://launcholio.com/agents) |
+| [launchreceipts.com](https://launchreceipts.com/submit) | Public page | Free, but needs a public founder post, and the badge raises the chance of approval. | — |
+| [launchtoolsai.com](https://launchtoolsai.com/submit-tool) | Public page | Free listing at no cost. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [leanvibe.io](https://leanvibe.io/submit) | Account gate | Anyone may submit, but only products that are completely free. Paid plans, card trials and ads are refused. Account needed. | [leanvibe.io](https://leanvibe.io/faq) |
+| [listedstartups.com](https://listedstartups.com/submit) | Partial page | Public facts may be contributed via web or API. The form requires JavaScript. Check moderation quality and final terms. | — |
+| [manytools.com](https://manytools.com/submit-tool/) | Public page | Adding a tool is free. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [markethunt.online](https://www.markethunt.online/login) | Account gate | Free, and accepts products you are authorised to promote. No launches were shown for the past month, so check it is active first. Account needed. | [www.markethunt.online](https://www.markethunt.online/terms) |
+| [marsx.dev](https://marsx.dev/ai-startups/) | Public page | Free in about 6 months. AI startups only. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [meweblink.com](https://meweblink.com/submit/) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [meweblink.com](https://meweblink.com/submission-guidelines/) |
+| [minimal.gallery](https://minimal.gallery/submit/) | Public page | Accepts discovered sites and creative tools. Check whether the policy on paid submissions permits this service. | — |
+| [mrankup.com](https://mrankup.com/pricing) | Public page | Free queue. The badge verifies ownership and unlocks the followed link. Confirm it isn't required to be listed, and whether agencies may submit. | [mrankup.com](https://mrankup.com/terms) |
+| [myaiexp.com](https://www.myaiexp.com/en/submit) | Public page | Public nominations for reviewed AI tools with category, alternatives and ranking pages. Check the final submission terms. | [submitbyhand.com](https://submitbyhand.com/submit/myaiexp-com) |
+| [newaitoolstoday.com](https://newaitoolstoday.com/submit/) | Public page | Free queue. A badge only moves a tool up. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [orbitlist.io](https://orbitlist.io/submit) | Public page | Free with no badge, and terms accept people who represent the product. The free queue was about 172 days when checked, too slow for an order. | [orbitlist.io](https://orbitlist.io/legal/terms) |
+| [peerbear.io](https://peerbear.io/pricing) | Public page | Free with an optional badge. Terms require the right to submit but don't mention agencies. | [peerbear.io](https://peerbear.io/faq) |
+| [pwa.directory](https://pwa.directory/submit) | Public page | Free in about 30 days. Installable web apps only. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [qwenai.site](https://qwenai.site/en/submit) | Public page | Free with review in 1 to 3 working days. The badge is optional. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [rankmyai.com](https://www.rankmyai.com/tool-addition) | Public page | Free tool submission. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [realrank.lol](https://www.realrank.lol/submit) | Public page | Free listing, but terms only allow sites you own or manage in Google Search Console. Ask whether a listing alone needs that access. | [www.realrank.lol](https://www.realrank.lol/terms) |
+| [saasferry.com](https://saasferry.com/add-your-tool/) | Public page | Takes tool details for its exit guides. Cost and who may send them aren't stated. | — |
+| [searchaidirectory.com](https://searchaidirectory.com/submit) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [searchaidirectory.com](https://searchaidirectory.com/terms) |
+| [shipstry.com](https://shipstry.com/submit) | Account gate | Accepts authorized third parties, and the badge only affects the link type. The free plan allows one submission a month and its backlink check is unclear. Account needed. | [shipstry.com](https://shipstry.com/submission-guidelines) |
+| [softoolist.com](https://softoolist.com/for-vendors) | Account gate | Free for authorised representatives, but signup needs a work email on the product's own domain and covers one product. Account needed. | [softoolist.com](https://softoolist.com/listing-guidelines) |
+| [startupaccelerator.dev](https://startupaccelerator.dev/submit) | Account gate | Free, and the badge only skips the queue. Terms say the content must be yours to submit. Ask whether agencies may post. Account needed. | [startupaccelerator.dev](https://startupaccelerator.dev/terms) |
+| [startupbuffer.com](https://startupbuffer.com/site/submit) | Public page | Free startup submission. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [startupstools.com](https://startupstools.com/submit/) | Public page | Anyone can submit for free, but the free queue takes about six months, too slow for an order. | [startupstools.com](https://startupstools.com/about/) |
+| [submithunt.com](https://www.submithunt.com/submit) | Public page | Free without the badge, with a longer wait and limited daily slots. Agency access is not stated, so ask first. | — |
+| [submitstartup.io](https://submitstartup.io/submit) | Public page | Free with a nofollow link. Terms require the right to submit but don't mention agencies. | [submitstartup.io](https://submitstartup.io/terms) |
+| [tasktools.tech](https://tasktools.tech/submit) | Public page | Free for people authorised to submit the product, but the directory is capped at 500 tools. Check that places are open. | [tasktools.tech](https://tasktools.tech/terms) |
+| [technwz.com](https://technwz.com/submit-your-startup/) | Public page | Free and open to anyone, but it is a news feature chosen by editors rather than a directory listing. Agree that with the customer first. | — |
+| [techraisal.com](https://www.techraisal.com/get-listed/) | Public page | Free listing after review. Public pages don't say whether an agency may submit. | — |
+| [thefreetoolsdirectory.com](https://thefreetoolsdirectory.com/submit) | Public page | Invites suggestions of free tools. Confirm submission and retention costs separately from product pricing. | — |
+| [thesaasdna.com](https://thesaasdna.com/submit) | Public page | Free for any SaaS with a real website. Public pages don't say whether an agency may submit. | — |
+| [thetoolbus.ai](https://www.thetoolbus.ai/ai-tools/submit) | Public page | Free listing. Review can take several weeks. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [thewebdirectory.org](https://www.thewebdirectory.org/choose-review-type) | Public page | Free home page link with a nofollow tag. Review takes six to twelve months. | — |
+| [tinolaunch.xyz](https://www.tinolaunch.xyz/submit) | Public page | Free for authorised representatives, but free listings are shown for a limited time only. | [www.tinolaunch.xyz](https://www.tinolaunch.xyz/terms) |
+| [tomlaunches.com](https://tomlaunches.com/submit) | Public page | Free with no account and no badge condition found. Doesn't say who may submit. | — |
+| [toolaha.com](https://toolaha.com/submit) | Public page | AI tools only. Free and a backlink is never required. Doesn't say who may submit. Three waiting per account. | [toolaha.com](https://toolaha.com/editorial-policy) |
+| [toolbird.com](https://toolbird.com/submit) | Public page | Free permanent listing after review. Doesn't say who may submit or require a badge. | [toolbird.com](https://toolbird.com/pricing) |
+| [toolfound.com](https://toolfound.com/submit) | Public page | Free launch about 75 days out, but the customer must verify their domain before anything is published. | [toolfound.com](https://toolfound.com/legal/terms) |
+| [toolsbot.com](https://toolsbot.com/submit) | Public page | AI tools only. Free with no account and an optional backlink. Asks only that you are authorized to share the information. | — |
+| [toolsclaw.com](https://toolsclaw.com/submit) | Public page | Free review queue. No reciprocal link on paid plans, so confirm the free one. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [toolscout.ai](https://toolscout.ai/submit) | Public page | Free with an account. The badge is optional. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [toolvault.launchyard.app](https://toolvault.launchyard.app/submit) | Public page | Free listing. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [topalternatives.to](https://topalternatives.to/get-listed) | Public page | Free and human reviewed, but it asks software vendors to sign in with their work email. Ask how an agency should submit. | — |
+| [topbestalternatives.com](https://www.topbestalternatives.com/submit/) | Public page | Free in four to eight weeks. Public pages don't say who may submit. | — |
+| [totool.cc](https://totool.cc/submit) | Public page | AI tools only. Free listing in a standard queue. Terms require the right to submit but don't mention agencies. | [totool.cc](https://totool.cc/terms-of-service) |
+| [traffiklist.com](https://www.traffiklist.com/submit) | Public page | Free, and the badge only affects the link type. Terms require the right to submit but don't mention agencies. | [www.traffiklist.com](https://www.traffiklist.com/terms) |
+| [ufindly.com](https://ufindly.com/submit) | Account gate | Free, and the badge only affects the link type. Terms describe submitting your own product. Reviews take one to two months. Account needed. | [ufindly.com](https://ufindly.com/terms) |
+| [uidiscovery.com](https://uidiscovery.com/submit) | Account gate | Free design showcase with no link back. Accepts your own site or one you designed or built for a client, so ask about marketing agencies. Account needed. | — |
+| [unloc.tools](https://unloc.tools/submit) | Public page | Free listing after review. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [uraitools.com](https://uraitools.com/submit) | Public page | AI tools only. Free standard review with a nofollow link. Doesn't say who may submit. | — |
+| [utilo.io](https://utilo.io/submit) | Account gate | Free route with an optional badge. Terms ask for the right to provide the content but don't mention agencies. Account needed. | [utilo.io](https://utilo.io/legal/terms) |
+| [vibecodinglist.com](https://vibecodinglist.com/submit) | Public page | A free route is offered and no badge requirement was found. Agency access is not stated, so ask first. | [vibecodinglist.com](https://vibecodinglist.com/terms) |
+| [videogenguide.com](https://videogenguide.com/submit/) | Public page | Free with no badge or backlink, stated on the form. AI video tools only. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [vidu-studio.com](https://vidu-studio.com/submit-a-tool/) | Public page | Free with an account. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [votekicker.com](https://votekicker.com/submit) | Account gate | Accepts authorized representatives. A paid plan is optional, but no page states that a normal listing is free. Account needed. | [votekicker.com](https://votekicker.com/terms-of-service) |
+| [webapps.directory](https://webapps.directory/submit) | Public page | Free in about 32 days. Browser apps only. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [welaunch.sh](https://www.welaunch.sh/) | Account gate | A free directory listing comes with the free plan, for products you may promote. How to request it isn't public. Account needed. | [www.welaunch.sh](https://www.welaunch.sh/terms) |
+| [youmightnotneed.co](https://youmightnotneed.co/submit) | Public page | Free listing. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
+| [youtools.ai](https://youtools.ai/submit-tool) | Public page | Free plan takes 5 to 6 weeks. No badge or link requirement found. The site doesn't say whether an agency may submit, so ask first. | — |
 
-## Excluded · 30
+## Needs review · 161
 
-| Submission route | Finding | Additional source |
-|---|---|---|
-| [01webdirectory.com](https://www.01webdirectory.com/frmPreSubmit.aspx) | Generic web index. Limited evidence of targeted software discovery. | — |
-| [247webdirectory.com](https://www.247webdirectory.com/submit) | General web link index with paid prominence and limited product targeting. | — |
-| [9sites.net](https://www.9sites.net/addurl.php) | Generic link directory with little evidence of product comparison or buyer intent. | — |
-| [agentbets.ai](https://agentbets.ai/submit) | Free listings require a followed link to the directory. | — |
-| [allbusinessdirectory.biz](https://www.allbusinessdirectory.biz/directory.php?page=submission-select) | General business directory and link placements. Weak software targeting. | — |
-| [allstatesusadirectory.com](https://www.allstatesusadirectory.com/submit.php) | General link placements with low stated free approval odds. | — |
-| [awesomeindie.com](https://awesomeindie.com/submit) | Client submissions conflict with the requirement to submit your own product. | [Third-party guide](https://submitbyhand.com/submit/awesomeindie-com) |
-| [dropyourai.com](https://www.dropyourai.com/submit-tool) | The directory states that new listings now require payment. | [Third-party guide](https://submitbyhand.com/submit/dropyourai-com) |
-| [exactseek.com](https://www.exactseek.com/cgi-bin/autoadd-t.cgi) | Search submission includes newsletter enrollment. Avoid enrolling customers. | — |
-| [freeprwebdirectory.com](https://www.freeprwebdirectory.com/submit.php) | Generic link queue with limited relevance to product buyers. | — |
-| [gainweb.org](https://gainweb.org/submit.php) | General directory placements. Weak product targeting. | — |
-| [highrankdirectory.com](https://www.highrankdirectory.com/submit.php) | Generic link placements with long queues. Limited software relevance. | — |
-| [keeltools.com](https://keeltools.com/submit/) | Terms restrict submissions to products the submitter owns or controls. Avoid for client work. | [keeltools.com](https://keeltools.com/terms/) |
-| [listmaro.com](https://listmaro.com/submit) | Free launch requires voting activity. Avoid participation exchanges. | — |
-| [masteraifinder.com](https://masteraifinder.com/registeryourwebsite.php) | Creator email verification required. Avoid impersonating the founder. | — |
-| [microsaasexamples.com](https://www.microsaasexamples.com/submit) | The basic listing costs money and requires a backlink. The link-free plan is paid. | [Third-party guide](https://submitbyhand.com/submit/microsaasexamples-com) |
-| [needaitool.com](https://www.needaitool.com/submit) | Founder and developer intake. No clear route for third-party service submissions. | — |
-| [phyco.org](https://phyco.org/submit) | Broad website collection. Weak targeted discovery evidence. | — |
-| [prolinkdirectory.com](https://www.prolinkdirectory.com/submit.php) | General paid and free link directory. Limited buyer targeting. | — |
-| [qualityinternetdirectory.com](https://www.qualityinternetdirectory.com/submit.php) | Generic link placement with reciprocal options. Avoid link exchanges. | — |
-| [sites-plus.com](https://www.sites-plus.com/submit) | General link directory. No clear product discovery audience. | — |
-| [sitesondisplay.com](https://www.sitesondisplay.com/add.html) | Generic web directory. Could not verify the submission route. | — |
-| [somuch.com](https://somuch.com/submit-links/) | General link queue with lengthy review and limited product targeting. | — |
-| [sonicrun.com](https://www.sonicrun.com/freelisting.html) | Search listing includes unrelated monitoring enrollment. | — |
-| [spotlitely.com](https://www.spotlitely.com/submit-your-product) | Instant unreviewed link feed. Insufficient quality controls for this service. | — |
-| [startupproject.org](https://startupproject.org/submit-startup/) | A link from the customer’s site is required to retain the listing. | — |
-| [topsimilarsites.com](https://www.topsimilarsites.com/add) | Suggestion form lacks sufficient audience and listing details. | — |
-| [txtlinks.com](https://www.txtlinks.com/sug_url.php?cat_id=5) | General text-link directory. No verified product audience. | — |
-| [usawebsitesdirectory.com](https://www.usawebsitesdirectory.com/submit.php) | General directory with reciprocal options. Avoid link exchanges. | — |
-| [viesearch.com](https://viesearch.com/submit) | General URL index. Insufficient evidence of targeted product discovery. | — |
+| Submission route | Access | Finding | Additional source |
+|---|---|---|---|
+| [agentrank.tech](https://www.agentrank.tech/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/agentrank-tech) |
+| [ai-directory.com](https://ai-directory.com/contact-us/) | Partial page | Limited public content. Confirm the complete form, eligibility and free retention. | [submitbyhand.com](https://submitbyhand.com/submit/ai-directory-com) |
+| [ai-saas.org](https://ai-saas.org/projects/submit) | Account gate | Sign-in gate hides actual listing terms. | — |
+| [aiagentslisting.com](https://aiagentslisting.com/submit) | Public page | A free route exists for AI agents. Check who may submit and whether the link must be reciprocated. | — |
+| [aiai.tools](https://aiai.tools/submit-ai-tool) | Partial page | Limited public content. Confirm the complete form, eligibility and free retention. | — |
+| [aibesttools.org](https://aibesttools.org/submit) | Public page | Free AI directory with a rights declaration. Check the no-link terms and product discovery quality. | — |
+| [aibookmarks.net](https://aibookmarks.net/submit) | Public page | Free editorial review without sign-up. Check third-party submission and retention terms. | — |
+| [aibrew.io](https://www.aibrew.io/submit) | Public page | Free AI review without an account. Check submitter authority and product fit. | — |
+| [aicpb.com](https://www.aicpb.com/submit) | Public page | No clear combination of free entry, client permission and no link requirement. Public discovery quality unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/aicpb-com) |
+| [aidirectory.org](https://www.aidirectory.org/user-submit/) | Public page | Public form could not be inspected. Public discovery quality unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/aidirectory-org) |
+| [aidrips.com](https://www.aidrips.com/submit-tool) | Public page | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [submitbyhand.com](https://submitbyhand.com/submit/aidrips-com) |
+| [aier.im](https://aier.im/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/aier-im) |
+| [aigclist.com](https://aigclist.com/submit) | Public page | A free option is advertised alongside paid instant launch. Verify the final step and client eligibility. | — |
+| [aigenerator.tools](https://aigenerator.tools/submit) | Public page | Public AI tool form. Fee and representative rules unclear. | — |
+| [aigreenpages.com](https://www.aigreenpages.com/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/aigreenpages-com) |
+| [aikendra.com](https://aikendra.com/submit) | Public page | Link or badge language found. Confirm whether it can be skipped without payment. | [submitbyhand.com](https://submitbyhand.com/submit/aikendra-com) |
+| [aimarketing.directory](https://www.aimarketing.directory/submit) | Public page | No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/aimarketing-directory) |
+| [aimarketly.com](https://www.aimarketly.com/submit) | Public page | Free permanent listing advertised. Check client permission and the no-exchange terms. | — |
+| [aipikr.com](https://aipikr.com/submit) | Unreadable | Submission page unreadable during this review. Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [submitbyhand.com](https://submitbyhand.com/submit/aipikr-com) |
+| [aishortcutlab.com](https://aishortcutlab.com/submit-tool) | Public page | Review form available. Confirm the cost and representative policy. | — |
+| [aisuggests.ai](https://aisuggests.ai/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/aisuggests-ai) |
+| [aisupersmart.com](https://www.aisupersmart.com/submit-tool/) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/aisupersmart-com) |
+| [aitogrow.com](https://aitogrow.com/) | Public page | Public form could not be inspected. Public discovery quality unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/aitogrow-com) |
+| [aitoolboard.com](https://aitoolboard.com/submit) | Public page | Submission page did not expose usable review or pricing terms. | — |
+| [aitoolfinder.org](https://aitoolfinder.org/submit) | Public page | The form says no badge is needed, but the pricing page says new free requests need a verified link. Ask the operator before use. | — |
+| [aitoolindex.io](https://aitoolindex.io/submit) | Public page | Free basic review. Check representative permissions and no reciprocal requirements beyond the form. | — |
+| [aitools-directory.com](https://www.aitools-directory.com/submit-your-ai-tool-2/) | Public page | Free AI review offered. Check submitter authority and last step. | — |
+| [aitools.ai](https://www.aitools.ai/submit-a-resource) | Public page | No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/aitools-ai) |
+| [aitools.inc](https://aitools.inc/submit) | Public page | Submission link redirected to the homepage. Locate a current submission form before review. | — |
+| [aitools.sh](https://aitools.sh/submit-a-tool/) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/aitools-sh) |
+| [aitoolscapital.com](https://aitoolscapital.com/submit-tool/) | Public page | Link or badge language found. Confirm whether it can be skipped without payment. | [submitbyhand.com](https://submitbyhand.com/submit/aitoolscapital-com) |
+| [aitoolslist.top](https://www.aitoolslist.top/submit) | Public page | Link or badge language found. Confirm whether it can be skipped without payment. | [submitbyhand.com](https://submitbyhand.com/submit/aitoolslist-top) |
+| [aitoolslister.com](https://aitoolslister.com/submit) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/aitoolslister-com) |
+| [aitoolsxplorer.in](https://www.aitoolsxplorer.in/submit-tool) | Public page | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [submitbyhand.com](https://submitbyhand.com/submit/aitoolsxplorer-in) |
+| [aitophub.com](https://aitophub.com/) | Public page | The page shows the catalog. Confirm the actual submission flow and authorization. | [submitbyhand.com](https://submitbyhand.com/submit/aitophub-com) |
+| [aitoptools.com](https://aitoptools.com/claim-your-tool/) | Public page | Public form could not be inspected. Public discovery quality unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/aitoptools-com) |
+| [aiwizard.ai](https://www.aiwizard.ai/submit-new) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/aiwizard-ai) |
+| [allmcps.com](https://allmcps.com/submit) | Public page | MCP server intake includes ownership claims. Verify the submission route for a representative without claiming control. | — |
+| [allwebsites.design](https://allwebsites.design/submit) | Public page | Design archive that accepts people with permission to submit. The page doesn't state whether a listing is free. | — |
+| [alternative.me](https://alternative.me/how-to/submit-software/) | Account gate | Account required. Community additions are open, but the final logged-in conditions need checking. | — |
+| [appcritica.com](https://www.appcritica.com/get-listed/) | Public page | No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/appcritica-com) |
+| [asiolaunch.com](https://asiolaunch.com/submit) | Public page | Eligible on paper, but the free queue was about 297 days long when checked. Recheck the wait before use. | [asiolaunch.com](https://asiolaunch.com/terms) |
+| [bestaitools.com](https://www.bestaitools.com/tool-suggestion-form/) | Public page | Only the suggestion heading was visible. Full form unavailable. | — |
+| [bizmenia.com](https://bizmenia.com/for-businesses) | Public page | Free business listings are aimed at owners. Representative access unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/bigstartups-co) |
+| [bro.directory](https://bro.directory/products/submit) | Account gate | Sign-in required before viewing full listing terms. | — |
+| [bufferapps.com](https://bufferapps.com/submit-product) | Public page | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/bufferapps-com) |
+| [business-software.com](https://www.business-software.com/add-your-product/) | Public page | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/business-software-com) |
+| [businesshunt.co](https://businesshunt.co/home) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/businesshunt-co) |
+| [chatableapps.com](https://chatableapps.com/submit) | Public page | Free basic route is subject to availability. Check pricing after sign-in and authority to act for makers. | — |
+| [cloudfindr.co](https://www.cloudfindr.co/list-your-app) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/cloudfindr-co) |
+| [crowdstax.com](https://www.crowdstax.com/submit) | Public page | Third-party recommendations use community review. Check whether the voting requirements for free founder launches also apply to community posts. | — |
+| [ctrlalt.cc](https://ctrlalt.cc/join) | Account gate | No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/ctrlalt-cc) |
+| [dodolaunch.com](https://dodolaunch.com/submit) | Public page | Free without the badge, but the next free week shown was September 2028. Not usable until the queue shortens. | — |
+| [every-ai.com](https://every-ai.com/submit) | Public page | Free standard option with a conditional followed link. Verify that the badge can be skipped throughout. | — |
+| [exploreai.tools](https://exploreai.tools/submit-tool) | Public page | Company workspace and claim flow. Confirm a separate representative path. | — |
+| [fastpedia.io](https://fastpedia.io/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/fastpedia-io) |
+| [featuredcustomers.com](https://www.featuredcustomers.com/vendor-solutions) | Public page | Public form could not be inspected. Public discovery quality unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/featuredcustomers-com) |
+| [findstack.com](https://findstack.com/signup) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/findstack-com) |
+| [findyoursaas.com](https://findyoursaas.com/) | Public page | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [submitbyhand.com](https://submitbyhand.com/submit/findyoursaas-com) |
+| [firsto.co](https://firsto.co/projects/submit) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/firsto-co) |
+| [forwardfuture.com](https://forwardfuture.com/tools/submit) | Public page | Free editorial AI form and staff picks. Check representative role and usage requirements. | [forwardfuture.com](https://forwardfuture.com/tools) |
+| [founderkit.com](https://founderkit.com/submit) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/founderkit-com) |
+| [free-ai-tools-directory.com](https://free-ai-tools-directory.com/submit-request/) | Public page | Indexed form but incomplete public page. Confirm current terms. | — |
+| [freeaio.com](https://freeaio.com/submit-ai-tool/) | Public page | AI listing marketed around backlinks. Check free terms and editorial value independently. | — |
+| [fridayhunt.com](https://fridayhunt.com/projects/submit) | Account gate | No clear combination of free entry, client permission and no link requirement. Public discovery quality unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/fridayhunt-com) |
+| [futureaitoolbox.com](https://futureaitoolbox.com/new-tool-form/) | Public page | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [submitbyhand.com](https://submitbyhand.com/submit/futureaitoolbox-com) |
+| [goldmarked.com](https://goldmarked.com/pricing) | Public page | Free with an optional badge, but a product goes live only after you upvote three others. | [goldmarked.com](https://goldmarked.com/terms) |
+| [goodfirms.co](https://www.goodfirms.co/get-listed) | Public page | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/goodfirms-co) |
+| [goze.tools](https://goze.tools/en/submit) | Unreadable | Submission page unreadable during this review. AI catalog intake exposed. Check final cost and representative consent. | — |
+| [humanornot.co](https://www.humanornot.co/submit-tool) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/humanornot-co) |
+| [hunt0.com](https://hunt0.com/submit) | Public page | Free weekly slots are distinct from badge priority. Confirm authorization and final conditions. | [submitbyhand.com](https://submitbyhand.com/submit/hunt0-com) |
+| [hypertools.so](https://hypertools.so/submit) | Public page | Free placement option. Verify full submission rules and active audience. | — |
+| [iahunt.com](https://www.iahunt.com/en/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/iahunt-com) |
+| [ideakiln.com](https://ideakiln.com/dashboard/submit-idea) | Unreadable | Submission page unreadable during this review. No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/ideakiln-com) |
+| [index.dodopayments.com](https://index.dodopayments.com/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/index-dodopayments-com) |
+| [indiehustles.com](https://indiehustles.com/submit) | Account gate | Public form could not be inspected. Public discovery quality unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/indiehustles-com) |
+| [inouts.com](https://www.inouts.com/add-service) | Partial page | Limited public content. Confirm the complete form, eligibility and free retention. | — |
+| [inside.thewarehouse.ai](https://inside.thewarehouse.ai/submit) | Public page | Public form could not be inspected. Public discovery quality unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/inside-thewarehouse-ai) |
+| [intelligenttools.co](https://intelligenttools.co/submit) | Public page | Link or badge language found. Confirm whether it can be skipped without payment. | [submitbyhand.com](https://submitbyhand.com/submit/intelligenttools-co) |
+| [joinly.xyz](https://www.joinly.xyz/submit-startup) | Public page | No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/joinly-xyz) |
+| [landing.mycloudmedia.co.uk](https://landing.mycloudmedia.co.uk/apps-and-websites-submit-ai-or-saas-tool/new-submission.html) | Public page | Requires a privacy policy and visible company contact. Verify price and directory audience. | — |
+| [launch-list.org](https://www.launch-list.org/login) | Unreadable | Submission page unreadable during this review. No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/launch-list-org) |
+| [launch.diy](https://launch.diy/submit) | Public page | Anyone can submit, but the page leads to paid bids and ads. No free route is shown. | [launch.diy](https://launch.diy/) |
+| [launchpad.ms](https://launchpad.ms/projects/submit) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/launchpad-ms) |
+| [library.phygital.plus](https://library.phygital.plus/tool-submission) | Unreadable | Submission page unreadable during this review. Public tool invitation found, but the complete embedded form was unavailable. | — |
+| [lionaibox.com](https://www.lionaibox.com/profile/product) | Unreadable | Submission page unreadable during this review. Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/lionaibox-com) |
+| [listai.cc](https://listai.cc/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/listai-cc) |
+| [listedai.co](https://www.listedai.co/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/listedai-co) |
+| [listedfirm.com](https://listedfirm.com/submit) | Account gate | Accepts people with authority for the business. No public page states the cost. Account needed. | [listedfirm.com](https://listedfirm.com/terms) |
+| [liteworker.ai](https://liteworker.ai/about/#submit-tool) | Unreadable | Submission page unreadable during this review. Aggregator found. The original submission anchor could not be confirmed. | — |
+| [llmrelevance.com](https://www.llmrelevance.com/submit) | Public page | Link or badge language found. Confirm whether it can be skipped without payment. | [submitbyhand.com](https://submitbyhand.com/submit/llmrelevance-com) |
+| [lookaitools.com](https://lookaitools.com/submit-listing/) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/lookaitools-com) |
+| [make.rs](https://make.rs/sign-up) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/make-rs) |
+| [makeitla.st](https://www.makeitla.st/submit) | Unreadable | Submission page unreadable during this review. Link or badge language found. Confirm whether it can be skipped without payment. | [submitbyhand.com](https://submitbyhand.com/submit/makeitla-st) |
+| [manytools.ai](https://manytools.ai/submit-tool/) | Partial page | Limited public content. Confirm the complete form, eligibility and free retention. | — |
+| [marketingdb.live](https://marketingdb.live/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/marketingdb-live) |
+| [mcptrove.com](https://mcptrove.com/submit) | Public page | Free reviews for MCP servers. Check representative terms for the repository or endpoint. | — |
+| [nextbigproduct.com](https://nextbigproduct.com/list-fast) | Public page | Standard launch intake is paused. Recheck the queue and the final terms when it reopens. | — |
+| [nextgentools.me](https://nextgentools.me/submit-your-tool) | Public page | Paid link packages and an embedded form. Confirm a separate free submission. | — |
+| [nextool.ai](https://nextool.ai/submit-a-tool/) | Public page | Free basic review described. Check final form and submission authority. | — |
+| [nextpedia.io](https://nextpedia.io/submit-tool/) | Unreadable | Submission page unreadable during this review. Could not verify current submission or representative rules. | — |
+| [nextweekai.com](https://www.nextweekai.com/submit/) | Unreadable | Submission page unreadable during this review. Indexed submission route found on the bare domain. Confirm the complete terms. | [nextweekai.com](https://nextweekai.com/submit/) |
+| [nxgntools.com](https://www.nxgntools.com/pricing) | Public page | Free tier advertises an embeddable badge. Verify it is optional and check agency access. | [submitbyhand.com](https://submitbyhand.com/submit/nxgntools-com) |
+| [onlydirectory.lol](https://www.onlydirectory.lol/pricing) | Public page | Free for authorized representatives with an optional badge, but new accounts must first upvote four other startups. | [www.onlydirectory.lol](https://www.onlydirectory.lol/terms) |
+| [paggu.com](https://www.paggu.com/submit-your-startup/) | Public page | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [submitbyhand.com](https://submitbyhand.com/submit/paggu-com) |
+| [pavelaunch.com](https://www.pavelaunch.com/store/add) | Account gate | No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/pavelaunch-com) |
+| [peerlist.io](https://peerlist.io/launchpad) | Public page | No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/peerlist-io) |
+| [peerpush.com](https://peerpush.com/submit) | Public page | URL import precedes review. Verify the final pricing and permission for third-party products. | [submitbyhand.com](https://submitbyhand.com/submit/peerpush-com) |
+| [poweredbyai.app](https://poweredbyai.app/submit-tool) | Public page | Plan selection appears after the details form. Confirm the final free path. | — |
+| [prototypr.io](https://prototypr.io/toolbox/submit) | Public page | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/prototypr-io) |
+| [pushmyproject.com](https://pushmyproject.com/submit) | Public page | No return link advertised, but publication depends on a score. Check whether client entries qualify without site modifications or voting. | — |
+| [rightaichoice.com](https://rightaichoice.com/submit) | Public page | The free review calendar is full. Regular client work requires contacting the operator. Do not use paid verification. | — |
+| [roozna.com](https://www.roozna.com/submit) | Partial page | Limited public content. Confirm the complete form, eligibility and free retention. | [submitbyhand.com](https://submitbyhand.com/submit/roozna-com) |
+| [rumblestack.co](https://rumblestack.co/submit) | Public page | Accepts people with permission to submit. No public page states the cost. | — |
+| [saashub.com](https://www.saashub.com/services/submit) | Public page | Product-domain email requested for verification. Check representative access and the final free route. | — |
+| [saashunt.best](https://saashunt.best/projects/submit) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/saashunt-best) |
+| [saaspa.ge](https://www.saaspa.ge/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/saaspa-ge) |
+| [saasplace.io](https://saasplace.io/submit/) | Public page | Free and hand-curated, but the About page describes a very small collection. Reassess audience depth. | [saasplace.io](https://saasplace.io/about/) |
+| [saasradius.com](https://www.saasradius.com/add-listing) | Public page | Manual SaaS-only review. Confirm free terms and who can submit. | — |
+| [saasworthy.com](https://www.saasworthy.com/vendorsportal/index.php) | Unreadable | Submission page unreadable during this review. Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/saasworthy-com) |
+| [sideprojects.net](https://sideprojects.net/projects/submit) | Account gate | Free option or pricing language found. Verify client authorization, final price and no exchange requirements. | [submitbyhand.com](https://submitbyhand.com/submit/sideprojects-net) |
+| [sololaunches.com](https://sololaunches.com/sign-in) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/sololaunches-com) |
+| [solopush.com](https://solopush.com/) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/solopush-com) |
+| [startupcollections.com](https://startupcollections.com/submit-product/) | Partial page | Limited public content. Confirm the complete form, eligibility and free retention. | [submitbyhand.com](https://submitbyhand.com/submit/startupcollections-com) |
+| [startupdope.com](https://startupdope.com/submit) | Public page | Free community queue with tracking and an optional paid upgrade. Confirm who may submit and the no-link terms. | — |
+| [startupinspire.com](https://www.startupinspire.com/signup) | Account gate | Public form could not be inspected. Public discovery quality unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/startupinspire-com) |
+| [startuplist.ing](https://startuplist.ing/products/new) | Unreadable | Submission page unreadable during this review. No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/startuplist-ing) |
+| [startupresources.io](https://startupresources.io/add-resource/) | Public page | Embedded Typeform hides the complete requirements. | — |
+| [startups.watch](https://startups.watch/startups/new) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/startups-watch) |
+| [stellarlaunch.org](https://www.stellarlaunch.org/projects/submit) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. Public discovery quality unconfirmed. | [submitbyhand.com](https://submitbyhand.com/submit/stellarlaunch-org) |
+| [submit.biz](https://www.submit.biz/submit_url.php) | Public page | No clear combination of free entry, client permission and no link requirement. | [submitbyhand.com](https://submitbyhand.com/submit/submit-biz) |
+| [submitbear.com](https://www.submitbear.com/launch) | Unreadable | Submission page unreadable during this review. Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/submitbear-com) |
+| [superlaunch.io](https://superlaunch.io/submit) | Public page | The public offer covers seven free days. No lasting free listing confirmed. | — |
+| [techreel.in](https://techreel.in/submit-tool/) | Public page | AI review form. Verify free terms and role for client submissions. | — |
+| [thatsmy.ai](https://thatsmy.ai/submit-tool) | Public page | Link or badge language found. Confirm whether it can be skipped without payment. | [submitbyhand.com](https://submitbyhand.com/submit/thatsmy-ai) |
+| [thejoai.com](https://thejoai.com/aitools/submissions/) | Unreadable | Submission page unreadable during this review. Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/thejoai-com) |
+| [tinylaunch.com](https://www.tinylaunch.com/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/tinylaunch-com) |
+| [tinytools.directory](https://forms.gle/AkoaGNDPo1uWgw338) | Unreadable | Submission page unreadable during this review. External form could not be inspected or matched to an active catalog. | — |
+| [tipseason.com](https://www.tipseason.com/ai-tools/submit-free) | Public page | Free AI form and a separate promotion offer. Verify representative eligibility. | — |
+| [toolfolio.com](https://toolfolio.com/list-your-tool) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/toolfolio-io) |
+| [toolhunter.ai](https://www.toolhunter.ai/submit-a-tool) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/toolhunter-ai) |
+| [tools.launchllama.co](https://tools.launchllama.co/auth) | Unreadable | Submission page unreadable during this review. Link or badge language found. Confirm whether it can be skipped without payment. | [submitbyhand.com](https://submitbyhand.com/submit/tools-launchllama-co) |
+| [tools.zalize.com](https://tools.zalize.com/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/tools-zalize-com) |
+| [toolsaiapp.com](https://toolsaiapp.com/submit-your-ai-tool/) | Public page | Free directory listing advertised. A link to the product is a benefit, but conditions for submitters remain unclear. | — |
+| [toolsnocode.com](https://toolsnocode.com/tools/new) | Unreadable | Submission page unreadable during this review. Existing listings found, but the submission route could not be inspected. | — |
+| [topdesignking.com](https://topdesignking.com/free-submit) | Public page | Free submissions currently paused. Check agency rights and any exchange conditions after reopening. | — |
+| [tracxn.com](https://tracxn.com/listyourstartup) | Public page | Public request flow for startups. Confirm eligibility to submit on behalf of a founder. | [submitbyhand.com](https://submitbyhand.com/submit/tracxn-com) |
+| [trendystartups.com](https://trendystartups.com/register) | Account gate | Account creation page hides final submission conditions. | — |
+| [trylaunch.ai](https://trylaunch.ai/start) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/trylaunch-ai) |
+| [tulimoa.com](https://tulimoa.com/docs/submit) | Public page | Free with no badge, but only the founder or team can list a tool. Agencies must arrange access with the operator first. | — |
+| [uksmallbusinessdirectory.co.uk](https://www.uksmallbusinessdirectory.co.uk/advertising/) | Public page | Free listings are by invitation only at the moment. | — |
+| [validatehunt.com](https://www.validatehunt.com/submit) | Public page | Free for authorized representatives, but you must review three other launches first. | [www.validatehunt.com](https://www.validatehunt.com/terms) |
+| [versily.com](https://versily.com/signup) | Account gate | Sign-up page only. Check whether an authorized representative can submit. | — |
+| [waildworld.com](https://waildworld.com/) | Public page | Link or badge language found. Confirm whether it can be skipped without payment. | [submitbyhand.com](https://submitbyhand.com/submit/waildworld-com) |
+| [webcatalog.io](https://webcatalog.io/en/apps/submit) | Unreadable | Submission page unreadable during this review. Verify the current form, permissions, costs and listing quality. | [submitbyhand.com](https://submitbyhand.com/submit/webcatalog-io) |
+| [websitehunt.co](https://www.websitehunt.co/websites/submit/create) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/websitehunt-co) |
+| [websitelaunches.com](https://websitelaunches.com/submit-site.php) | Public page | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/websitelaunches-com) |
+| [weekhack.com](https://www.weekhack.com/launches/submit) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/weekhack-com) |
+| [welcome.ai](https://www.welcome.ai/submit) | Account gate | Account or login prompt. Check the final form, representative role and any link requirements. | [submitbyhand.com](https://submitbyhand.com/submit/welcome-ai) |
+| [whattheai.tech](https://whattheai.tech/submit) | Public page | Submission controls did not expose enough terms to qualify. | — |
+| [woodander.com](https://woodander.com/discover/submit) | Public page | Only one new project a month is reviewed free, which rules out regular client work. | [woodander.com](https://woodander.com/pricing) |
+
+## Excluded from client work · 111
+
+| Submission route | Access | Finding | Additional source |
+|---|---|---|---|
+| [01webdirectory.com](https://www.01webdirectory.com/frmPreSubmit.aspx) | Public page | Generic web index. Limited evidence of targeted software discovery. | — |
+| [21st.tools](https://21st.tools/) | Public page | A free listing requires the badge or an equivalent link back. | [21st.tools](https://21st.tools/terms) |
+| [247webdirectory.com](https://www.247webdirectory.com/submit) | Public page | General web link index with paid prominence and limited product targeting. | — |
+| [9sites.net](https://www.9sites.net/addurl.php) | Public page | Generic link directory with little evidence of product comparison or buyer intent. | — |
+| [agentbets.ai](https://agentbets.ai/submit) | Unreadable | Free listings require a followed link to the directory. | — |
+| [agentlaunch.tools](https://agentlaunch.tools/submit) | Public page | Free listings need a verified footer badge. | — |
+| [aiagentslist.io](https://www.aiagentslist.io/submit) | Public page | Free submission requires its badge. | — |
+| [aialternative.net](https://aialternative.net/submit) | Public page | Free submissions require a reciprocal link. | — |
+| [aigearbase.com](https://aigearbase.com/submit) | Public page | Form asks the submitter to declare ownership or developer status. No representative option confirmed. | — |
+| [aijumble.com](https://aijumble.com/submit-ai-tool) | Public page | No free listing. Packages start at $10. | — |
+| [aisaasdir.com](https://aisaasdir.com/submit) | Public page | Free listings must keep its badge on the homepage. | [aisaasdir.com](https://aisaasdir.com/terms-of-service) |
+| [aitoolex.com](https://aitoolex.com/submit-ai-tool) | Public page | The free listing needs a visible backlink on the customer's site. | [aitoolex.com](https://aitoolex.com/pricing) |
+| [aitoolhunt.co](https://aitoolhunt.co/submit) | Public page | A free listing requires a badge or text link on the homepage. | [aitoolhunt.co](https://aitoolhunt.co/terms) |
+| [aitoolshunt.com](https://aitoolshunt.com/submit-ai-tool/) | Public page | Standard listings require payment per tool, including agency submissions. | — |
+| [aitoolstime.com](https://aitoolstime.com/submit) | Public page | Paid. The FAQ says there is no free tier. | [aitoolstime.com](https://aitoolstime.com/faq) |
+| [aitrove.ai](https://www.aitrove.ai/submit) | Public page | Every route requires its badge or backlink. | — |
+| [aixplore.in](https://aixplore.in/submit_tool) | Public page | Product listings are paid after approval. Free courses and projects are a different offer. | — |
+| [allbusinessdirectory.biz](https://www.allbusinessdirectory.biz/directory.php?page=submission-select) | Unreadable | General business directory and link placements. Weak software targeting. | — |
+| [allstatesusadirectory.com](https://www.allstatesusadirectory.com/submit.php) | Public page | General link placements with low stated free approval odds. | — |
+| [altern.ai](https://altern.ai/submit) | Public page | Free listings must show a backlink badge or publish a post about the tool. | [altern.ai](https://altern.ai/pricing) |
+| [alternativeto.site](https://alternativeto.site/submit) | Public page | Listings are paid, from $29. The only free route is an email pitch. | — |
+| [awesomeindie.com](https://awesomeindie.com/submit) | Public page | Client submissions conflict with the requirement to submit your own product. | [submitbyhand.com](https://submitbyhand.com/submit/awesomeindie-com) |
+| [b2bsaasmarket.com](https://b2bsaasmarket.com/submit) | Public page | The submit form charges 49 euros a year. | — |
+| [besttools.pro](https://besttools.pro/submit) | Public page | No free listing. The form charges a $9.90 submission fee. | — |
+| [brandlisted.com](https://brandlisted.com/submit/) | Public page | Free listings must offer members a working coupon code for at least 90 days. | — |
+| [buildvoyage.com](https://buildvoyage.com/submit) | Public page | Consent requires the submitter to have built the product or to be on its team. | — |
+| [builtbyindies.com](https://builtbyindies.com/submit) | Public page | A free launch needs a badge on the customer's site. | — |
+| [builtbyme.io](https://builtbyme.io/submit) | Public page | The submitter must be the maker, and agency products are refused. | [builtbyme.io](https://builtbyme.io/about) |
+| [curatedaibox.com](https://curatedaibox.com/submit/) | Public page | The free plan requires a badge on the product's site. | — |
+| [desifounder.com](https://desifounder.com/spotlight) | Public page | The free route requires a badge. The badge waiver applies to paid launches. | — |
+| [devpages.io](https://devpages.io/submit-a-tool) | Public page | The free listing requires a site badge. The other option charges for publication. | — |
+| [devtoollab.com](https://devtoollab.com/ai-tools/submit) | Public page | The free listing requires its badge for as long as it stays up. | — |
+| [directory.wearefounders.uk](https://directory.wearefounders.uk/submit/) | Public page | The linked Tally form requests a backlink before review and enrolls submitters in a newsletter. Avoid even though the landing page welcomes agencies. | [tally.so](https://tally.so/r/PdvzgQ) |
+| [dropyourai.com](https://www.dropyourai.com/submit-tool) | Public page | The directory states that new listings now require payment. | [submitbyhand.com](https://submitbyhand.com/submit/dropyourai-com) |
+| [dynamite-ai.com](https://www.dynamite-ai.com/submit) | Public page | Publication requires a one-time $5 payment. | — |
+| [effecthub.net](https://effecthub.net/terms) | Public page | Free submissions without its badge are declined. | — |
+| [exactseek.com](https://www.exactseek.com/cgi-bin/autoadd-t.cgi) | Public page | Search submission includes newsletter enrollment. Avoid enrolling customers. | — |
+| [falcoscan.com](https://falcoscan.com/submit) | Public page | The submission agreement includes an $11 listing fee. | — |
+| [feedough.com](https://www.feedough.com/submit-your-startup/) | Public page | Only founders may submit. | — |
+| [findalternate.com](https://findalternate.com/) | Public page | The free launch is badge-verified. | [findalternate.com](https://findalternate.com/terms) |
+| [finddev.tools](https://finddev.tools/submit) | Public page | Free listings require its badge or a link. | — |
+| [findtheaitool.com](https://findtheaitool.com/submit) | Public page | Free submissions require a verified website badge. | — |
+| [freeprwebdirectory.com](https://www.freeprwebdirectory.com/submit.php) | Public page | Generic link queue with limited relevance to product buyers. | — |
+| [gainweb.org](https://gainweb.org/submit.php) | Public page | General directory placements. Weak product targeting. | — |
+| [getlaunched.online](https://www.getlaunched.online/faq) | Public page | Only the product's makers may launch it. | — |
+| [getstackdrop.com](https://getstackdrop.com/submit) | Public page | Standard review requires a $6 payment hold. Free access is by invitation only. | — |
+| [highrankdirectory.com](https://www.highrankdirectory.com/submit.php) | Public page | Generic link placements with long queues. Limited software relevance. | — |
+| [hubfortools.com](https://hubfortools.com/pricing) | Public page | The free plan requires a backlink. | — |
+| [indietide.com](https://indietide.com/submit) | Public page | A free launch is approved only once the badge is on the maker's site. | [indietide.com](https://indietide.com/terms) |
+| [indietools.app](https://www.indietools.app/dashboard/products/new) | Public page | The free plan needs a verified website badge. | — |
+| [keeltools.com](https://keeltools.com/submit/) | Public page | Terms restrict submissions to products the submitter owns or controls. Avoid for client work. | [keeltools.com](https://keeltools.com/terms/) |
+| [launchitx.com](https://launchitx.com/projects/submit) | Public page | Terms ban acting as a submission agent or submitting third-party projects in bulk with free slots. | — |
+| [launchkiwi.com](https://launchkiwi.com/submit) | Public page | Free listings publish after the badge is verified on the product's site. | [launchkiwi.com](https://launchkiwi.com/faq) |
+| [launchpoly.com](https://launchpoly.com/submit) | Public page | Free listings require its badge. | — |
+| [launchsi.de](https://launchsi.de/terms) | Public page | Free launches must show its badge on the homepage. | — |
+| [listmaro.com](https://listmaro.com/submit) | Public page | Free launch requires voting activity. Avoid participation exchanges. | — |
+| [listyouridea.com](https://listyouridea.com/submit) | Public page | The free listing requires badge verification. | [listyouridea.com](https://listyouridea.com/terms) |
+| [makerhunt.io](https://makerhunt.io/submit) | Public page | The free launch needs a badge on the customer's site. | — |
+| [masteraifinder.com](https://masteraifinder.com/registeryourwebsite.php) | Public page | Creator email verification required. Avoid impersonating the founder. | — |
+| [microsaasdirectory.com](https://microsaasdirectory.com/pricing) | Public page | Free listings must display its badge. | [microsaasdirectory.com](https://microsaasdirectory.com/terms) |
+| [microsaasexamples.com](https://www.microsaasexamples.com/submit) | Public page | The basic listing costs money and requires a backlink. The link-free plan is paid. | [submitbyhand.com](https://submitbyhand.com/submit/microsaasexamples-com) |
+| [needaitool.com](https://www.needaitool.com/submit) | Public page | Founder and developer intake. No clear route for third-party service submissions. | — |
+| [neeed.directory](https://neeed.directory/submit) | Public page | The free plan advertises a site badge. The no-badge option is paid. | — |
+| [newlystartup.com](https://newlystartup.com/submit/) | Public page | The free plan requires badge verification. | — |
+| [nexarolaunch.com](https://nexarolaunch.com/terms) | Public page | Free listings are published only once its badge is found. | — |
+| [nexoralaunch.com](https://nexoralaunch.com/submit) | Public page | Terms publish free listings only after a badge is found on the product's website. | [nexoralaunch.com](https://nexoralaunch.com/terms) |
+| [nextproductlist.com](https://nextproductlist.com/submit/) | Public page | Free submissions must place its badge. Skipping it costs $5. | [nextproductlist.com](https://nextproductlist.com/terms/) |
+| [onepagelove.com](https://onepagelove.com/submit) | Public page | Rules refuse submission services. | — |
+| [phototoolfinder.com](https://phototoolfinder.com/submit) | Public page | Recommendations are open and the badge is optional. The payment form has a $1.50 minimum. | — |
+| [phyco.org](https://phyco.org/submit) | Public page | Broad website collection. Weak targeted discovery evidence. | — |
+| [prodpapa.com](https://www.prodpapa.com/pricing) | Public page | No free listing. The basic listing is a one-time payment. | — |
+| [productperch.com](https://productperch.com/submit/) | Public page | Terms say agencies may not submit for clients. | [productperch.com](https://productperch.com/terms/) |
+| [prolinkdirectory.com](https://www.prolinkdirectory.com/submit.php) | Public page | General paid and free link directory. Limited buyer targeting. | — |
+| [proofrank.net](https://proofrank.net/submit) | Public page | Free submissions must add its badge. | [proofrank.net](https://proofrank.net/pricing) |
+| [publishyoursaas.com](https://publishyoursaas.com/submit) | Public page | New free submissions require a backlink. | [publishyoursaas.com](https://publishyoursaas.com/terms-of-use) |
+| [qualityinternetdirectory.com](https://www.qualityinternetdirectory.com/submit.php) | Public page | Generic link placement with reciprocal options. Avoid link exchanges. | — |
+| [saaslaunch.ai](https://saaslaunch.ai/submit) | Public page | The free launch requires its badge. | [saaslaunch.ai](https://saaslaunch.ai/pricing) |
+| [saaspings.com](https://saaspings.com/) | Public page | The free listing requires a badge. The other routes are paid. | — |
+| [saasvault.pro](https://saasvault.pro/founder/submit) | Public page | A listing is published only after a link back appears on the tool's website. | [saasvault.pro](https://saasvault.pro/terms) |
+| [shortstack.tools](https://shortstack.tools/submit/) | Public page | The free listing requires its badge. | — |
+| [showmeyoursaas.com](https://showmeyoursaas.com/submit/) | Public page | Submission services have to use a paid listing. Only founders submitting for themselves get the free route. | — |
+| [showmysites.com](https://www.showmysites.com/accounts/signup/) | Public page | The free tier needs a link or badge on the customer's site. | — |
+| [sidehunt.io](https://sidehunt.io/submit) | Public page | The free launch needs a badge on the customer's site. | — |
+| [siteduel.app](https://siteduel.app/list-website) | Public page | A free launch goes live only after the badge is on the listed website. | [siteduel.app](https://siteduel.app/terms) |
+| [sites-plus.com](https://www.sites-plus.com/submit) | Public page | General link directory. No clear product discovery audience. | — |
+| [sitesondisplay.com](https://www.sitesondisplay.com/add.html) | Unreadable | Generic web directory. Could not verify the submission route. | — |
+| [somuch.com](https://somuch.com/submit-links/) | Public page | General link queue with lengthy review and limited product targeting. | — |
+| [sonicrun.com](https://www.sonicrun.com/freelisting.html) | Public page | Search listing includes unrelated monitoring enrollment. | — |
+| [spotlitely.com](https://www.spotlitely.com/submit-your-product) | Public page | Instant unreviewed link feed. Insufficient quality controls for this service. | — |
+| [spotsaas.com](https://www.spotsaas.com/get-listed) | Public page | The listing page states a one-time cost per product. | — |
+| [stactora.com](https://stactora.com/terms) | Public page | The free launch requires its badge on the public website. | — |
+| [startuplaunchday.com](https://startuplaunchday.com/submit) | Public page | Every listing is paid, from $19. | — |
+| [startupproject.org](https://startupproject.org/submit-startup/) | Public page | A link from the customer’s site is required to retain the listing. | — |
+| [submityourai.com](https://submityourai.com/submit) | Public page | The free listing requires its badge to stay on the website. | — |
+| [superpublic.org](https://superpublic.org/submit) | Public page | Founders only. Every launch is checked through domain ownership. | [superpublic.org](https://superpublic.org/about) |
+| [techtrendin.com](https://www.techtrendin.com/products/submit) | Public page | Free placement is advertised with a badge on the product site. | — |
+| [thedevtoolsindex.com](https://thedevtoolsindex.com/pricing/) | Public page | Free listings must display its badge as a followed link. | [thedevtoolsindex.com](https://thedevtoolsindex.com/terms/) |
+| [thelaunchdirectory.com](https://thelaunchdirectory.com/submit) | Public page | Terms publish free listings only after a badge is found on the product's website. | [thelaunchdirectory.com](https://thelaunchdirectory.com/terms) |
+| [toolgpt.co](https://www.toolgpt.co/submit/listing) | Public page | The form directs submitters to a $49 checkout. | — |
+| [tooloso.com](https://www.tooloso.com/submit-tool/) | Public page | Most tools must link back to be listed. | — |
+| [toolquix.com](https://toolquix.com/submit) | Public page | Free submissions require a reciprocal backlink badge. | — |
+| [tools.landin.page](https://tools.landin.page/submittools) | Public page | The listed submission route charges $49 per year. | — |
+| [topsimilarsites.com](https://www.topsimilarsites.com/add) | Public page | Suggestion form lacks sufficient audience and listing details. | — |
+| [txtlinks.com](https://www.txtlinks.com/sug_url.php?cat_id=5) | Unreadable | General text-link directory. No verified product audience. | — |
+| [usawebsitesdirectory.com](https://www.usawebsitesdirectory.com/submit.php) | Public page | General directory with reciprocal options. Avoid link exchanges. | — |
+| [uscompanieslist.com](https://www.uscompanieslist.com/list-your-business.html) | Public page | A free entry doesn't include a public listing. | — |
+| [verifiedtools.info](https://www.verifiedtools.info/submit) | Public page | The free plan requires the badge, and bulk-service launches may be moved. | [www.verifiedtools.info](https://www.verifiedtools.info/terms) |
+| [viesearch.com](https://viesearch.com/submit) | Public page | General URL index. Insufficient evidence of targeted product discovery. | — |
+| [viralgo.lol](https://www.viralgo.lol/submit) | Public page | Instant publication with a pop-up ad and no evident editorial check. Insufficient quality controls for client work. | — |
+| [websiterating.com](https://www.websiterating.com/submit/) | Public page | Rules refuse submission services. | — |
+| [zuttolaunch.com](https://zuttolaunch.com/submit) | Public page | The free launch requires its badge on the homepage. | [zuttolaunch.com](https://zuttolaunch.com/faq) |

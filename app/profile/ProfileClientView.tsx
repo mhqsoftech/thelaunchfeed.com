@@ -873,10 +873,11 @@ export default function ProfileClientView({
             </Link>
             {isAdmin ? (
               <>
-                <Link href="/admin" title="Admin Dashboard" className="inline-flex h-9 px-2.5 @lg:px-3 items-center gap-1.5 rounded-xl border border-hairline bg-card hover:border-signal/50">
+                {/* Chrome injects the admin-only assistant on document navigation. */}
+                <a href="/admin" title="Admin Dashboard" className="inline-flex h-9 px-2.5 @lg:px-3 items-center gap-1.5 rounded-xl border border-hairline bg-card hover:border-signal/50">
                   <ProfileIcon path="M12 2 3 6v6q0 7 9 10 9-3 9-10V6L12 2ZM8 12l3 3 5-6" />
                   <span className="hidden @sm:inline">Dashboard</span><span className="@sm:hidden">Admin</span>
-                </Link>
+                </a>
               </>
             ) : (
               <Link href="/submit" className="inline-flex h-9 items-center rounded-xl px-3 bg-signal text-on-signal font-semibold hover:opacity-90">+ Launch<span className="hidden @md:inline">&nbsp;product</span></Link>

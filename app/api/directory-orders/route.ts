@@ -20,7 +20,27 @@ export async function GET(request: Request) {
       _count: { select: { tasks: { where: { stage: { in: ["SUBMITTED", "LIVE", "DECLINED"] } } } } },
     },
   });
-  return Response.json(orders.map(({ productId, ...order }) => ({ ...order, test: Object.values(testProducts).includes(productId) })), { headers: { "Cache-Control": "private, no-store" } });
+  const activity = new Map<string, { WORKING: number; BLOCKED: number }>();
+  if (admin) {
+    const openIds = orders.filter(o => o._count.tasks < o.quantity).map(o => o.id);
+    if (openIds.length) {
+      const groups = await prisma.directoryTask.groupBy({
+        by: ["orderId", "stage"],
+        where: { orderId: { in: openIds }, stage: { in: ["BLOCKED", "WORKING"] } },
+        _count: true,
+      });
+      for (const group of groups) {
+        if (group.stage !== "WORKING" && group.stage !== "BLOCKED") continue;
+        const totals = activity.get(group.orderId) ?? { WORKING: 0, BLOCKED: 0 };
+        totals[group.stage] = group._count;
+        activity.set(group.orderId, totals);
+      }
+    }
+  }
+  return Response.json(orders.map(({ productId, ...order }) => ({
+    ...order, test: Object.values(testProducts).includes(productId),
+    ...(admin && { working: activity.get(order.id)?.WORKING ?? 0, blocked: activity.get(order.id)?.BLOCKED ?? 0 }),
+  })), { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {

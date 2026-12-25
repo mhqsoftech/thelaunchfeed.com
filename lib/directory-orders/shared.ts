@@ -45,7 +45,9 @@ export const defaultMail = {
   body: "Hi {{name}},\n\nWe’ve submitted {{product}} to {{quantity}} directories. You can review every submission, its current status and screenshot proof in your order.\n\nThanks for launching with us!\nThe Launch Feed",
 };
 export type MailTemplate = typeof defaultMail;
-export type DirectorySettings = { paused: boolean; automatic: boolean; template: MailTemplate };
+export const catalogTarget = 150;
+export const cmsPlatforms = ["WordPress", "Webflow", "Shopify", "Framer", "Wix", "Squarespace", "Ghost", "Custom CMS", "Other"] as const;
+export type DirectorySettings = { cmsInviteEmail: string; cmsSource: "dashboard" | "environment" | "off"; paused: boolean; automatic: boolean; template: MailTemplate };
 export function fillTemplate(template: MailTemplate, values: { product: string; quantity: number; name: string }) {
   const format = (text: string) => text.replace(/\{\{(name|quantity|product)\}\}/g,
     (_, key: keyof typeof values) => String(values[key]).replace(/[\r\n]+/g, " "));

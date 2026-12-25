@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { cmsPlatforms } from "./shared";
+
+export const cmsEmail = z.string().trim().max(254).email();
+export const cmsUpdate = z.object({ cmsInviteEmail: z.union([cmsEmail, z.literal(""), z.null()]) }).strict();
 
 export const webUrl = z.string().trim().max(2048).url().refine(value => {
   const url = URL.parse(value);
@@ -7,6 +11,7 @@ export const webUrl = z.string().trim().max(2048).url().refine(value => {
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 export const listingInput = z.object({
+  footerHelp: z.object({ platform: z.enum(cmsPlatforms), scope: z.literal("footer-only") }).strict().optional(),
   tagline: text(255), category: text(140), keywords: text(1000), audience: text(1000),
   features: text(3000), pricing: text(100), plans: text(2000), platforms: text(250),
   demoUrl: webUrl, pricingUrl: webUrl, maker: text(140), companyLocation: text(140),

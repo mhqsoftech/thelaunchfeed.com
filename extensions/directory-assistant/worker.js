@@ -2,6 +2,10 @@ import { fillForm, watchConfirmation } from "./forms.mjs";
 
 const session = chrome.storage.session;
 const trusted = ["https://thelaunchfeed.com","https://www.thelaunchfeed.com","http://localhost:3000"];
+function adminPage(raw) {
+  const url = new URL(raw || "about:blank");
+  return trusted.includes(url.origin) && url.pathname === "/admin";
+}
 async function context(tabId) {
   const { admin } = await session.get("admin");
   if (!admin) throw Error("Open the Launch Feed admin dashboard and enable this task.");
@@ -35,10 +39,14 @@ async function capture(tabId, key) {
 
 async function handle(msg,sender) {
   if (msg.type === "register" && sender.tab && sender.frameId===0) {
-    const url = new URL(sender.url);
-    if (trusted.includes(url.origin) && url.pathname==="/admin") {
+    const url = sender.tab.url || sender.url;
+    if (adminPage(url) && new URL(sender.url).origin === new URL(url).origin) {
+      const {admin} = await session.get("admin");
+      if (admin !== undefined && admin !== sender.tab.id)
+        await chrome.tabs.sendMessage(admin, {type:"disconnect"}).catch(()=>{});
       await session.remove("watch");
       await session.set({admin:sender.tab.id});
+      return {registered:true};
     }
     return {};
   }
@@ -49,6 +57,11 @@ async function handle(msg,sender) {
     return capture(watch.tabId,watch.key);
   }
   if (sender.url !== chrome.runtime.getURL("popup.html")) throw Error("Use the extension popup.");
+  if (msg.type==="inspect" && adminPage((await chrome.tabs.get(msg.tabId)).url)) {
+    // Client navigation and installing while the dashboard is open skip static scripts.
+    await chrome.scripting.executeScript({target:{tabId:msg.tabId},files:["admin.js"]});
+    return {message:"Assistant detected. Open Directory orders, choose a directory and connect the task. Use this popup on the directory form."};
+  }
   if (msg.type==="stop") {
     await session.remove("watch");
     return {message:"Automatic capture off."};
@@ -68,7 +81,8 @@ async function handle(msg,sender) {
     await session.set({watch:{origin,tabId:tab.id,until,key:job.key}});
     await chrome.scripting.executeScript({target:{tabId:tab.id},func:watchConfirmation,args:[origin,until]});
   }
-  return {message:String(result.result)+" fields filled. Review and submit manually."+(msg.watch?" Watching for confirmation for 5 minutes.":"")};
+  const count = result?.result || 0;
+  return {message:(count ? count+" fields filled. Review and submit manually." : "No empty matching fields. Use Copy listing fields in the dashboard.")+(msg.watch?" Watching for confirmation for 5 minutes.":"")};
 }
 
 chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
