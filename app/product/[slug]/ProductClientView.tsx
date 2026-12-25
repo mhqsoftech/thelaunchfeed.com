@@ -79,6 +79,12 @@ export function ProductActions({ id, votes }: { id: string; votes: number }) {
     try {
       if (vote) {
         const result = await toggleVote(id);
+        if (result.error !== undefined) {
+          update(previous);
+          setUpvotes(upvotes);
+          setMessage(result.error);
+          return;
+        }
         setUpvotes(result.voteCount);
         update(result.voted);
         trackAnalyticsEvent("product_interaction", {

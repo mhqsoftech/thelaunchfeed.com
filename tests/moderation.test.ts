@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import { z } from "zod";
+import * as clientIpModule from "../lib/client-ip";
 import * as sessionCookies from "../lib/session-cookies";
 import { TEMPLATES } from "../app/admin/emailTemplates";
 
@@ -111,7 +112,7 @@ test("Better Auth refuses new sessions while an account is banned", async () => 
   const { auth } = isolated<{auth: {databaseHooks: {session: {create: {
     before: (data: {userId: string}) => Promise<void>;
   }}}}}>("lib/better-auth.ts", {
-    "./account-access": access, "./db": { prisma: {} },
+    "./account-access": access, "./db": { prisma: {} }, "./client-ip": clientIpModule,
     "better-auth": { betterAuth: (config: unknown) => config },
     "better-auth/api": { APIError: { from: (code: string) => Error(code) } },
     "better-auth/adapters/prisma": { prismaAdapter: () => ({}) },
@@ -126,20 +127,68 @@ test("Better Auth refuses new sessions while an account is banned", async () => 
   await before({ userId: account.id });
 });
 
+test("admins cannot verify an email, and changing one clears verification", async () => {
+  const writes: Record<string, unknown>[] = [];
+  const actions = isolated<typeof import("../app/actions/adminUsers")>("app/actions/adminUsers.ts", {
+    "@/lib/auth": { requireAdmin: async () => ({ id: "admin" }) },
+    "@/lib/account-access": {},
+    "@/lib/queries/founders": { invalidateFoundersCache() {} },
+    "@/lib/db": { prisma: { user: {
+      findUniqueOrThrow: async () => ({ email: "Maker@example.test" }),
+      findFirst: async () => null,
+      update: async ({ data }: { data: Record<string, unknown> }) => { writes.push(data); },
+      create: async ({ data }: { data: Record<string, unknown> }) => { writes.push(data); return data; },
+    } } },
+  });
+  // A hand-made request can still send the old field.
+  const forged = { emailVerified: true } as object;
+  await actions.updateUserProfileAdminAction("maker", { ...forged, name: "Maker" });
+  await actions.updateUserProfileAdminAction("maker", { ...forged, email: "maker@example.test" });
+  await actions.updateUserProfileAdminAction("maker", { ...forged, email: "new@example.test" });
+  await actions.createUserAdminAction({ ...forged, name: "New", username: "new", email: "new@example.test" });
+  assert.deepEqual(writes.slice(0, 3), [
+    { name: "Maker" }, {}, { email: "new@example.test", emailVerified: false },
+  ]);
+  assert.equal(writes[3].emailVerified, false);
+});
+
 test("comments and replies still save and increment counts without scheduling notifications", async () => {
   let count = 0;
+  const saved: { parentId?: string }[] = [];
+  let user: object | null = { id: "visitor", emailVerified: true, createdAt: new Date("2026-01-01") };
+  let blocked: string | null = null;
+  const db = {
+    product: {
+      findUnique: async () => ({ id: "product", status: "LIVE", ownerId: "maker", makers: [] }),
+      update: async () => { count++; },
+    },
+    comment: {
+      findUnique: async ({ where }: { where: { id: string } }) =>
+        ({ productId: where.id === "elsewhere" ? "other" : "product", parentId: null, isDeleted: false }),
+      create: async ({ data }: { data: { parentId?: string } }) => { saved.push(data); return { id: "entry" }; },
+    },
+    $transaction: async (run: (tx: unknown) => Promise<unknown>) => run(db),
+  };
   const { postComment } = isolated<typeof import("../app/actions/comments")>("app/actions/comments.ts", {
-    "@/lib/auth": { requireUser: async () => ({ id: "visitor" }) },
-    "@/lib/db": { prisma: {
-      product: { findUnique: async () => ({ id: "product" }), update: async () => { count++; } },
-      comment: { create: async ({ data }: {data: object}) => ({ ...data, id: "entry" }) },
-    } },
+    "@/lib/auth": { getCurrentUser: async () => user },
+    "@/lib/comment-limits": { commentBlockReason: async () => blocked, VERIFY_EMAIL_MESSAGE: "verify" },
+    "@/lib/db": { prisma: db },
     "@/lib/jobs": { emit: () => assert.fail("No comment notifications") },
   });
-  for (const parentId of [undefined, "first"]) {
-    const result = await postComment({ productSlug: "demo", body: "Hello", parentId });
-    assert.equal(result.parentId, parentId);
-  }
+  const post = (parentId?: string, body = "Hello") => postComment({ productSlug: "demo", body, parentId });
+  assert.deepEqual(await post(), { id: "entry" });
+  assert.deepEqual(await post("first"), { id: "entry" });
+  assert.deepEqual(saved.map((c) => c.parentId), [undefined, "first"]);
+
+  assert.ok("error" in await post("elsewhere"), "reply must belong to the same product");
+  assert.ok("error" in await post(undefined, "   "), "blank comment");
+  blocked = "slow down";
+  assert.deepEqual(await post(), { error: "slow down" });
+  blocked = null;
+  user = { id: "visitor", emailVerified: false };
+  assert.deepEqual(await post(), { error: "verify" });
+  user = null;
+  assert.ok("error" in await post());
   assert.equal(count, 2);
 });
 

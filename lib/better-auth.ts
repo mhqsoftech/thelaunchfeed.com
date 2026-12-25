@@ -1,6 +1,8 @@
 import "server-only";
-import { APIError } from "better-auth/api";
+import { APIError, getIp } from "better-auth/api";
 import { isAccessBlocked } from "./account-access";
+import { CLIENT_IP_HEADER } from "./client-ip";
+import { isDisposableEmail } from "./disposable-email";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
@@ -86,6 +88,33 @@ const github =
     ? { clientId: process.env.GITHUB_CLIENT_ID, clientSecret: process.env.GITHUB_CLIENT_SECRET }
     : undefined;
 
+const ipAddress = { ipAddressHeaders: [CLIENT_IP_HEADER] };
+const MAX_SIGNUPS_PER_IP_PER_DAY = 5;
+
+/** Stops throwaway inboxes and one connection creating accounts in bulk. */
+async function assertSignUpAllowed(email: string, headers?: Headers) {
+  if (await isDisposableEmail(email)) {
+    throw APIError.from("BAD_REQUEST", {
+      code: "DISPOSABLE_EMAIL",
+      message: "Temporary email addresses can't be used here. Please use your regular email.",
+    });
+  }
+  const ip = headers && getIp(headers, { advanced: { ipAddress } });
+  if (!ip || ip === "127.0.0.1") return;
+  const signups = await prisma.user.count({
+    where: {
+      createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      sessions: { some: { ipAddress: ip } },
+    },
+  });
+  if (signups >= MAX_SIGNUPS_PER_IP_PER_DAY) {
+    throw APIError.from("TOO_MANY_REQUESTS", {
+      code: "TOO_MANY_SIGNUPS",
+      message: "Too many accounts were created from this connection today. Try again tomorrow.",
+    });
+  }
+}
+
 export const auth = betterAuth({
   appName: "The Launch Feed",
   baseURL: APP_URL,
@@ -150,7 +179,8 @@ export const auth = betterAuth({
     },
     user: {
       create: {
-        before: async (user) => {
+        before: async (user, ctx) => {
+          await assertSignUpAllowed(user.email, ctx?.headers);
           const seed = user.name || user.email.split("@")[0] || "user";
           const username = await pickUniqueUsername(seed);
           return {
@@ -187,6 +217,7 @@ export const auth = betterAuth({
   advanced: {
     cookiePrefix: "tlf",
     useSecureCookies: process.env.NODE_ENV === "production",
+    ipAddress,
   },
 
   plugins: [
