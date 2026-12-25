@@ -175,11 +175,11 @@ The listing form uses the same server-side `OPENAI_API_KEY` and crawler as the l
 
 ### Test checkout
 
-- Set `NEXT_PUBLIC_APP_URL` to the running site. Directory payments default to `DODO_DIRECTORY_ENV=test_mode` independently of launch payments. Set `DODO_DIRECTORY_API_KEY` to a test key for THE LAUNCH FEED. The MCP connection has separate credentials.
+- Set `NEXT_PUBLIC_APP_URL` to the running site. Directory payments follow `DODO_PAYMENTS_ENV`. To test them while launch payments are live, set `DODO_DIRECTORY_ENV=test_mode` and `DODO_DIRECTORY_API_KEY` to a test key for THE LAUNCH FEED. The MCP connection has separate credentials.
 - The test products are `pdt_0NuUlKdLygRYFGVVGeReg` for 50 and `pdt_0NuUlKegLW294eSGqYAwe` for 110. Both are one-time USD products. See [payment.ts](lib/directory-orders/payment.ts).
-- Register the public HTTPS endpoint `/api/webhooks/dodo` for `payment.succeeded` and `refund.succeeded`. Set `DODO_DIRECTORY_WEBHOOK_SECRET` to the endpoint’s signing secret. The browser return can also confirm a test payment on localhost with the test API key alone.
+- Register the public HTTPS endpoint `/api/webhooks/dodo` for `payment.succeeded` and `refund.succeeded`. Set `DODO_DIRECTORY_WEBHOOK_SECRET` only if directory payments use a different signing secret from launch payments. The browser return can also confirm a test payment on localhost with the test API key alone.
 - If the payment modes match, missing directory credentials fall back to `DODO_PAYMENTS_API_KEY` and `DODO_PAYMENTS_WEBHOOK_SECRET`. Without a matching key customers can preview the form from pricing and checkout stays disabled.
-- To switch later, set the live key and signing secret, `DODO_DIRECTORY_BRAND_ID`, `DODO_DIRECTORY_PRODUCT_ID_50`, `DODO_DIRECTORY_PRODUCT_ID_110` and `DODO_DIRECTORY_ENV=live_mode` together. Use separate test and production databases to keep simulated orders out of fulfillment.
+- To go live alongside launch payments, set only `DODO_DIRECTORY_PRODUCT_ID_50` and `DODO_DIRECTORY_PRODUCT_ID_110` to the live products. Their final charge, including any tax, must be exactly $49 and $99 USD, or the order is not confirmed. Use separate test and production databases to keep simulated orders out of fulfillment.
 - Run `node --env-file=.env.local --import tsx --test tests/directory-*.test.ts` with the local database running. Tests simulate external services and restrict database writes to localhost.
 
 ### Fulfillment

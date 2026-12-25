@@ -31,12 +31,8 @@ export const PLACEMENT_TIERS = {
   },
 } as const;
 
-function isLiveMode() {
-  return (
-    process.env.DODO_PAYMENTS_ENV === "live_mode" ||
-    process.env.DODO_PAYMENTS_ENV === "live" ||
-    process.env.DODO_PAYMENTS_ENV === "production"
-  );
+export function isLiveMode(env = process.env.DODO_PAYMENTS_ENV) {
+  return env === "live_mode" || env === "live" || env === "production";
 }
 
 /** The maker's website as an absolute http(s) URL, or null if it isn't one. */

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { POST as webhook } from "../app/api/webhooks/dodo/route";
 import { prisma } from "../lib/db";
-import { brand, reconcileOrder, directoryCheckout, testProducts } from "../lib/directory-orders/payment";
+import { reconcileOrder, directoryCheckout, directoryMode, directoryWebhookSecret, testProducts } from "../lib/directory-orders/payment";
 import { submissionDue, submitted, packages } from "../lib/directory-orders/shared";
 import { orderInput } from "../lib/directory-orders/validation";
 import catalog from "../lib/directory-orders/catalog.json";
@@ -25,6 +25,29 @@ test("service terms and directory inventory", () => {
   assert.deepEqual(orderInput.parse({ ...input, amountCents: 0, admin: true }), input);
   assert.equal(orderInput.safeParse({ ...input, quantity: 51 }).success, false);
   assert.equal(orderInput.safeParse({ ...input, assetUrl: "javascript:alert(1)" }).success, false);
+});
+
+test("live launch settings need only the two directory product ids", t => {
+  const saved = { ...process.env };
+  t.after(() => { process.env = saved; });
+  for (const name of Object.keys(process.env)) if (name.startsWith("DODO_")) delete process.env[name];
+  process.env.DODO_PAYMENTS_ENV = "live_mode";
+  process.env.DODO_PAYMENTS_API_KEY = "local-test-fixture";
+  process.env.DODO_PAYMENTS_WEBHOOK_SECRET = "local-test-secret";
+  assert.equal(directoryMode(), "live_mode");
+  assert.equal(directoryCheckout(50), null);
+  process.env.DODO_DIRECTORY_PRODUCT_ID_50 = "pdt_live_50";
+  process.env.DODO_DIRECTORY_PRODUCT_ID_110 = "pdt_live_110";
+  assert.equal(directoryCheckout(50)?.productId, "pdt_live_50");
+  assert.equal(directoryCheckout(110)?.productId, "pdt_live_110");
+  assert.equal(directoryCheckout(50)?.client.baseURL, "https://live.dodopayments.com");
+  assert.equal(directoryWebhookSecret(), "local-test-secret");
+  process.env.DODO_DIRECTORY_PRODUCT_ID_110 = testProducts[110];
+  assert.equal(directoryCheckout(110), null);
+  // An explicit test override never borrows the live key.
+  process.env.DODO_DIRECTORY_ENV = "test_mode";
+  assert.equal(directoryMode(), "test_mode");
+  assert.equal(directoryCheckout(50), null);
 });
 
 const local = process.env.DATABASE_URL && new URL(process.env.DATABASE_URL).hostname === "localhost";
@@ -70,7 +93,7 @@ test("signed webhooks, concurrent payment returns and full refunds", { skip: !lo
     });
     payment = {
       payment_id: randomUUID(), status: "succeeded", checkout_session_id: order.sessionId,
-      brand_id: brand, metadata: { directoryOrderId: order.id }, total_amount: 1, currency: "USD",
+      metadata: { directoryOrderId: order.id }, total_amount: 1, currency: "USD",
       product_cart: [{ product_id: order.productId, quantity: 1 }],
     };
     assert.equal((await send("payment.succeeded", false)).status, 401);
