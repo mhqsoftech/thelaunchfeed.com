@@ -158,7 +158,10 @@ export async function updateUserRoleAction(
 }
 
 /**
- * Full profile edit by admin
+ * Full profile edit by admin.
+ *
+ * Admins can't mark an email as verified: only the owner proving access to the
+ * inbox (emailed code or Google/GitHub) does that. A new address starts over.
  */
 export async function updateUserProfileAdminAction(
   userId: string,
@@ -172,7 +175,6 @@ export async function updateUserProfileAdminAction(
     twitterHandle?: string;
     githubHandle?: string;
     role?: "MAKER" | "MODERATOR" | "ADMIN";
-    emailVerified?: boolean;
     isProfilePublic?: boolean;
     showRevenuePublic?: boolean;
   }
@@ -187,7 +189,13 @@ export async function updateUserProfileAdminAction(
   }
   if (data.email !== undefined) {
     const cleanEmail = data.email.trim().toLowerCase();
-    if (cleanEmail) updatePayload.email = cleanEmail;
+    if (cleanEmail) {
+      const current = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+      if (cleanEmail !== current.email.toLowerCase()) {
+        updatePayload.email = cleanEmail;
+        updatePayload.emailVerified = false;
+      }
+    }
   }
   if (data.title !== undefined) updatePayload.title = data.title.trim() || null;
   if (data.bio !== undefined) updatePayload.bio = data.bio.trim() || null;
@@ -195,7 +203,6 @@ export async function updateUserProfileAdminAction(
   if (data.twitterHandle !== undefined) updatePayload.twitterHandle = data.twitterHandle.trim().replace(/^@/, "") || null;
   if (data.githubHandle !== undefined) updatePayload.githubHandle = data.githubHandle.trim().replace(/^@/, "") || null;
   if (data.role !== undefined) updatePayload.role = data.role;
-  if (data.emailVerified !== undefined) updatePayload.emailVerified = data.emailVerified;
   if (data.isProfilePublic !== undefined) updatePayload.isProfilePublic = data.isProfilePublic;
   if (data.showRevenuePublic !== undefined) updatePayload.showRevenuePublic = data.showRevenuePublic;
 
@@ -220,7 +227,6 @@ export async function createUserAdminAction(data: {
   title?: string;
   bio?: string;
   role?: "MAKER" | "MODERATOR" | "ADMIN";
-  emailVerified?: boolean;
   isProfilePublic?: boolean;
   showRevenuePublic?: boolean;
   websiteUrl?: string;
@@ -258,7 +264,7 @@ export async function createUserAdminAction(data: {
       title: data.title?.trim() || null,
       bio: data.bio?.trim() || null,
       role: data.role || "MAKER",
-      emailVerified: data.emailVerified ?? true,
+      emailVerified: false,
       isProfilePublic: data.isProfilePublic ?? true,
       showRevenuePublic: data.showRevenuePublic ?? false,
       websiteUrl: data.websiteUrl?.trim() || null,

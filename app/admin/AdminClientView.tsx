@@ -1258,7 +1258,6 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
     twitterHandle: "",
     githubHandle: "",
     role: "MAKER" as "MAKER" | "MODERATOR" | "ADMIN",
-    emailVerified: false,
     isProfilePublic: true,
     showRevenuePublic: false,
   });
@@ -1274,7 +1273,6 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
     twitterHandle: "",
     githubHandle: "",
     role: "MAKER" as "MAKER" | "MODERATOR" | "ADMIN",
-    emailVerified: true,
     isProfilePublic: true,
     showRevenuePublic: false,
   });
@@ -1311,18 +1309,6 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
     });
   };
 
-  const handleToggleVerified = (u: AdminUserData) => {
-    startTransition(async () => {
-      try {
-        await updateUserProfileAdminAction(u.id, { emailVerified: !u.emailVerified });
-        showFlash(`Email verification toggled for @${u.username}`);
-        await loadUsers();
-      } catch (err: any) {
-        showFlash(`Error: ${err.message}`);
-      }
-    });
-  };
-
   const handleToggleVisibility = (u: AdminUserData) => {
     startTransition(async () => {
       try {
@@ -1347,7 +1333,6 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
       twitterHandle: u.twitterHandle || "",
       githubHandle: u.githubHandle || "",
       role: u.role,
-      emailVerified: u.emailVerified,
       isProfilePublic: u.isProfilePublic,
       showRevenuePublic: u.showRevenuePublic,
     });
@@ -1390,7 +1375,6 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
           twitterHandle: "",
           githubHandle: "",
           role: "MAKER",
-          emailVerified: true,
           isProfilePublic: true,
           showRevenuePublic: false,
         });
@@ -1675,22 +1659,20 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
                   </div>
                 </td>
 
-                {/* Email & Verified Toggle */}
+                {/* Email & verification status (read-only) */}
                 <td className={ui.td}>
                   <div className="space-y-1">
                     <div className="text-xs text-ink truncate max-w-[180px]">{u.email}</div>
-                    <button
-                      onClick={() => handleToggleVerified(u)}
-                      disabled={pending}
-                      className={`text-[10px] px-1.5 py-0.2 border uppercase font-bold cursor-pointer transition-colors ${
+                    <span
+                      className={`inline-block text-[10px] px-1.5 py-0.2 border uppercase font-bold ${
                         u.emailVerified
-                          ? "border-signal/40 bg-signal/10 text-signal hover:bg-signal/20"
-                          : "border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
+                          ? "border-signal/40 bg-signal/10 text-signal"
+                          : "border-amber-500/40 bg-amber-500/10 text-amber-400"
                       }`}
-                      title="Click to toggle email verification"
+                      title={u.emailVerified ? "The user confirmed this email" : "Updates when the user confirms this email"}
                     >
                       {u.emailVerified ? "✓ Verified" : "Unverified"}
-                    </button>
+                    </span>
                   </div>
                 </td>
 
@@ -1867,6 +1849,7 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
                     onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                     className={ui.cx(ui.input, "w-full")}
                   />
+                  <p className={ui.cx(ui.help, "mt-1")}>A new address stays unverified until the user confirms it.</p>
                 </div>
                 <div>
                   <label className={ui.cx(ui.label, "mb-1.5")}>Job Title / Headline</label>
@@ -1934,15 +1917,6 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
                   />
                 </div>
                 <div className="space-y-1.5 pt-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={editForm.emailVerified}
-                      onChange={(e) => setEditForm({ ...editForm, emailVerified: e.target.checked })}
-                      className={ui.checkbox}
-                    />
-                    <span className="text-[11px] font-bold">Email Verified</span>
-                  </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -2040,6 +2014,7 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
                     onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
                     className={ui.cx(ui.input, "w-full")}
                   />
+                  <p className={ui.cx(ui.help, "mt-1")}>Unverified until the user signs in with an emailed code.</p>
                 </div>
                 <div>
                   <label className={ui.cx(ui.label, "mb-1.5")}>Job Title</label>
@@ -2107,15 +2082,6 @@ function UsersTab({ query, setQuery }: { query: string; setQuery: (q: string) =>
                   />
                 </div>
                 <div className="space-y-1.5 pt-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={createForm.emailVerified}
-                      onChange={(e) => setCreateForm({ ...createForm, emailVerified: e.target.checked })}
-                      className={ui.checkbox}
-                    />
-                    <span className="text-[11px] font-bold">Email Verified</span>
-                  </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"

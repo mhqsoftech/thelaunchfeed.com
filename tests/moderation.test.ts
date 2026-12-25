@@ -127,6 +127,31 @@ test("Better Auth refuses new sessions while an account is banned", async () => 
   await before({ userId: account.id });
 });
 
+test("admins cannot verify an email, and changing one clears verification", async () => {
+  const writes: Record<string, unknown>[] = [];
+  const actions = isolated<typeof import("../app/actions/adminUsers")>("app/actions/adminUsers.ts", {
+    "@/lib/auth": { requireAdmin: async () => ({ id: "admin" }) },
+    "@/lib/account-access": {},
+    "@/lib/queries/founders": { invalidateFoundersCache() {} },
+    "@/lib/db": { prisma: { user: {
+      findUniqueOrThrow: async () => ({ email: "Maker@example.test" }),
+      findFirst: async () => null,
+      update: async ({ data }: { data: Record<string, unknown> }) => { writes.push(data); },
+      create: async ({ data }: { data: Record<string, unknown> }) => { writes.push(data); return data; },
+    } } },
+  });
+  // A hand-made request can still send the old field.
+  const forged = { emailVerified: true } as object;
+  await actions.updateUserProfileAdminAction("maker", { ...forged, name: "Maker" });
+  await actions.updateUserProfileAdminAction("maker", { ...forged, email: "maker@example.test" });
+  await actions.updateUserProfileAdminAction("maker", { ...forged, email: "new@example.test" });
+  await actions.createUserAdminAction({ ...forged, name: "New", username: "new", email: "new@example.test" });
+  assert.deepEqual(writes.slice(0, 3), [
+    { name: "Maker" }, {}, { email: "new@example.test", emailVerified: false },
+  ]);
+  assert.equal(writes[3].emailVerified, false);
+});
+
 test("comments and replies still save and increment counts without scheduling notifications", async () => {
   let count = 0;
   const saved: { parentId?: string }[] = [];
