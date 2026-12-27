@@ -3,7 +3,7 @@ import { previousDomains } from "@/lib/directory-orders/history";
 import { queueCompletion } from "@/lib/directory-orders/completion";
 import { kick } from "@/lib/jobs/queue";
 import { z } from "zod";
-import sharp from "sharp";
+import { convertImage, stillFormat } from "@/lib/images";
 import { directoryAccess } from "@/lib/directory-orders/access";
 import { isAdminUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -93,12 +93,11 @@ export async function PATCH(request: Request, context: Context) {
   if (file instanceof File && file.size) {
     if (file.size > 4_000_000) return error("Use an image under 4 MB.", 413);
     try {
-      const image = sharp(new Uint8Array(await file.arrayBuffer()), { limitInputPixels: 25000000 });
-      const metadata = await image.metadata();
-      if (!["jpeg", "png", "webp"].includes(metadata.format) || (metadata.pages ?? 1) > 1) {
+      const image = new Uint8Array(await file.arrayBuffer());
+      if (!["jpeg", "png", "webp"].includes(stillFormat(image) ?? "")) {
         return error("Use a single PNG, JPEG or WebP screenshot.");
       }
-      proof = new Uint8Array(await image.rotate().resize({ width: 2000, withoutEnlargement: true }).webp({ quality: 85 }).toBuffer());
+      proof = await convertImage(image, { width: 2000, fit: "scale-down" }, { format: "image/webp", quality: 85 });
     } catch {
       return error("The screenshot could not be read.");
     }

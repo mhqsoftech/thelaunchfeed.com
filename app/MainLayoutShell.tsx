@@ -1164,7 +1164,7 @@ function ShellContent({
             <div className="flex items-center gap-3">
               <a href="https://x.com/menajulm" target="_blank" rel="noopener" className="flex items-center gap-2 hover:text-ink transition-colors">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/menajulm.avif" alt="" width={20} height={20} className="w-5 h-5 rounded-full object-cover" />
+                <img src="/menajulm-60.webp" alt="" width={20} height={20} loading="lazy" className="w-5 h-5 rounded-full object-cover" />
                 Built by @menajulm
               </a>
               <div role="radiogroup" aria-label="Color theme" className="flex p-0.5 rounded-full border border-hairline bg-card">

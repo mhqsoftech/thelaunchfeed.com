@@ -18,6 +18,7 @@
  *  - AutomationRule gates automatic sends (manual sends bypass the check).
  */
 
+import { BOARD_PATHS } from "@/lib/revalidate-boards";
 import { Resend } from "resend";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -154,10 +155,10 @@ async function sendGated(input: {
   return sendAndLog({ templateId, to, toUserId, vars: vars as TemplateVars, trigger });
 }
 
-function revalidate(paths: string[]) {
+async function revalidate(paths: string[]) {
   // Only valid inside a request scope (cron route / after()); the
   // in-process timer has none, which is fine — those pages are dynamic.
-  void import("next/cache")
+  await import("next/cache")
     .then(({ revalidatePath }) => {
       for (const p of paths) {
         try {
@@ -492,7 +493,7 @@ export const registry: JobRegistry = {
         for (const pid of published) {
           await enqueue("product.launched", { productId: pid }, { dedupeKey: `product.launched:${pid}` });
         }
-        revalidate(["/", "/founders", "/profile", "/admin"]);
+        await revalidate([...BOARD_PATHS, "/founders", "/profile", "/admin"]);
       }
       if (errors.length > 0 && published.length === 0) {
         throw new Error(`publish failed for ${errors.length} submission(s): ${errors.slice(0, 3).join(" | ")}`);
@@ -603,7 +604,7 @@ export const registry: JobRegistry = {
         const rel = ok ? "dofollow" : "nofollow";
         if (details.backlinkRel !== rel) {
           await prisma.product.update({ where: { id: p.id }, data: { details: { ...details, backlinkRel: rel } as any } });
-          revalidate([`/product/${p.slug}`]);
+          await revalidate([`/product/${p.slug}`]);
         }
         if (ok) kept++;
         else demoted++;

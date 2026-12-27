@@ -6,6 +6,7 @@ import { invalidateFoundersCache } from "@/lib/queries/founders";
 import { isAdminUser, requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { revalidateBoards } from "@/lib/revalidate-boards";
 
 export type AdminUserData = {
   id: string;
@@ -214,6 +215,7 @@ export async function updateUserProfileAdminAction(
   revalidatePath("/admin");
   invalidateFoundersCache();
   revalidatePath("/founders");
+  revalidateBoards();
   return { success: true };
 }
 
@@ -276,6 +278,7 @@ export async function createUserAdminAction(data: {
   revalidatePath("/admin");
   invalidateFoundersCache();
   revalidatePath("/founders");
+  revalidateBoards();
   return { success: true, user: newUser };
 }
 
@@ -349,5 +352,6 @@ export async function deleteUserAdminAction(
   revalidatePath("/admin");
   invalidateFoundersCache();
   revalidatePath("/founders");
+  revalidateBoards();
   return { success: true, summary };
 }

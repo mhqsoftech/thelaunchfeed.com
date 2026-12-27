@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { getTopFounders } from "@/lib/queries/founders";
 import FoundersClientView from "./FoundersClientView";
 
-export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
 const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").replace(/\/+$/, "");

@@ -16,13 +16,20 @@
     "indexing:sync": "tsx scripts/submit-indexing.ts",
     "email:disable-tracking": "tsx scripts/disable-resend-tracking.ts",
     "db:local": "pg_ctl -D .local-db -o \"-p 54329\" -l .local-db/log.txt start",
-    "db:local:stop": "pg_ctl -D .local-db stop"
+    "db:local:stop": "pg_ctl -D .local-db stop",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "upload:cloudflare": "cf deploy --prebuilt",
+    "deploy:vinext": "npm run build:vinext && npm run upload:cloudflare"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1109.0",
+    "@jsquash/avif": "^2.1.1",
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.1",
     "@types/qrcode": "^1.5.6",
+    "@vinext/cloudflare": "^1.5.1",
     "@whiskeysockets/baileys": "^7.0.0-rc14",
     "better-auth": "^1.3.30",
     "canvas-confetti": "^1.9.4",
@@ -37,16 +44,18 @@
     "pino": "^10.3.1",
     "prisma": "^7.9.1",
     "qrcode": "^1.5.4",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
     "resend": "^6.4.0",
-    "sharp": "^0.35.5",
     "simple-icons": "^16.28.0",
     "tailwindcss-mcp-server": "^0.1.1",
     "turndown": "^7.2.4",
+    "vinext": "^1.4.9",
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@tailwindcss/postcss": "^4",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^20",
@@ -54,10 +63,15 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/turndown": "^5.0.6",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.4.0",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "tsx": "^4.23.12",
-    "typescript": "^5"
-  }
+    "typescript": "^5",
+    "vite": "^8.4.6"
+  },
+  "type": "module"
 }

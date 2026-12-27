@@ -85,7 +85,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    subgraph Edge["Cloudflare → Vercel"]
+    subgraph Edge["Cloudflare Workers"]
         APP["Next.js 16 App Router<br/>Server Components · Server Actions · Route Handlers"]
     end
     APP --> DB[("Postgres (Neon)<br/>via Prisma 7")]
@@ -113,7 +113,7 @@ Background work runs on a **self-hosted Postgres job queue** (`lib/jobs`) rather
 | Email | [Resend](https://resend.com) |
 | Images | S3-compatible object storage, AVIF uploads, `next/og` + sharp for social cards |
 | AI | OpenAI (listing autofill) |
-| Hosting | Vercel behind Cloudflare |
+| Hosting | Cloudflare Workers ([vinext](https://github.com/cloudflare/vinext)) |
 
 ## Getting started
 
@@ -261,11 +261,12 @@ Every public page is built to be understood by search engines **and** AI answer 
 
 ## Deployment
 
-The site runs on **Vercel behind Cloudflare**.
+The site runs on **Cloudflare Workers**, configured in [`cloudflare.config.ts`](cloudflare.config.ts).
 
-1. Import the repository into Vercel and add the variables from `.env.example`.
-2. Run `npm run db:push` against the production database after schema changes.
-3. Deploy the scheduler heartbeat from `workers/scheduler-heartbeat` with Wrangler and give it the same `CRON_SECRET`.
+1. Add the variables from `.env.example` to the Worker. Those listed under `secrets` in `cloudflare.config.ts` are required; the `NEXT_PUBLIC_*` ones are read when building.
+2. Use Neon's **pooled** address (its host contains `-pooler`) for `DATABASE_URL`: every request opens its own connections.
+3. Run `npm run db:push` against the production database after schema changes.
+4. Deploy with `npm run deploy:vinext`. The Worker runs the scheduler itself every minute (`/api/cron` with `CRON_SECRET`).
 
 Pushes to `main` deploy to production.
 

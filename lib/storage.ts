@@ -49,6 +49,8 @@ export async function uploadToNeonStorage(
     Key: cleanKey,
     Body: buffer,
     ContentType: contentType,
+    // Every upload gets a new name, so browsers can keep it.
+    CacheControl: "public, max-age=31536000, immutable",
   });
 
   await s3Client.send(command);

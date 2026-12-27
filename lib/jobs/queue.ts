@@ -15,6 +15,7 @@
  *  - Optional `dedupeKey` makes an enqueue idempotent (ON CONFLICT DO NOTHING).
  */
 
+import { perRequest } from "@/lib/request-scope";
 import { after } from "next/server";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
@@ -251,26 +252,27 @@ function toJson(value: unknown): Prisma.InputJsonValue | undefined {
   }
 }
 
-let activeDrain: Promise<DrainResult> | null = null;
-let drainAgain = false;
+/** The drain running for this request, if any. Requests drain side by side; the database hands each job to one of them. */
+const drainState = () => perRequest("jobs:drain", () => ({ active: null as Promise<DrainResult> | null, again: false }));
 
 /**
  * Process due jobs until the queue is empty or `budgetMs` is spent.
- * Concurrent calls in the same process coalesce into one loop.
+ * Concurrent calls in the same request coalesce into one loop.
  */
 export function drainQueue(opts: { budgetMs?: number } = {}): Promise<DrainResult> {
-  if (activeDrain) {
-    drainAgain = true;
-    return activeDrain;
+  const state = drainState();
+  if (state.active) {
+    state.again = true;
+    return state.active;
   }
   const budgetMs = opts.budgetMs ?? 20_000;
-  activeDrain = (async () => {
+  state.active = (async () => {
     const totals: DrainResult = { processed: 0, succeeded: 0, failed: 0, retried: 0 };
     await ensureJobTables();
     const reg = await getRegistry();
     const deadline = Date.now() + budgetMs;
     do {
-      drainAgain = false;
+      state.again = false;
       while (Date.now() < deadline) {
         const job = await claimNext(new Date());
         if (!job) break;
@@ -280,10 +282,10 @@ export function drainQueue(opts: { budgetMs?: number } = {}): Promise<DrainResul
         else if (outcome === "retry") totals.retried++;
         else totals.failed++;
       }
-    } while (drainAgain && Date.now() < deadline);
+    } while (state.again && Date.now() < deadline);
     return totals;
   })().finally(() => {
-    activeDrain = null;
+    state.active = null;
   });
-  return activeDrain;
+  return state.active;
 }

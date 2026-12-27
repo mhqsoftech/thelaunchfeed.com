@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { tick } from "@/lib/jobs";
+import { revalidatePath } from "next/cache";
+import { revalidateBoards } from "@/lib/revalidate-boards";
 
 /**
  * Scheduler heartbeat — replaces /api/inngest.
@@ -35,6 +37,12 @@ async function handle(req: NextRequest) {
   }
   const source = req.headers.get("x-cron-source") || (req.headers.get("user-agent")?.includes("vercel-cron") ? "vercel-cron" : "api");
   try {
+    // Cached boards are never older than ten minutes, and turn over within a
+    // minute of a new week or month (00:30 UTC).
+    if (new Date().getUTCMinutes() % 10 === 1) {
+      revalidateBoards();
+      revalidatePath("/founders");
+    }
     const result = await tick(source.slice(0, 40), 50_000);
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {

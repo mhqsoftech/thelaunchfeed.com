@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
+import { perRequest } from "./request-scope";
 
 function getConnectionString(): string {
   const raw = process.env.DATABASE_URL || "";
@@ -11,15 +12,13 @@ function getConnectionString(): string {
 
 const connectionString = getConnectionString();
 
-const globalForPrisma = globalThis as unknown as {
-  prisma?: PrismaClient;
-  pool?: Pool;
-};
+/** Tests put a stand-in client here. */
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 function createPrismaClient() {
   const pool = new Pool({
     connectionString,
-    max: 10,
+    max: 3, // One request uses few connections, and Workers allow six open at a time
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 30000,
     keepAlive: true,
@@ -32,7 +31,7 @@ function createPrismaClient() {
 
   const adapter = new PrismaPg(pool);
   const client = new PrismaClient({ adapter });
-  return { client, pool };
+  return client;
 }
 
 export type DirectoryLeadDelegate = {
@@ -53,20 +52,7 @@ export type FullPrismaClient = PrismaClient & {
 };
 
 export function getDb(): PrismaClient {
-  const current = globalForPrisma.prisma;
-  // Rebuild a dev-HMR-cached client generated before newer models existed.
-  if (
-    !current ||
-    typeof (current as any).directoryLead?.findMany !== "function" ||
-    typeof current.directoryOrder?.findMany !== "function" ||
-    typeof (current as any).badgeVerification?.findMany !== "function"
-  ) {
-    const { client, pool } = createPrismaClient();
-    globalForPrisma.prisma = client;
-    globalForPrisma.pool = pool;
-    return client;
-  }
-  return current;
+  return globalForPrisma.prisma ?? perRequest("prisma", createPrismaClient);
 }
 
 export const prisma: FullPrismaClient = new Proxy({} as FullPrismaClient, {

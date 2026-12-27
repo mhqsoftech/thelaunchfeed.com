@@ -33,14 +33,15 @@ if (!globalForBaileys.baileysSession) {
   globalForBaileys.baileysSession = baileysState;
 }
 
-// Serverless hosts (Vercel, AWS Lambda, Netlify Functions) have an ephemeral,
+// Serverless hosts (Cloudflare Workers, Vercel, AWS Lambda) have an ephemeral,
 // read-only filesystem outside /tmp and cannot hold a long-lived WebSocket
 // across invocations. Baileys needs both — persistent auth files AND a resident
 // process — so it fundamentally cannot run there. We detect the environment
 // and refuse to init with a clear error so the admin UI surfaces the reason
 // instead of a cryptic React/EROFS crash.
 const IS_SERVERLESS = Boolean(
-  process.env.VERCEL ||
+  globalThis.navigator?.userAgent === "Cloudflare-Workers" ||
+    process.env.VERCEL ||
     process.env.AWS_LAMBDA_FUNCTION_NAME ||
     process.env.NETLIFY ||
     process.env.LAMBDA_TASK_ROOT
@@ -65,7 +66,7 @@ export async function initBaileysSocket(): Promise<BaileysSessionState> {
     baileysState.qrCodeDataUrl = null;
     baileysState.qrRaw = null;
     baileysState.lastError =
-      "Baileys cannot run on serverless (Vercel/Lambda). The WhatsApp Web protocol needs a persistent WebSocket + writable auth storage. Use the Green-API gateway fields below for production, or self-host the WhatsApp broadcaster on a long-running node (Render/Railway/VPS).";
+      "Baileys cannot run on serverless hosting (Cloudflare Workers). The WhatsApp Web protocol needs a persistent WebSocket + writable auth storage. Use the Green-API gateway fields below for production, or self-host the WhatsApp broadcaster on a long-running node (Render/Railway/VPS).";
     return baileysState;
   }
 

@@ -74,7 +74,16 @@ function isEligiblePath(pathname: string): boolean {
 
 export function proxy(req: NextRequest) {
   if (req.method !== "GET" && req.method !== "HEAD") return NextResponse.next();
-  if (!wantsMarkdown(req)) return NextResponse.next();
+  if (!wantsMarkdown(req)) {
+    const { pathname, searchParams } = req.nextUrl;
+    // The home page is cached, so its week and legacy tab links have their own route.
+    if (pathname === "/" && (searchParams.has("week") || searchParams.has("tab"))) {
+      const weeks = req.nextUrl.clone();
+      weeks.pathname = "/weeks";
+      return NextResponse.rewrite(weeks);
+    }
+    return NextResponse.next();
+  }
 
   const pathname = req.nextUrl.pathname;
   if (!isEligiblePath(pathname)) return NextResponse.next();

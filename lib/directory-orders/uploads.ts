@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import { convertImage, stillFormat } from "@/lib/images";
 
 export async function readOrder(request: Request) {
   if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) {
@@ -12,13 +12,16 @@ export async function readOrder(request: Request) {
   for (const [i, file] of [...logo, ...screenshots].entries()) {
     if (!(file instanceof File) || !file.size || file.size > 4_000_000) throw new Error();
     const position = i + 1 - logo.length;
-    const source = sharp(new Uint8Array(await file.arrayBuffer()), { limitInputPixels: 20000000 });
-    const meta = await source.metadata();
-    if (!["png", "jpeg", "webp", "heif"].includes(meta.format) || (meta.pages ?? 1) !== 1) throw new Error();
+    const source = new Uint8Array(await file.arrayBuffer());
+    if (!stillFormat(source)) throw new Error();
     const size = position ? 1920 : 800;
-    const resized = source.rotate().resize(size, size, { fit: "inside", withoutEnlargement: true });
-    const result = await (position ? resized.flatten({ background: "#fff" }).jpeg({ quality: 90 }) : resized.png()).toBuffer();
-    files.push({ position, image: new Uint8Array(result) });
+    const image = await convertImage(
+      source,
+      { width: size, height: size, fit: "scale-down", ...(position ? { background: "#fff" } : {}) },
+      position ? { format: "image/jpeg", quality: 90 } : { format: "image/png" },
+      20_000_000
+    );
+    files.push({ position, image });
   }
   return { data: JSON.parse(String(form.get("order"))), files };
 }

@@ -4,7 +4,8 @@ import HomeFeedClient, { type FeedTab } from "@/components/home/HomeFeedClient";
 import { loadBoard, boardJsonLd } from "@/lib/queries/board";
 import { SITE_URL } from "@/lib/seo/schema";
 
-export const dynamic = "force-dynamic";
+/** Votes and launches refresh it at once (lib/revalidate-boards.ts). */
+export const revalidate = 60;
 
 const year = () => new Date().getFullYear();
 

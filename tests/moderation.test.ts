@@ -14,7 +14,7 @@ function isolated<T>(path: string, overrides: Record<string, unknown>): T {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const modules: Record<string, unknown> = {
-    "@/lib/session-cookies": sessionCookies, zod: { z }, "next/cache": { revalidatePath() {} }, ...overrides,
+    "@/lib/session-cookies": sessionCookies, zod: { z }, "next/cache": { revalidatePath() {} }, "@/lib/revalidate-boards": { revalidateBoards() {} }, ...overrides,
   };
   const exports = {};
   new Function("exports", "require", "process", output.outputText)(

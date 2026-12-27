@@ -4,14 +4,16 @@
  * Social crawlers (X, Facebook, LinkedIn, Slack, WhatsApp) only render
  * PNG / JPEG / GIF reliably, and the image renderer behind `next/og` can't
  * decode AVIF or WebP — which is what maker logos and avatars are stored
- * as. So every remote image is fetched and re-encoded to a PNG data URI
- * with sharp before it goes into the card.
+ * as. So every image is re-encoded to a PNG data URI before it goes into
+ * the card.
  */
 
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import { env } from "cloudflare:workers";
+import { convertImage } from "@/lib/images";
 import { safeFetch } from "@/lib/ssrf";
+import geistRegular from "./fonts/Geist-Regular.ttf?bin";
+import geistBold from "./fonts/Geist-Bold.ttf?bin";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
@@ -63,17 +65,11 @@ export async function toPngDataUri(src: string | null | undefined, px = 256): Pr
     } else {
       const url = new URL(src, SITE_URL);
       if (SITE_HOSTS.has(url.host) || url.host.startsWith("localhost")) {
-        // Our own static asset: read it from /public, or fetch it from the
-        // site when /public isn't bundled with the function.
-        const rel = decodeURIComponent(url.pathname).replace(/^\/+/, "");
-        if (rel.includes("..")) return null;
-        try {
-          buf = await readFile(path.join(process.cwd(), "public", rel));
-        } catch {
-          const res = await fetch(`${SITE_URL}/${rel}`, { signal: AbortSignal.timeout(4000) });
-          if (!res.ok) return null;
-          buf = Buffer.from(await res.arrayBuffer());
-        }
+        // Our own static asset, served from /public by the Worker itself.
+        const { ASSETS } = env as unknown as { ASSETS: Fetcher };
+        const res = await ASSETS.fetch(new URL(url.pathname, SITE_URL));
+        if (!res.ok) return null;
+        buf = Buffer.from(await res.arrayBuffer());
       } else {
         const res = await safeFetch(url.toString(), { timeoutMs: 4000, headers: { Accept: "image/*" } });
         if (!res.ok) return null;
@@ -82,29 +78,18 @@ export async function toPngDataUri(src: string | null | undefined, px = 256): Pr
         buf = Buffer.from(ab);
       }
     }
-    const sharp = (await import("sharp")).default;
-    const png = await sharp(buf, { failOn: "none" }).resize(px, px, { fit: "cover" }).png().toBuffer();
-    return `data:image/png;base64,${png.toString("base64")}`;
+    const png = await convertImage(new Uint8Array(buf), { width: px, height: px, fit: "cover" }, { format: "image/png", anim: false });
+    return `data:image/png;base64,${Buffer.from(png).toString("base64")}`;
   } catch {
     return null;
   }
 }
 
-// Geist (the site font, SIL OFL — see ./fonts/OFL.txt). Loaded via
-// import.meta.url so Next traces the files into the serverless bundle.
-let fontsPromise: Promise<Array<{ name: string; data: Buffer; weight: 400 | 700; style: "normal" }>> | null = null;
-function loadFonts() {
-  fontsPromise ??= Promise.all([
-    readFile(new URL("./fonts/Geist-Regular.ttf", import.meta.url)),
-    readFile(new URL("./fonts/Geist-Bold.ttf", import.meta.url)),
-  ])
-    .then(([regular, bold]) => [
-      { name: "Geist", data: regular, weight: 400 as const, style: "normal" as const },
-      { name: "Geist", data: bold, weight: 700 as const, style: "normal" as const },
-    ])
-    .catch(() => []);
-  return fontsPromise;
-}
+// Geist (the site font, SIL OFL — see ./fonts/OFL.txt), bundled with the Worker.
+const fonts = [
+  { name: "Geist", data: geistRegular, weight: 400 as const, style: "normal" as const },
+  { name: "Geist", data: geistBold, weight: 700 as const, style: "normal" as const },
+];
 
 /** The brand mark: a 2×2 matrix of signal orange at 100 / 85 / 65 / 35 % (BRAND_IDENTITY.md). */
 function Mark({ size = 36 }: { size?: number }) {
@@ -128,7 +113,7 @@ function Mark({ size = 36 }: { size?: number }) {
 export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
   const title = clip(input.title, 70);
   const subtitle = clip(input.subtitle, 140);
-  const [img, fonts] = await Promise.all([toPngDataUri(input.image), loadFonts()]);
+  const img = await toPngDataUri(input.image);
   const radius = input.imageShape === "circle" ? 999 : 28;
   const titleSize = title.length > 40 ? 60 : 72;
   const stats = (input.stats || []).filter((s) => s.value !== "" && s.value !== null && s.value !== undefined).slice(0, 3);
@@ -144,7 +129,7 @@ export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
           justifyContent: "space-between",
           background: C.bg,
           padding: "56px 64px",
-          fontFamily: fonts.length ? "Geist" : "sans-serif",
+          fontFamily: "Geist",
           color: C.ink,
           borderTop: `10px solid ${C.signal}`,
         }}
@@ -244,7 +229,7 @@ export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
         </div>
       </div>
     ),
-    { ...OG_SIZE, ...(fonts.length ? { fonts } : {}) }
+    { ...OG_SIZE, fonts }
   );
 }
 

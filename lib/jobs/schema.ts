@@ -9,6 +9,7 @@
  */
 
 import { prisma } from "@/lib/db";
+import { untilDone } from "@/lib/request-scope";
 
 const DDL = [
   `CREATE TABLE IF NOT EXISTS "JobQueue" (
@@ -55,40 +56,24 @@ const DDL = [
   `CREATE INDEX IF NOT EXISTS "JobQueue_name_createdAt_idx" ON "JobQueue"("name", "createdAt")`,
 ];
 
-let ready: Promise<void> | null = null;
-
 export function ensureJobTables(): Promise<void> {
-  if (!ready) {
-    ready = (async () => {
-      const exists = await prisma.$queryRaw<{ ok: boolean }[]>`
-        SELECT (to_regclass('"JobQueue"') IS NOT NULL AND to_regclass('"CronState"') IS NOT NULL
-                AND to_regclass('"BadgeVerification"') IS NOT NULL) AS ok`;
-      if (exists[0]?.ok) return;
-      for (const stmt of DDL) await prisma.$executeRawUnsafe(stmt);
-      console.info("[jobs] created JobQueue / CronState tables");
-    })().catch((err) => {
-      ready = null; // retry on the next call
-      throw err;
-    });
-  }
-  return ready;
+  return untilDone("ensureJobTables", async () => {
+    const exists = await prisma.$queryRaw<{ ok: boolean }[]>`
+      SELECT (to_regclass('"JobQueue"') IS NOT NULL AND to_regclass('"CronState"') IS NOT NULL
+              AND to_regclass('"BadgeVerification"') IS NOT NULL) AS ok`;
+    if (exists[0]?.ok) return;
+    for (const stmt of DDL) await prisma.$executeRawUnsafe(stmt);
+    console.info("[jobs] created JobQueue / CronState tables");
+  });
 }
-
-let revenueColumnsReady: Promise<void> | null = null;
 
 /** Columns added to RevenueConnection by the revenue-verification rewrite. */
 export function ensureRevenueColumns(): Promise<void> {
-  if (!revenueColumnsReady) {
-    revenueColumnsReady = (async () => {
-      await prisma.$executeRawUnsafe(`ALTER TABLE "RevenueConnection" ADD COLUMN IF NOT EXISTS "keyHint" TEXT NOT NULL DEFAULT ''`);
-      await prisma.$executeRawUnsafe(`ALTER TABLE "RevenueConnection" ADD COLUMN IF NOT EXISTS "sourceCurrency" TEXT NOT NULL DEFAULT 'USD'`);
-      await prisma.$executeRawUnsafe(`ALTER TABLE "RevenueConnection" ADD COLUMN IF NOT EXISTS "verificationMethod" TEXT`);
-    })().catch((err) => {
-      revenueColumnsReady = null;
-      throw err;
-    });
-  }
-  return revenueColumnsReady;
+  return untilDone("ensureRevenueColumns", async () => {
+    await prisma.$executeRawUnsafe(`ALTER TABLE "RevenueConnection" ADD COLUMN IF NOT EXISTS "keyHint" TEXT NOT NULL DEFAULT ''`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "RevenueConnection" ADD COLUMN IF NOT EXISTS "sourceCurrency" TEXT NOT NULL DEFAULT 'USD'`);
+    await prisma.$executeRawUnsafe(`ALTER TABLE "RevenueConnection" ADD COLUMN IF NOT EXISTS "verificationMethod" TEXT`);
+  });
 }
 
 /* Outbound click tracking (lib/outbound). Mirrors `prisma db push` output. */
@@ -127,20 +112,12 @@ const OUTBOUND_DDL = [
    END $$`,
 ];
 
-let outboundReady: Promise<void> | null = null;
-
 export function ensureOutboundTables(): Promise<void> {
-  if (!outboundReady) {
-    outboundReady = (async () => {
-      const exists = await prisma.$queryRaw<{ ok: boolean }[]>`
-        SELECT (to_regclass('"OutboundClick"') IS NOT NULL AND to_regclass('"OutboundClickDaily"') IS NOT NULL) AS ok`;
-      if (exists[0]?.ok) return;
-      for (const stmt of OUTBOUND_DDL) await prisma.$executeRawUnsafe(stmt);
-      console.info("[outbound] created OutboundClick / OutboundClickDaily tables");
-    })().catch((err) => {
-      outboundReady = null;
-      throw err;
-    });
-  }
-  return outboundReady;
+  return untilDone("ensureOutboundTables", async () => {
+    const exists = await prisma.$queryRaw<{ ok: boolean }[]>`
+      SELECT (to_regclass('"OutboundClick"') IS NOT NULL AND to_regclass('"OutboundClickDaily"') IS NOT NULL) AS ok`;
+    if (exists[0]?.ok) return;
+    for (const stmt of OUTBOUND_DDL) await prisma.$executeRawUnsafe(stmt);
+    console.info("[outbound] created OutboundClick / OutboundClickDaily tables");
+  });
 }

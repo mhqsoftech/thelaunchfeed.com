@@ -2,7 +2,7 @@
  * In-process scheduler for long-running Node servers (VPS, Docker, Railway,
  * `next start`, and `next dev` when JOBS_INPROCESS=true).
  *
- * Serverless hosts (Vercel / Lambda / Netlify) freeze the process between
+ * Serverless hosts (Cloudflare Workers / Vercel / Lambda) freeze the process between
  * requests, so there the scheduler is driven by /api/cron pingers and the
  * visitor-traffic heartbeat instead — see lib/jobs/cron.ts.
  */
@@ -12,7 +12,7 @@ export async function register() {
   if (process.env.JOBS_DISABLED === "true") return;
 
   const serverless = Boolean(
-    process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY || process.env.LAMBDA_TASK_ROOT
+    globalThis.navigator?.userAgent === "Cloudflare-Workers" || process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY || process.env.LAMBDA_TASK_ROOT
   );
   const flag = process.env.JOBS_INPROCESS;
   const enabled = flag ? flag === "true" : !serverless && process.env.NODE_ENV === "production";

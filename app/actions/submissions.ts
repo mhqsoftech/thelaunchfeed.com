@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateBoards } from "@/lib/revalidate-boards";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin, requireUser } from "@/lib/auth";
@@ -526,7 +527,7 @@ export async function publishSubmissionNow(id: string): Promise<void> {
   const res = await publishSubmission(sub.id, { allowStatuses: ["SCHEDULED", "DRAFT"], enforceFreeGate: false });
   if (res.status !== "published") {
     revalidatePath("/admin");
-    revalidatePath("/");
+    revalidateBoards();
     if (res.status === "skipped") throw new Error(`PUBLISH_SKIPPED_${res.reason.toUpperCase()}`);
     return;
   }
@@ -538,7 +539,7 @@ export async function publishSubmissionNow(id: string): Promise<void> {
   await emit("product.launched", { productId: res.productId }, { dedupeKey: `product.launched:${res.productId}` });
 
   revalidatePath("/admin");
-  revalidatePath("/");
+  revalidateBoards();
   revalidatePath("/founders");
   revalidatePath("/category");
   revalidatePath("/profile");
@@ -570,7 +571,7 @@ export async function publishAllScheduledSubmissions(): Promise<{ count: number 
   }
 
   revalidatePath("/admin");
-  revalidatePath("/");
+  revalidateBoards();
   revalidatePath("/profile");
   revalidatePath("/category");
 
@@ -952,7 +953,7 @@ export async function updateMyProduct(
     select: { slug: true },
   });
 
-  revalidatePath("/");
+  revalidateBoards();
   revalidatePath("/profile");
   revalidatePath(`/product/${updated.slug}`);
 

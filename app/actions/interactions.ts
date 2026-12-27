@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateBoards } from "@/lib/revalidate-boards";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { VERIFY_EMAIL_MESSAGE } from "@/lib/comment-limits";
@@ -91,6 +92,7 @@ export async function toggleVote(
     revalidatePath(`/founder/${user.username}`);
   }
   revalidatePath("/founders");
+  revalidateBoards();
   return { voted, voteCount };
 }
 
