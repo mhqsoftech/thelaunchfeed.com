@@ -51,6 +51,9 @@ export default defineConfig({
     triggers: [
       triggers.fetch({ pattern: "thelaunchfeed.com/*", zone: "thelaunchfeed.com" }),
       triggers.fetch({ pattern: "www.thelaunchfeed.com/*", zone: "thelaunchfeed.com" }),
+      /** Dashboards (lib/dashboard-urls.ts). Each needs a proxied DNS record. */
+      triggers.fetch({ pattern: "admin.thelaunchfeed.com/*", zone: "thelaunchfeed.com" }),
+      triggers.fetch({ pattern: "user.thelaunchfeed.com/*", zone: "thelaunchfeed.com" }),
       ...(process.env.CLOUDFLARE_CRONS === "off" ? [] : [triggers.scheduled({ schedule: "* * * * *" })]),
     ],
     assets: {

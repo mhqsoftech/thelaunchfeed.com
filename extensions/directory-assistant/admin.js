@@ -1,16 +1,18 @@
-if (location.pathname === "/admin" && (location.hostname !== "localhost" || location.port === "3000") && !globalThis.tlfAssistantInstalled) {
+// The dashboard is the whole admin subdomain page, or /admin on a local copy of the site.
+globalThis.tlfOnDashboard ??= () => location.pathname === (location.hostname === "admin.thelaunchfeed.com" ? "/" : "/admin");
+if (tlfOnDashboard() && (location.hostname !== "localhost" || location.port === "3000") && !globalThis.tlfAssistantInstalled) {
   globalThis.tlfAssistantInstalled = true;
   // Checking the version never claims another tab's active task.
   document.addEventListener("tlf-assistant-probe", () => {
-    if (location.pathname === "/admin" && chrome.runtime.id)
+    if (tlfOnDashboard() && chrome.runtime.id)
       document.dispatchEvent(new CustomEvent("tlf-assistant-ready", {detail:chrome.runtime.getManifest().version}));
   });
   document.addEventListener("tlf-assistant-activate", async event => {
     const button = event.target;
-    if (location.pathname !== "/admin" || !button.matches?.("[data-assistant-connect]")) return;
+    if (!tlfOnDashboard() || !button.matches?.("[data-assistant-connect]")) return;
     try {
       const result = await chrome.runtime.sendMessage({type:"register"});
-      if (result?.registered && location.pathname === "/admin")
+      if (result?.registered && tlfOnDashboard())
         button.dispatchEvent(new Event("tlf-assistant-connected"));
     } catch { /* The dashboard shows recovery instructions on timeout. */ }
   });
@@ -25,7 +27,7 @@ if (location.pathname === "/admin" && (location.hostname !== "localhost" || loca
     const active = () => document.querySelector("[data-directory-assistant]");
     async function handle() {
       const panel = active();
-      if (!panel || location.pathname !== "/admin") return null;
+      if (!panel || !tlfOnDashboard()) return null;
       const selected = panel.dataset.directoryAssistant;
       const binding = JSON.parse(selected);
       const response = await fetch("/api/directory-orders/assistant", {
@@ -34,7 +36,7 @@ if (location.pathname === "/admin" && (location.hostname !== "localhost" || loca
       });
       if (!response.ok) return null;
       const job = await response.json();
-      if (location.pathname !== "/admin" || active() !== panel || panel.dataset.directoryAssistant !== selected) return null;
+      if (!tlfOnDashboard() || active() !== panel || panel.dataset.directoryAssistant !== selected) return null;
       const key = JSON.stringify([job.orderId, job.taskId, job.version, job.domain, job.url]);
       if (request.type === "prepare") return { ...job, key };
       if (key !== request.key || !request.data.startsWith("data:image/jpeg;base64,")) return null;

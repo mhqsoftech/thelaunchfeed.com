@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import { getFreeLaunchStatus, verifyFreeLaunchBadge, type FreeLaunchStatus } from "@/app/actions/freeLaunch";
 
 /**

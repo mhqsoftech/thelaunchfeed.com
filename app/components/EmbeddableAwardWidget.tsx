@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { slugify } from "@/app/data";
+import { shareUrl } from "@/lib/dashboard-urls";
 import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
 
 export type EmbedAwardId =
@@ -100,7 +101,7 @@ export default function EmbeddableAwardWidget({
   const [copiedFormat, setCopiedFormat] = useState<string | null>(null);
 
   const productSlug = slugify(productName);
-  const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://thelaunchfeed.com";
+  const baseUrl = typeof window !== "undefined" ? new URL(shareUrl("/")).origin : "https://thelaunchfeed.com";
   const badgeImgUrl = `${baseUrl}/api/badge/${productSlug}?theme=${selectedTheme}&award=${selectedAward}`;
   const productUrl = `${baseUrl}/product/${productSlug}`;
 

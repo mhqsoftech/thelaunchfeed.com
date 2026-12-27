@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import { useRouter, usePathname } from "next/navigation";
 import { getStoredSession, saveSession, type UserSession } from "@/app/data";
 import { toggleVote, toggleBookmark } from "@/app/actions/interactions";

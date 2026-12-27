@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import { useEffect, useMemo, useState } from "react";
 import { Brief, FooterAccess, Completion, Controls, useSettings } from "./OrderControls";
 import { catalogTarget, dueDate, pausedMessage, packages, orderFormPath, stages, submitted, submissionDue } from "@/lib/directory-orders/shared";

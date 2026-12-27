@@ -4,6 +4,7 @@ import test from "node:test";
 import ts from "typescript";
 import { z } from "zod";
 import * as clientIpModule from "../lib/client-ip";
+import * as dashboardUrls from "../lib/dashboard-urls";
 import * as sessionCookies from "../lib/session-cookies";
 import { TEMPLATES } from "../app/admin/emailTemplates";
 
@@ -14,7 +15,7 @@ function isolated<T>(path: string, overrides: Record<string, unknown>): T {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   const modules: Record<string, unknown> = {
-    "@/lib/session-cookies": sessionCookies, zod: { z }, "next/cache": { revalidatePath() {} }, "@/lib/revalidate-boards": { revalidateBoards() {} }, ...overrides,
+    "@/lib/session-cookies": sessionCookies, "@/lib/dashboard-urls": dashboardUrls, "./dashboard-urls": dashboardUrls, zod: { z }, "next/cache": { revalidatePath() {} }, "@/lib/revalidate-boards": { revalidateBoards() {} }, ...overrides,
   };
   const exports = {};
   new Function("exports", "require", "process", output.outputText)(
@@ -301,7 +302,7 @@ test("a previously issued Better Auth cookie survives restart and sign-out leave
   assert.equal(store.session.length, 2);
   const response = await logout.POST();
   assert.equal(response.status, 200);
-  for (const name of sessionCookies.sessionCookieNames) assert.equal(response.cookies.get(name)?.maxAge, 0);
+  for (const name of sessionCookies.sessionCookieNames) assert.ok(response.headers.getSetCookie().some((c) => c.startsWith(`${name}=;`) && c.includes("Max-Age=0")));
   assert.equal(store.session.length, 1);
   assert.equal(await app.resolveCurrentUser(), null);
   cookie = second;

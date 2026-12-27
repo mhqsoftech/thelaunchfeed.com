@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
+import { siteUrl } from "@/lib/dashboard-urls";
 import dynamic from "next/dynamic";
 import "./admin.css";
 import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
@@ -327,6 +328,7 @@ function parseTabFromLocation(): Tab {
 export default function AdminClientView({ adminId, directoryCatalog }: { adminId: string | null; directoryCatalog: DirectoryCatalog }) {
   const [session, setSession] = useState<UserSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
   const [tab, setTab] = useState<Tab>("overview");
   const [query, setQuery] = useState("");
   const [themeMode, setThemeMode] = useState<ThemeMode>("light");
@@ -375,7 +377,9 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
 
     const onAuth = (e: Event) => {
       const ev = e as CustomEvent<UserSession | null>;
-      setSession(ev.detail ?? getStoredSession());
+      const next = ev.detail ?? getStoredSession();
+      setSession(next);
+      setSignedOut(!next);
     };
     window.addEventListener("authChanged", onAuth);
 
@@ -435,7 +439,8 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
     applyTheme(next);
   };
 
-  if (!hydrated) {
+  // The server knows the admin before this browser has loaded the session.
+  if (!hydrated || (!session && adminId && !signedOut)) {
     return (
       <FullBleed>
         <div className="w-full min-h-[40vh] flex items-center justify-center py-16">
@@ -474,7 +479,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
             <button
               onClick={async () => {
                 await logoutSession().catch(() => {});
-                window.location.href = "/";
+                window.location.href = siteUrl("/");
               }}
               className="inline-flex items-center gap-2 h-9 px-4 rounded-md text-sm font-semibold border border-hairline bg-surface text-ink hover:bg-raised transition-colors cursor-pointer"
             >
@@ -626,7 +631,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
             type="button"
             onClick={async () => {
               await logoutSession().catch(() => {});
-              window.location.href = "/";
+              window.location.href = siteUrl("/");
             }}
             className="hidden sm:inline-flex h-8 px-3 border border-hairline bg-surface hover:bg-raised text-xs font-semibold text-ink-dim hover:text-ink transition-colors cursor-pointer items-center justify-center rounded-md shrink-0"
           >
@@ -751,7 +756,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
             <button
               onClick={async () => {
                 await logoutSession().catch(() => {});
-                window.location.href = "/";
+                window.location.href = siteUrl("/");
               }}
               className="w-full px-3 py-1.5 border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs font-bold text-center hover:bg-rose-500/20 cursor-pointer"
             >

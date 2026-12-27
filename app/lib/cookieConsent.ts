@@ -1,5 +1,7 @@
 "use client";
 
+import { readPreference, removePreference, writePreference } from "@/lib/shared-preferences";
+
 export const TLF_COOKIE_CONSENT_KEY = "tlf_cookie_consent";
 export const TLF_OPEN_SETTINGS_EVENT = "tlf-open-cookie-settings";
 export const TLF_CONSENT_CHANGED_EVENT = "tlf-consent-changed";
@@ -22,7 +24,7 @@ export function getStoredConsent(): CookieConsentSettings | null {
   if (typeof window === "undefined") return null;
   if (tabChoice) return tabChoice;
   try {
-    const raw = localStorage.getItem(TLF_COOKIE_CONSENT_KEY);
+    const raw = readPreference(TLF_COOKIE_CONSENT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed.analytics === "boolean") {
@@ -47,7 +49,7 @@ export function saveConsent(analyticsGranted: boolean): CookieConsentSettings {
 
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem(TLF_COOKIE_CONSENT_KEY, JSON.stringify(settings));
+      writePreference(TLF_COOKIE_CONSENT_KEY, JSON.stringify(settings));
       tabChoice = null;
     } catch {
       tabChoice = settings;
@@ -65,7 +67,7 @@ export function resetConsent() {
   if (typeof window !== "undefined") {
     tabChoice = null;
     try {
-      localStorage.removeItem(TLF_COOKIE_CONSENT_KEY);
+      removePreference(TLF_COOKIE_CONSENT_KEY);
     } catch {}
   }
 }

@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { siteUrl } from "@/lib/dashboard-urls";
 import { getNext6AmIstRelease } from "@/lib/schedule";
+import { useDashboard } from "@/lib/use-route-path";
 
 /** Ignition and rumble before the rocket leaves the pad. */
 const IGNITION_MS = 260;
@@ -180,9 +182,13 @@ export function RocketLaunchLink({
   const ref = useRef<HTMLAnchorElement>(null);
   const [launching, setLaunching] = useState(false);
 
+  // Dashboards sit on their own domain, so leaving one is a page load.
+  const target = useDashboard() ? siteUrl("/submit") : "/submit";
+  const external = target !== "/submit";
+
   useEffect(() => {
-    router.prefetch("/submit");
-  }, [router]);
+    if (!external) router.prefetch(target);
+  }, [router, target, external]);
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -199,7 +205,7 @@ export function RocketLaunchLink({
         vehicle: rocket?.dataset.rocket === "vehicle",
       });
     setLaunching(true);
-    window.setTimeout(() => router.push("/submit"), r ? NAVIGATE_AFTER_MS : 0);
+    window.setTimeout(() => (external ? window.location.assign(target) : router.push(target)), r ? NAVIGATE_AFTER_MS : 0);
     // Re-arm if we stay on the page (e.g. already on /submit).
     window.setTimeout(() => setLaunching(false), OVERLAY_MS);
   };

@@ -1,6 +1,6 @@
 import { ordersPaused } from "@/lib/directory-orders/settings";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import MainLayoutShell from "@/app/MainLayoutShell";
 import { withLaunchTime } from "@/components/ui/withLaunchTime";
 import { Card, Crumbs, FaqSection, H2 } from "@/components/seo/LandingParts";

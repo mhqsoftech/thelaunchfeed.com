@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { dashboards } from "@/lib/dashboard-urls";
+import { sharedSessionCookies } from "@/lib/session-cookies";
 
 /**
  * Content negotiation for AI agents — auto-applies to every current AND
@@ -72,7 +74,42 @@ function isEligiblePath(pathname: string): boolean {
   return true;
 }
 
+/**
+ * admin.<site>/ shows /admin and user.<site>/@name shows /profile. The old
+ * addresses lead there, and every other page stays on the main site.
+ */
+function routeDashboard(req: NextRequest): NextResponse | null {
+  const host = dashboards.hostOf(req.headers.get("x-forwarded-host") ?? req.headers.get("host"));
+  if (!host) return null;
+  const { search } = req.nextUrl;
+  const pathname = req.nextUrl.pathname.replace(/(.)\/$/, "$1");
+
+  if (host === "site") {
+    const target = pathname === "/admin" ? dashboards.admin : pathname === "/profile" ? dashboards.user : null;
+    if (!target) return null;
+    const res = NextResponse.redirect(`${target}/${search}`, 307);
+    res.headers.set("Cache-Control", "private, no-store");
+    for (const cookie of sharedSessionCookies(req.headers.get("cookie"), dashboards.cookieDomain!)) {
+      res.headers.append("Set-Cookie", cookie);
+    }
+    return res;
+  }
+
+  // The name is only for show: /profile always loads the signed-in person's own data.
+  if (pathname === "/" || (host === "user" && /^\/@[^/]+$/.test(pathname))) {
+    const page = req.nextUrl.clone();
+    page.pathname = host === "admin" ? "/admin" : "/profile";
+    const res = NextResponse.rewrite(page);
+    res.headers.set("X-Robots-Tag", "noindex");
+    return res;
+  }
+  return NextResponse.redirect(`${dashboards.site}${req.nextUrl.pathname}${search}`, 307);
+}
+
 export function proxy(req: NextRequest) {
+  const dashboard = routeDashboard(req);
+  if (dashboard) return dashboard;
+
   if (req.method !== "GET" && req.method !== "HEAD") return NextResponse.next();
   if (!wantsMarkdown(req)) {
     const { pathname, searchParams } = req.nextUrl;
@@ -104,6 +141,6 @@ export function proxy(req: NextRequest) {
 // and no accidental markdown for admin or API responses.
 export const config = {
   matcher: [
-    "/((?!api|_next|admin|handler|CL0|\\.well-known|static|fonts|favicon.ico|robots.txt|sitemap.xml|manifest.json|manifest.webmanifest|llms.txt|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|mjs|map|woff2?|ttf|otf|pdf|zip|xml|txt|json|mp4|webm|mp3|wav)).*)",
+    "/((?!api|_next|CL0|\\.well-known|static|fonts|favicon.ico|robots.txt|sitemap.xml|manifest.json|manifest.webmanifest|llms.txt|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|mjs|map|woff2?|ttf|otf|pdf|zip|xml|txt|json|mp4|webm|mp3|wav)).*)",
   ],
 };

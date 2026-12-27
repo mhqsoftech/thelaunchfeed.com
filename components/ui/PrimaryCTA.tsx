@@ -1,5 +1,5 @@
 import { withLaunchTime } from "@/components/ui/withLaunchTime";
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 
 type Variant = "founder" | "product" | "category" | "generic";
 

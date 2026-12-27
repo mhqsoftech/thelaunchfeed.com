@@ -13,6 +13,7 @@
  * Prisma directly via a server component or a server action — do NOT
  * bring back seed constants here.
  */
+import { readPreference, writePreference } from "@/lib/shared-preferences";
 
 export function slugify(text: string) {
   return text
@@ -60,7 +61,7 @@ export function getActiveTheme(): ThemeMode {
   if (typeof window === "undefined") return "light";
   const docTheme = document.documentElement.getAttribute("data-theme") as ThemeMode | null;
   if (docTheme === "light" || docTheme === "void" || docTheme === "thermal") return docTheme;
-  const localTheme = localStorage.getItem("tlf-theme") as ThemeMode | null;
+  const localTheme = readPreference("tlf-theme") as ThemeMode | null;
   if (localTheme === "light" || localTheme === "void" || localTheme === "thermal") return localTheme;
   return "light";
 }
@@ -73,7 +74,7 @@ export function applyTheme(theme: ThemeMode) {
   root.setAttribute("data-theme-transitioning", "");
   root.setAttribute("data-theme", theme);
   try {
-    localStorage.setItem("tlf-theme", theme);
+    writePreference("tlf-theme", theme);
   } catch {}
   window.setTimeout(() => root.removeAttribute("data-theme-transitioning"), 260);
   window.dispatchEvent(new CustomEvent("themeChanged", { detail: theme }));

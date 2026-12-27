@@ -4,7 +4,8 @@ const session = chrome.storage.session;
 const trusted = ["https://thelaunchfeed.com","https://www.thelaunchfeed.com","http://localhost:3000"];
 function adminPage(raw) {
   const url = new URL(raw || "about:blank");
-  return trusted.includes(url.origin) && url.pathname === "/admin";
+  return (url.origin === "https://admin.thelaunchfeed.com" && url.pathname === "/") ||
+    (trusted.includes(url.origin) && url.pathname === "/admin");
 }
 async function context(tabId) {
   const { admin } = await session.get("admin");

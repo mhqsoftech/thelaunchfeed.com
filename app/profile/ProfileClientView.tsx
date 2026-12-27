@@ -3,7 +3,9 @@
 import { LaunchTime, LocalReleaseDate } from "@/components/ui/LaunchTime";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
+import { dashboards, siteUrl } from "@/lib/dashboard-urls";
+import { LaunchFeedLoader } from "@/components/ui/LaunchFeedLoader";
 import { useRouter } from "next/navigation";
 import MainLayoutShell from "@/app/MainLayoutShell";
 import {
@@ -42,13 +44,17 @@ export default function ProfileClientView({
   initialSavedProducts = [],
   initialUpvotedProducts = [],
   isAdmin: initialIsAdmin = false,
+  username,
 }: {
   initialProducts?: MyProduct[];
   initialSavedProducts?: InteractionProduct[];
   initialUpvotedProducts?: InteractionProduct[];
   isAdmin?: boolean;
+  /** Who is signed in, known here before the browser has loaded the session. */
+  username?: string;
 }) {
   const [session, setSession] = useState<UserSession | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
   const isAdmin = initialIsAdmin || session?.role === "admin";
   const [activeTab, setActiveTab] = useState<
     "products" | "subscriptions" | "saved" | "settings"
@@ -368,7 +374,7 @@ export default function ProfileClientView({
         setSubmitNotice(notice);
         urlParams.delete("notice");
         const rest = urlParams.toString();
-        window.history.replaceState({}, "", `/profile${rest ? `?${rest}` : ""}`);
+        window.history.replaceState({}, "", window.location.pathname + (rest ? `?${rest}` : ""));
       }
       if (urlParams.get("checkout") === "success") {
         setCheckoutSuccessNotice(true);
@@ -547,6 +553,7 @@ export default function ProfileClientView({
         seedFormOnce(s); // only seeds first time; ignored on every refresh after
       } else {
         setSession(null);
+        setSignedOut(true);
         initializedForSessionId.current = null;
       }
     };
@@ -707,9 +714,17 @@ export default function ProfileClientView({
     document.title = `${displayName}'s Profile & Dashboard — The Launch Feed`;
   }, [name, session]);
 
+  // On the user subdomain the address carries the person's own @name.
+  const handle = session?.handle ?? (username && `@${username}`);
+  useEffect(() => {
+    const { host, pathname, search, hash } = window.location;
+    if (!handle || dashboards.hostOf(host) !== "user" || pathname === `/${handle}`) return;
+    window.history.replaceState(window.history.state, "", `/${handle}${search}${hash}`);
+  }, [handle]);
+
   const handleLogout = async () => {
     await logoutSession().catch(() => {});
-    window.location.assign("/");
+    window.location.assign(siteUrl("/"));
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -807,6 +822,16 @@ export default function ProfileClientView({
       cancelled = true;
     };
   }, [activeTab, liveProductIdsKey]);
+
+  if (!session && username && !signedOut) {
+    return (
+      <MainLayoutShell>
+        <div className="w-full min-h-[40vh] flex items-center justify-center py-16">
+          <LaunchFeedLoader size={32} label="Loading your dashboard…" />
+        </div>
+      </MainLayoutShell>
+    );
+  }
 
   if (!session) {
     return (

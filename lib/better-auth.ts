@@ -8,6 +8,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { Resend } from "resend";
+import { dashboards } from "./dashboard-urls";
 import { prisma } from "./db";
 import { renderEmail, type RenderedEmail } from "./email/layout";
 
@@ -118,6 +119,7 @@ async function assertSignUpAllowed(email: string, headers?: Headers) {
 export const auth = betterAuth({
   appName: "The Launch Feed",
   baseURL: APP_URL,
+  trustedOrigins: dashboards.enabled ? [dashboards.admin, dashboards.user] : [],
   secret: process.env.APP_SECRET || "dev-secret-change-in-production",
   database: prismaAdapter(prisma, { provider: "postgresql" }),
 
@@ -220,6 +222,8 @@ export const auth = betterAuth({
   advanced: {
     cookiePrefix: "tlf",
     useSecureCookies: process.env.NODE_ENV === "production",
+    // One sign-in covers the site and both dashboard subdomains.
+    crossSubDomainCookies: { enabled: dashboards.enabled, domain: dashboards.cookieDomain },
     ipAddress,
   },
 

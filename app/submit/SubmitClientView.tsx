@@ -4,7 +4,7 @@ import { packages, orderFormPath, pausedMessage } from "@/lib/directory-orders/s
 import { LaunchTime, LocalReleaseDate } from "@/components/ui/LaunchTime";
 import { withLaunchTime } from "@/components/ui/withLaunchTime";
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import MainLayoutShell from "../MainLayoutShell";
 import { AutofillStart, AutofillStartRail, normalizeProductUrl } from "./AutofillStart";
 import { emptyAutofillBaseline, mergeAutofill } from "./mergeAutofill";

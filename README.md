@@ -184,7 +184,7 @@ The listing form uses the same server-side `OPENAI_API_KEY` and crawler as the l
 
 ### Fulfillment
 
-Admins can start either package at $0 from `/admin#orders` or the normal order form. Use **Review directories** in an order or **Browse directories** from the queue to inspect the [directory catalog](lib/directory-orders/catalog.json). The [review log](docs/directory-review.md) covers 566 candidates, with [additional screening notes](docs/directory-followup.md). Only 155 have sufficient public evidence to consider for a suitable product. **Keep checkout in test mode until there are enough eligible destinations for each batch.**
+Admins can start either package at $0 from `admin.thelaunchfeed.com/#orders` or the normal order form. Use **Review directories** in an order or **Browse directories** from the queue to inspect the [directory catalog](lib/directory-orders/catalog.json). The [review log](docs/directory-review.md) covers 566 candidates, with [additional screening notes](docs/directory-followup.md). Only 155 have sufficient public evidence to consider for a suitable product. **Keep checkout in test mode until there are enough eligible destinations for each batch.**
 
 Only ready sites can receive new assignments. The initial ready group has public evidence of free representative access and no mandatory link. Check the live form each time. “Check form” is a shortlist for further verification. “Needs review” includes hidden conditions and inaccessible forms. “Excluded” covers conflicts and poor audience fit. Admins can verify new sites, approve candidates and suspend ready entries. Use a public rules page, a representative submission route and real sample listings. Reviews are stored under `directory.review.*` in `AppSetting` and expire in 60 days. Verify capacity for each audience before switching on live sales. A single directory rarely fits every product.
 
@@ -200,7 +200,7 @@ In **Admin → Directory orders → CMS invite email**, enter the mailbox for fo
 
 ### Directory Assistant for admins
 
-1. In **Admin → Directory orders**, choose **Download extension**. Load [the extension folder](extensions/directory-assistant) with **Developer mode → Load unpacked** in Chrome 116 or newer. If using the ZIP, extract it first. Pin the extension. Open the popup on `/admin#orders` to restore detection after installation or in-site navigation. Supported origins are thelaunchfeed.com, www.thelaunchfeed.com over HTTPS and localhost on port 3000 over HTTP.
+1. In **Admin → Directory orders**, choose **Download extension**. Load [the extension folder](extensions/directory-assistant) with **Developer mode → Load unpacked** in Chrome 116 or newer. If using the ZIP, extract it first. Pin the extension. Open the popup on `admin.thelaunchfeed.com/#orders` to restore detection after installation or in-site navigation. Supported origins are admin.thelaunchfeed.com, thelaunchfeed.com, www.thelaunchfeed.com over HTTPS and localhost on port 3000 over HTTP.
 2. Open the order and pick a reviewed site. Check the customer's instructions and choose **Check existing listings** for a site-specific Google search. Search results may be incomplete. The dashboard also checks prior submissions and work in progress for this product URL across orders, keeping test purchases separate.
 3. Optionally choose **Write 3 descriptions** to request drafts from OpenAI using public product details. Check factual accuracy and edit the selected draft. Choose **Connect extension** for this task, click **Open form** and choose **Fill empty fields** in the popup. The server rechecks the admin role and task. Verify the fields and submit manually. Images, account credentials, agreement checkboxes and CAPTCHA stay manual.
 4. Optional automatic capture watches for a visible confirmation on the same site for five minutes. Use **Stop automatic capture** to cancel. Otherwise choose **Capture visible proof now** or paste a screenshot. Review the preview and replace it with a redacted image if necessary before saving. No screenshot is saved to the order until the admin confirms the update.
@@ -267,6 +267,8 @@ The site runs on **Cloudflare Workers**, configured in [`cloudflare.config.ts`](
 2. Use Neon's **pooled** address (its host contains `-pooler`) for `DATABASE_URL`: every request opens its own connections.
 3. Run `npm run db:push` against the production database after schema changes.
 4. Deploy with `npm run deploy:vinext`. The Worker runs the scheduler itself every minute (`/api/cron` with `CRON_SECRET`).
+
+The dashboards have their own addresses: `admin.thelaunchfeed.com/#overview` and `user.thelaunchfeed.com/@name`. The same Worker serves them (`lib/dashboard-urls.ts`, `proxy.ts`); each subdomain needs a proxied DNS record. `/admin` and `/profile` redirect there, and on localhost they stay as they are. To try the subdomains locally, set `NEXT_PUBLIC_APP_URL=http://tlf.localhost:3001` and run `npm run dev:vinext`.
 
 Every push to `main` builds and publishes the site (Cloudflare Workers Builds). The `NEXT_PUBLIC_*` values those builds use are under Settings → Builds of the `thelaunchfeed` Worker.
 
