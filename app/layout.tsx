@@ -8,6 +8,7 @@ import AnalyticsScripts from "./components/AnalyticsScripts";
 import WebVitals from "./components/WebVitals";
 import { RoutePathProvider } from "@/lib/use-route-path";
 import { dashboards } from "@/lib/dashboard-urls";
+import { scriptRecoveryScript } from "@/lib/script-recovery";
 import { organizationNode, websiteNode } from "@/lib/seo/schema";
 import "./globals.css";
 
@@ -99,6 +100,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${doto.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: scriptRecoveryScript }} />
         <Script
           id="tlf-theme-init"
           strategy="beforeInteractive"
@@ -108,6 +110,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-void text-ink font-sans">
         <a
           href="#main"
+          data-page-shell=""
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:px-3 focus:py-2 focus:bg-signal focus:text-void focus:font-bold focus:rounded-sm"
         >
           Skip to main content
