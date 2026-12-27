@@ -268,7 +268,7 @@ The site runs on **Cloudflare Workers**, configured in [`cloudflare.config.ts`](
 3. Run `npm run db:push` against the production database after schema changes.
 4. Deploy with `npm run deploy:vinext`. The Worker runs the scheduler itself every minute (`/api/cron` with `CRON_SECRET`).
 
-Pushes to `main` deploy to production.
+Every push to `main` builds and publishes the site (Cloudflare Workers Builds). The `NEXT_PUBLIC_*` values those builds use are under Settings → Builds of the `thelaunchfeed` Worker.
 
 ---
 
