@@ -47,7 +47,7 @@ export default function SubmissionTimer({
         }`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${done ? "bg-signal" : "bg-ink"}`} />
-        {text}
+        <span suppressHydrationWarning>{text}</span>
       </span>
     );
   }
@@ -62,7 +62,7 @@ export default function SubmissionTimer({
         <span>{label}</span>
         <span>{targetFormatted}</span>
       </div>
-      <div className="text-3xl sm:text-4xl font-bold tabular-nums tracking-tight">{text}</div>
+      <div suppressHydrationWarning className="text-3xl sm:text-4xl font-bold tabular-nums tracking-tight">{text}</div>
     </div>
   );
 }

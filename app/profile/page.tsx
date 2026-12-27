@@ -1,9 +1,11 @@
 import React from "react";
 import ProfileClientView from "./ProfileClientView";
-import { getCurrentUser, isAdminUser } from "@/lib/auth";
+import { isProfileTab } from "./tabs";
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { listMyProducts, type MyProduct } from "@/app/actions/profile";
-import { batchHydrateSavedAndUpvoted, type InteractionProduct } from "@/app/actions/interactions";
+import { toUserSession } from "@/lib/user-session";
+import { listMyProducts } from "@/app/actions/profile";
+import { batchHydrateSavedAndUpvoted } from "@/app/actions/interactions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,42 +18,26 @@ export const metadata = {
   },
 };
 
-export default async function ProfilePage() {
-  let initialProducts: MyProduct[] = [];
-  let initialSavedProducts: InteractionProduct[] = [];
-  let initialUpvotedProducts: InteractionProduct[] = [];
-  let isAdmin = false;
-  let username: string | undefined;
-
-  try {
-    const user = await getCurrentUser();
-    if (user) {
-      username = user.username;
-      isAdmin = isAdminUser(user);
-      const [products, votes] = await Promise.all([
-        listMyProducts(),
-        prisma.vote.findMany({
-          where: { userId: user.id },
-          select: { productId: true },
-        }),
-      ]);
-      initialProducts = products;
+async function loadDashboard() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const [products, { upvotedIds, saved, upvoted }] = await Promise.all([
+    listMyProducts(),
+    prisma.vote.findMany({ where: { userId: user.id }, select: { productId: true } }).then(async (votes) => {
       const upvotedIds = votes.map((v) => v.productId);
-      const savedIds = user.savedProductIds || [];
+      return { upvotedIds, ...(await batchHydrateSavedAndUpvoted(user.savedProductIds ?? [], upvotedIds)) };
+    }),
+  ]);
+  return { session: toUserSession(user, upvotedIds), products, saved, upvoted };
+}
 
-      const { saved, upvoted } = await batchHydrateSavedAndUpvoted(savedIds, upvotedIds);
-      initialSavedProducts = saved;
-      initialUpvotedProducts = upvoted;
-    }
-  } catch {}
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
+  const { tab } = await searchParams;
+  // If this fails, the browser loads the same data itself.
+  const initial = await loadDashboard().catch((err) => {
+    console.error("[profile] dashboard data failed:", err);
+    return null;
+  });
 
-  return (
-    <ProfileClientView
-      initialProducts={initialProducts}
-      initialSavedProducts={initialSavedProducts}
-      initialUpvotedProducts={initialUpvotedProducts}
-      isAdmin={isAdmin}
-      username={username}
-    />
-  );
+  return <ProfileClientView initial={initial} initialTab={isProfileTab(tab) ? tab : "products"} />;
 }

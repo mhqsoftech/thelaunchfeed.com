@@ -35,6 +35,11 @@ let lastPage = "";
 let clarityStarted = false;
 
 function syncAnalytics() {
+  // Prepared on hover but not opened yet: not a visit until it is.
+  if ((document as Document & { prerendering?: boolean }).prerendering) {
+    document.addEventListener("prerenderingchange", syncAnalytics, { once: true });
+    return;
+  }
   const browser = window as Browser;
   const choice = getStoredConsent()?.analytics;
   const changed = previousChoice !== choice;

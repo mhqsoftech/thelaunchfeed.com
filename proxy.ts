@@ -101,6 +101,8 @@ function routeDashboard(req: NextRequest): NextResponse | null {
     page.pathname = host === "admin" ? "/admin" : "/profile";
     const res = NextResponse.rewrite(page);
     res.headers.set("X-Robots-Tag", "noindex");
+    // Lets the main site prepare this page on hover (dashboards.speculationRules).
+    if (host === "user") res.headers.set("Supports-Loading-Mode", "credentialed-prerender");
     return res;
   }
   return NextResponse.redirect(`${dashboards.site}${req.nextUrl.pathname}${search}`, 307);

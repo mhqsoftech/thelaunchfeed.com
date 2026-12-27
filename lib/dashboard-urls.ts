@@ -25,6 +25,18 @@ export function dashboardUrls(appUrl: string) {
       if (host === `admin.${site.host}`) return "admin";
       return host === `user.${site.host}` ? "user" : null;
     },
+    /**
+     * Speculation rules: hovering or pressing a dashboard link loads it early,
+     * so the click shows it at once. Browsers without support ignore them. The
+     * user dashboard is fully prepared; admin only downloads its page, because
+     * the Directory Assistant extension registers with every admin tab it sees.
+     */
+    speculationRules: enabled
+      ? JSON.stringify({
+          prerender: [{ where: { href_matches: `${site.origin}/profile*` }, eagerness: "moderate" }],
+          prefetch: [{ where: { href_matches: `${site.origin}/admin*` }, eagerness: "moderate" }],
+        })
+      : null,
     /** A page of the main site, as a link that also works from a dashboard. */
     siteUrl: (path: string) => (enabled && path.startsWith("/") ? site.origin + path : path),
   };

@@ -77,3 +77,6 @@ export const notice = (tone: "info" | "good" | "bad" | "warn" = "info") =>
     tone === "bad" && "border-rose-500/30 bg-rose-500/10 text-rose-500",
     tone === "warn" && "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
   );
+
+/** Remembers the collapsed sidebar. A cookie, so the server draws it at the right width. */
+export const COMPACT_COOKIE = "tlf-admin-compact";

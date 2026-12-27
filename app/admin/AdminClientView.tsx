@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useTransition } from "react";
+import React, { Suspense, use, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/ui/SiteLink";
 import { siteUrl } from "@/lib/dashboard-urls";
@@ -19,6 +19,8 @@ import {
 } from "@/app/data";
 import { founderPath } from "@/lib/founder-links";
 import SchedulerPanel from "./SchedulerPanel";
+import { getAdminOverview } from "@/app/actions/adminOverview";
+import type { AdminOverview } from "@/lib/admin-overview";
 
 // Types shared across the admin tabs — populated from /api/admin/summary.
 type AdminProduct = {
@@ -49,6 +51,7 @@ const ALL_PRODUCTS: AdminProduct[] = [];
 import { listMyProducts, type MyProduct } from "@/app/actions/profile";
 import { TEMPLATES, getTemplate, EmailTemplateId, TemplateVars } from "./emailTemplates";
 import SubmissionTimer from "@/app/components/SubmissionTimer";
+import { LocalReleaseDate } from "@/components/ui/LaunchTime";
 import SubmissionPreview, { imageSrc, launchTierInfo, type AdminSubmission } from "./SubmissionPreview";
 import ThemedSelect from "./ThemedSelect";
 import * as ui from "./ui";
@@ -325,15 +328,33 @@ function parseTabFromLocation(): Tab {
   return "overview";
 }
 
-export default function AdminClientView({ adminId, directoryCatalog }: { adminId: string | null; directoryCatalog: DirectoryCatalog }) {
-  const [session, setSession] = useState<UserSession | null>(null);
-  const [hydrated, setHydrated] = useState(false);
-  const [signedOut, setSignedOut] = useState(false);
+/**
+ * The server can't see the #section in the address, so it draws Overview. For
+ * any other section this hides that content until the browser has switched.
+ */
+const HIDE_OVERVIEW = `(function(){var h=location.hash.slice(1),t=new URLSearchParams(location.search).get("tab");if((h||t||"overview").toLowerCase()!=="overview")document.documentElement.setAttribute("data-admin-switching","")})()`;
+
+export default function AdminClientView({
+  adminId,
+  initialSession,
+  compact,
+  overview,
+  directoryCatalog,
+}: {
+  adminId: string | null;
+  initialSession: UserSession | null;
+  compact: boolean;
+  overview: Promise<AdminOverview | null> | null;
+  directoryCatalog: Promise<DirectoryCatalog | null> | null;
+}) {
+  const [session, setSession] = useState<UserSession | null>(initialSession);
+  /** Newer Overview numbers than the ones the page arrived with. */
+  const [latestOverview, setLatestOverview] = useState<AdminOverview | null>(null);
   const [tab, setTab] = useState<Tab>("overview");
   const [query, setQuery] = useState("");
   const [themeMode, setThemeMode] = useState<ThemeMode>("light");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(compact);
   const [queues, setQueues] = useState<{ submissions: number; orders: number }>();
   const [failedTab, setFailedTab] = useState<Tab | null>(null);
   const finder = useRef<HTMLDialogElement>(null);
@@ -355,15 +376,20 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
     }
   };
 
+  // Before paint, so Overview never flashes on the way to another section.
+  useLayoutEffect(() => {
+    setTab(parseTabFromLocation());
+  }, []);
+  useLayoutEffect(() => {
+    if (tab === parseTabFromLocation()) document.documentElement.removeAttribute("data-admin-switching");
+  }, [tab]);
+
   useEffect(() => {
-    setSession(getStoredSession());
     setThemeMode(getActiveTheme());
     const initialTab = parseTabFromLocation();
-    setTab(initialTab);
     if (window.location.hash !== `#${initialTab}`) {
       window.history.replaceState(null, "", `#${initialTab}`);
     }
-    setHydrated(true);
 
     const onHashChange = () => {
       const current = parseTabFromLocation();
@@ -377,9 +403,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
 
     const onAuth = (e: Event) => {
       const ev = e as CustomEvent<UserSession | null>;
-      const next = ev.detail ?? getStoredSession();
-      setSession(next);
-      setSignedOut(!next);
+      setSession(ev.detail ?? getStoredSession());
     };
     window.addEventListener("authChanged", onAuth);
 
@@ -428,27 +452,12 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
     };
   }, [isAdmin, tab]);
 
-  useEffect(() => {
-    try { setSidebarCollapsed(localStorage.getItem("tlf-admin-compact") === "1"); } catch {}
-  }, []);
-
   const cycleTheme = () => {
     const order: ThemeMode[] = ["light", "void", "thermal"];
     const next = order[(order.indexOf(themeMode) + 1) % order.length];
     setThemeMode(next);
     applyTheme(next);
   };
-
-  // The server knows the admin before this browser has loaded the session.
-  if (!hydrated || (!session && adminId && !signedOut)) {
-    return (
-      <FullBleed>
-        <div className="w-full min-h-[40vh] flex items-center justify-center py-16">
-          <LaunchFeedLoader size={32} label="Loading admin console…" />
-        </div>
-      </FullBleed>
-    );
-  }
 
   if (!session) {
     return (
@@ -502,6 +511,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
 
   return (
     <div className="admin-workspace h-dvh bg-surface text-ink font-sans flex flex-col overflow-hidden">
+      <script dangerouslySetInnerHTML={{ __html: HIDE_OVERVIEW }} />
       <dialog ref={finder} aria-label="Find an admin section" className="m-auto w-[min(92vw,32rem)] rounded-2xl bg-card text-ink shadow-2xl border border-hairline backdrop:bg-black/45 backdrop:backdrop-blur-sm">
         <div className="flex items-center gap-3 border-b border-hairline p-4">
           <input type="search" aria-label="Search admin sections" placeholder="Jump to a section…" className="flex-1 min-w-0 bg-transparent text-base"
@@ -542,7 +552,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
           <button
             type="button"
             onClick={() => {
-              try { localStorage.setItem("tlf-admin-compact", sidebarCollapsed ? "0" : "1"); } catch {}
+              document.cookie = `${ui.COMPACT_COOKIE}=${sidebarCollapsed ? 0 : 1}; Path=/; Max-Age=31536000; SameSite=Lax`;
               setSidebarCollapsed(!sidebarCollapsed);
             }}
             className="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 z-40 w-6 h-6 rounded-full border border-hairline bg-surface hover:bg-raised text-ink items-center justify-center shadow-xs transition-transform hover:scale-110 cursor-pointer"
@@ -787,14 +797,22 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
             </div>
           )}
           <div className="admin-content flex-1 min-w-0 font-sans">
-            {tab === "overview" && <OverviewTab onNavigate={changeTab} orders={queues?.orders} />}
+            {tab === "overview" && (
+              <Suspense fallback={<TabLoader label="Loading dashboard metrics..." />}>
+                <OverviewTab initial={overview} latest={latestOverview} onLoad={setLatestOverview} onNavigate={changeTab} orders={queues?.orders} />
+              </Suspense>
+            )}
             {tab === "products" && <ProductsTab query={query} setQuery={setQuery} />}
             {tab === "submissions" && <SubmissionsTab />}
             {tab === "users" && <UsersTab query={query} setQuery={setQuery} />}
             {tab === "moderation" && <ModerationTab />}
             {tab === "featured" && <FeaturedTab />}
             {tab === "categories" && <CategoriesTab />}
-            {tab === "orders" && <OrderDashboard admin catalog={directoryCatalog} />}
+            {tab === "orders" && (
+              <Suspense fallback={<TabLoader label="Loading orders..." />}>
+                <OrdersTab catalog={directoryCatalog} />
+              </Suspense>
+            )}
             {tab === "embeds" && <DirectoryEmbedsTab />}
             {tab === "indexing" && <IndexingTab />}
             {tab === "outreach" && <OutreachTab />}
@@ -868,34 +886,6 @@ function SectionTitle({ children, action }: { children: React.ReactNode; action?
   );
 }
 
-function useAsync<T>(fn: () => Promise<T>, deps: React.DependencyList): { data: T | null; refresh: () => Promise<void>; loading: boolean } {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [trigger, setTrigger] = useState(0);
-
-  const refresh = React.useCallback(async () => {
-    setTrigger((c) => c + 1);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fn()
-      .then((res) => {
-        if (!cancelled) setData(res);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, trigger]);
-
-  return { data, refresh, loading };
-}
-
 function TabLoader({ label = "Loading data..." }: { label?: string }) {
   return (
     <div className="flex flex-col items-center justify-center min-h-[340px] w-full border border-hairline/60 bg-surface/20 py-16">
@@ -906,38 +896,59 @@ function TabLoader({ label = "Loading data..." }: { label?: string }) {
 
 /* ─────────────────────────── OverviewTab ─────────────────────────── */
 
-function OverviewTab({ onNavigate, orders }: { onNavigate: (t: Tab) => void; orders?: number }) {
-  const featured = useAsync(() => listSlots("FEATURED"), []);
-  const rotating = useAsync(() => listSlots("ROTATING"), []);
-  const rail = useAsync(() => listSlots("RAIL"), []);
-  const cats = useAsync(() => listCategories(), []);
-  const subs = useAsync(() => listSubmissions(), []);
-  const [products, setProducts] = useState<AdminProduct[]>([]);
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [summaryLoading, setSummaryLoading] = useState(true);
+function OrdersTab({ catalog }: { catalog: Promise<DirectoryCatalog | null> | null }) {
+  const sites = catalog && use(catalog);
+  useEffect(() => {
+    if (!sites) reportLoadFailure();
+  }, [sites]);
+  return <OrderDashboard admin catalog={sites ?? NO_SITES} />;
+}
+const NO_SITES: DirectoryCatalog = [];
+
+/** One format on the server and in every browser, or the page would redraw itself. */
+const count = (n: number) => n.toLocaleString("en-US");
+
+/** How long the numbers the page arrived with count as current. */
+const OVERVIEW_FRESH_MS = 15_000;
+
+function OverviewTab({
+  initial,
+  latest,
+  onLoad,
+  onNavigate,
+  orders,
+}: {
+  initial: Promise<AdminOverview | null> | null;
+  latest: AdminOverview | null;
+  onLoad: (data: AdminOverview) => void;
+  onNavigate: (t: Tab) => void;
+  orders?: number;
+}) {
+  const data = latest ?? (initial && use(initial));
   const [previewId, setPreviewId] = useState<string | null>(null);
 
+  // Coming back to this tab shows the last numbers at once, then updates them.
+  const cameWithPage = useRef(!!data && !latest);
   useEffect(() => {
-    fetch("/api/admin/summary", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d) return;
-        if (Array.isArray(d.products)) setProducts(d.products);
-        if (Array.isArray(d.users)) setUsers(d.users);
+    if (cameWithPage.current && performance.now() < OVERVIEW_FRESH_MS) return;
+    let cancelled = false;
+    getAdminOverview()
+      .then((next) => {
+        if (!cancelled) onLoad(next);
       })
-      .catch(() => {})
-      .finally(() => setSummaryLoading(false));
-  }, []);
+      .catch(() => {
+        if (!cancelled) reportLoadFailure();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onLoad]);
 
-  if (featured.loading || rotating.loading || rail.loading || cats.loading || subs.loading || summaryLoading) {
-    return <TabLoader label="Loading dashboard metrics..." />;
-  }
+  if (!data) return <TabLoader label="Loading dashboard metrics..." />;
 
-  const queue = (subs.data || []).filter((s) => s.status === "SCHEDULED");
+  const { queue, top } = data;
   const held = queue.filter((s) => reviewFlags(s).length > 0).length;
   const nextUp = queue.find((s) => reviewFlags(s).length === 0);
-  const totalVotes = products.reduce((a, p) => a + p.votes, 0);
-  const top = [...products].sort((a, b) => b.votes - a.votes).slice(0, 5);
   const maxVotes = top[0]?.votes || 1;
   const previewSub = previewId ? queue.find((s) => s.id === previewId) ?? null : null;
 
@@ -949,7 +960,7 @@ function OverviewTab({ onNavigate, orders }: { onNavigate: (t: Tab) => void; ord
             <span className="text-sm text-ink">
               <b>{queue.length} submission{queue.length === 1 ? "" : "s"}</b> waiting for review.{" "}
               {held > 0 && `${held} on hold until you decide. `}
-              {nextUp && `The next one goes live ${new Date(nextUp.scheduledFor).toLocaleString()} unless rejected.`}
+              {nextUp && <>The next one goes live <LocalReleaseDate value={nextUp.scheduledFor} /> unless rejected.</>}
             </span>
           </div>
           <button
@@ -963,10 +974,10 @@ function OverviewTab({ onNavigate, orders }: { onNavigate: (t: Tab) => void; ord
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {([
-          { id: "orders", label: "Open orders", value: orders?.toLocaleString() ?? "–", hint: "Directory queue" },
-          { id: "submissions", label: "Pending review", value: queue.length.toLocaleString(), hint: "Launch queue" },
-          { id: "products", label: "Live products", value: products.length.toLocaleString(), hint: totalVotes.toLocaleString() + " votes" },
-          { id: "users", label: "Accounts", value: users.length.toLocaleString(), hint: "Manage users" },
+          { id: "orders", label: "Open orders", value: count(orders ?? data.orders), hint: "Directory queue" },
+          { id: "submissions", label: "Pending review", value: count(queue.length), hint: "Launch queue" },
+          { id: "products", label: "Live products", value: count(data.products), hint: count(data.votes) + " votes" },
+          { id: "users", label: "Accounts", value: count(data.users), hint: "Manage users" },
         ] as const).map(item => (
           <button key={item.id} onClick={() => onNavigate(item.id)}
             className="admin-metric group text-left p-4 sm:p-5 min-w-0 transition-transform motion-safe:hover:-translate-y-0.5">
@@ -981,10 +992,10 @@ function OverviewTab({ onNavigate, orders }: { onNavigate: (t: Tab) => void; ord
 
       <dl className="flex flex-wrap justify-between gap-x-6 gap-y-2 bg-surface/60 rounded-2xl px-5 py-4 text-[13px]">
         {[
-          { k: "Featured ticker", v: featured.data?.length ?? 0 },
-          { k: "Rotating spotlight", v: rotating.data?.length ?? 0 },
-          { k: "Sidebar spotlight", v: (rail.data ?? []).filter((s) => !s.subscription?.expiresAt || new Date(s.subscription.expiresAt) > new Date()).length },
-          { k: "Categories", v: cats.data?.length ?? 0 },
+          { k: "Featured ticker", v: data.slots.featured },
+          { k: "Rotating spotlight", v: data.slots.rotating },
+          { k: "Sidebar spotlight", v: data.slots.rail },
+          { k: "Categories", v: data.categories },
         ].map((f) => (
           <div key={f.k} className="flex items-baseline gap-2">
             <dt className="text-ink-dim">{f.k}</dt>
@@ -1040,7 +1051,7 @@ function OverviewTab({ onNavigate, orders }: { onNavigate: (t: Tab) => void; ord
                     <div className="min-w-0 flex-1">
                       <Link href={`/product/${p.slug}`} prefetch={false} className="block text-sm font-semibold text-ink hover:text-signal truncate">{p.name}</Link>
                     </div>
-                    <span className="font-mono text-xs font-semibold tabular-nums text-ink">{p.votes.toLocaleString()} votes</span>
+                    <span className="font-mono text-xs font-semibold tabular-nums text-ink">{count(p.votes)} votes</span>
                   </div>
                   <div className="ml-8 mt-1.5 h-1 rounded-full bg-raised overflow-hidden">
                     <div className="h-full rounded-full bg-signal/70" style={{ width: `${Math.max(4, (p.votes / maxVotes) * 100)}%` }} />
