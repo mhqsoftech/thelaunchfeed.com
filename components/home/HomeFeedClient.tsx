@@ -2,6 +2,7 @@
 
 import { withLaunchTime } from "@/components/ui/withLaunchTime";
 import dynamic from "next/dynamic";
+import { retryImport } from "@/lib/retry-import";
 import { useState, useEffect, useCallback, useRef, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,7 +22,7 @@ import { getDailyCycleRange } from "@/lib/schedule";
 import type { WeekTab } from "@/lib/queries/board";
 
 const HomeEditorialSection = dynamic(
-  () => import("@/components/home/HomeEditorialSection").then((module) => module.HomeEditorialSection),
+  () => retryImport(() => import("@/components/home/HomeEditorialSection").then((module) => module.HomeEditorialSection)),
   {
     loading: () => <div aria-hidden className="mt-10 h-72 rounded-2xl border border-hairline bg-card animate-pulse" />,
   },
