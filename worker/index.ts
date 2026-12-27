@@ -1,4 +1,6 @@
 import handler from "vinext/server/fetch-handler";
+import { VinextCachedResponse } from "@vinext/cloudflare/cache/cdn-adapter.worker";
+import { renderHereWhenVersionsClash } from "./deploy-overlap";
 
 const SITE = "https://thelaunchfeed.com";
 /** Cron expression (cloudflare.config.ts) to the route it runs. */
@@ -45,7 +47,11 @@ export default {
       url.hostname = url.hostname.slice(4);
       return Response.redirect(url.href, 308);
     }
-    const response = await handler.fetch(withVisitorHeaders(request), env, ctx);
+    const response = await handler.fetch(
+      withVisitorHeaders(request),
+      env,
+      renderHereWhenVersionsClash(ctx, env, VinextCachedResponse)
+    );
     if (!url.hostname.endsWith(".workers.dev")) return response;
     // Keep the test address out of search results.
     const copy = new Response(response.body, response);
