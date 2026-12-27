@@ -36,6 +36,8 @@ export async function GET(req: Request) {
       headers: {
         "content-type": contentType || "application/octet-stream",
         "cache-control": "public, max-age=3600",
+        // Opened directly, a remote SVG could run scripts on our domain. Download it instead.
+        "content-disposition": "attachment",
       },
     });
   } catch (err: any) {

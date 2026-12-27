@@ -41,6 +41,7 @@ export type ExtractedProduct = {
   favicon: string;
   appleTouchIcon: string;
   logoCandidates: string[];
+  snapshotFallbacks: string[];
   socials: string[];
 };
 
@@ -519,16 +520,20 @@ export async function extractProduct(
     new Set(
       [
         appleTouchIcon,
-        ogImage,
         favicon,
-        // GitHub OG image for repos
-        gh ? `https://opengraph.githubassets.com/1/${gh.owner}/${gh.name}` : "",
         // Google S2 favicon service — highest-res fallback that basically always works
         originHost ? `https://www.google.com/s2/favicons?domain=${originHost}&sz=256` : "",
         originHost ? `https://icons.duckduckgo.com/ip3/${originHost}.ico` : "",
+        // A repo with no site of its own: the owner's avatar
+        gh ? `https://github.com/${gh.owner}.png?size=400` : "",
       ].filter(Boolean),
     ),
   );
+  // Wide share images, used in the gallery when the homepage can't be captured.
+  const snapshotFallbacks = [
+    ogImage,
+    gh ? `https://opengraph.githubassets.com/1/${gh.owner}/${gh.name}` : "",
+  ].filter(Boolean);
 
   const websiteUrl =
     parsed.websiteUrl ||
@@ -681,6 +686,7 @@ export async function extractProduct(
     favicon,
     appleTouchIcon,
     logoCandidates,
+    snapshotFallbacks,
     socials,
   };
 }

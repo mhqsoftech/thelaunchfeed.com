@@ -52,7 +52,8 @@ export async function GET(req: Request) {
   // Helper: check if response body is an image and return it
   async function extractImage(res: Response): Promise<NextResponse | null> {
     const ct = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-    if (ct.startsWith("image/")) {
+    // Providers send their error and "please wait" pictures as GIFs.
+    if (ct.startsWith("image/") && ct !== "image/gif") {
       const buf = await res.arrayBuffer();
       if (buf.byteLength > MAX_IMAGE_BYTES) return null;
       if (buf.byteLength > 100) {
@@ -80,21 +81,7 @@ export async function GET(req: Request) {
     // fall through
   }
 
-  // ── Provider 2: screenshotmachine.com free tier ──
-  // `delay=<s>` (0–10) waits N seconds after load; `timeout` is the page-load
-  // navigation timeout. Both are needed so slow SPAs finish hydrating first.
-  try {
-    const ssmUrl = `https://api.screenshotmachine.com/?url=${encodeURIComponent(targetUrl)}&dimension=1200x630&format=png&cacheLimit=0&delay=${PAGE_SETTLE_S}&timeout=20000`;
-    const res = await fetchWithTimeout(ssmUrl, TIMEOUT_MS);
-    if (res.ok) {
-      const img = await extractImage(res);
-      if (img) return img;
-    }
-  } catch {
-    // fall through
-  }
-
-  // ── Provider 3: Microlink (returns JSON, extract screenshot URL) ──
+  // ── Provider 2: Microlink (returns JSON, extract screenshot URL) ──
   // `waitUntil=networkidle0` = wait until there are no in-flight requests for
   // 500ms (best proxy for "the page is done"); `waitForTimeout` adds a fixed
   // settle window after that so lazy hero images / CSS transitions land.
@@ -120,7 +107,7 @@ export async function GET(req: Request) {
     // fall through
   }
 
-  // ── Provider 4: Google PageSpeed thumbnail (always available) ──
+  // ── Provider 3: Google PageSpeed thumbnail (always available) ──
   try {
     const psUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(targetUrl)}&category=performance&strategy=desktop&fields=lighthouseResult.audits.final-screenshot`;
     const res = await fetchWithTimeout(psUrl, TIMEOUT_MS);
