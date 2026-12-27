@@ -354,7 +354,7 @@ export function AutofillStart({
                   ))}
                 </div>
                 <p className="border-t border-hairline pt-2.5 text-[11px] leading-relaxed text-ink-dim">
-                  Anything we can&apos;t find on your site stays blank for you to add. You add screenshots and pick your launch option yourself.
+                  We add your logo and a snapshot of your homepage too. Anything we can&apos;t find stays blank for you to add, and you pick your launch option yourself.
                 </p>
               </div>
             </details>

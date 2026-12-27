@@ -284,11 +284,13 @@ function extractMeta(html: string): {
       appleTouchIcon = href;
       continue;
     }
-    if (rel.includes("icon") || rel.includes("mask-icon") || rel.includes("shortcut")) {
-      // Prefer the largest declared icon size.
+    // mask-icon is a one-colour silhouette, not the logo.
+    if (rel.includes("icon") && !rel.includes("mask-icon")) {
+      // Prefer an SVG, then the largest declared icon size.
+      const isSvg = /svg/i.test(attr(tag, "type") ?? "") || /\.svg(?:[?#]|$)/i.test(href);
       const sizes = attr(tag, "sizes") ?? "";
       const sizeMatch = sizes.match(/(\d+)/);
-      const size = sizeMatch ? parseInt(sizeMatch[1], 10) : 16;
+      const size = isSvg ? 1024 : sizeMatch ? parseInt(sizeMatch[1], 10) : 16;
       if (size >= largestIconSize) {
         largestIconSize = size;
         favicon = href;
@@ -410,9 +412,9 @@ function parsePage(url: string, html: string): CrawledPage {
     title: meta.title,
     description: meta.description,
     text,
-    ogImage: absolutize(url, meta.ogImage),
-    favicon: absolutize(url, meta.favicon),
-    appleTouchIcon: absolutize(url, meta.appleTouchIcon),
+    ogImage: absolutize(url, meta.ogImage?.replace(/&amp;/gi, "&")),
+    favicon: absolutize(url, meta.favicon?.replace(/&amp;/gi, "&")),
+    appleTouchIcon: absolutize(url, meta.appleTouchIcon?.replace(/&amp;/gi, "&")),
     socials: extractSocials(html),
     emails: extractEmails(html),
     anchorSections: extractAnchorSections(html),

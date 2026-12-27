@@ -8,6 +8,7 @@ import Link from "next/link";
 import MainLayoutShell from "../MainLayoutShell";
 import { AutofillStart, AutofillStartRail, normalizeProductUrl } from "./AutofillStart";
 import { emptyAutofillBaseline, mergeAutofill } from "./mergeAutofill";
+import { captureHomepage, loadFirstImage, loadLogo, placeSnapshot } from "./autofillImages";
 import { slugify, getStoredSession, saveSession } from "../data";
 import {
   createSubmission,
@@ -651,6 +652,7 @@ export default function SubmitClientView({
   const [galleryAvif, setGalleryAvif] = useState<string[]>([]);
   const [isConvertingGallery, setIsConvertingGallery] = useState(false);
   const [isCapturingScreenshot, setIsCapturingScreenshot] = useState(false);
+  const [snapshotFailed, setSnapshotFailed] = useState(false);
 
   // 1. Initial Load & Draft Restoration (preserved when not logged in or on refresh)
   useEffect(() => {
@@ -1257,20 +1259,13 @@ export default function SubmitClientView({
     if (galleryAvif.length >= 4) return;
 
     setIsCapturingScreenshot(true);
+    setSnapshotFailed(false);
     try {
-      const res = await fetch(`/api/screenshot?url=${encodeURIComponent(url)}`);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Capture failed" }));
-        alert(err.error || "Failed to capture screenshot");
-        return;
-      }
-
-      const blob = await res.blob();
-      const conv = await convertImageFileToAvifDataUrl(blob as File, 1200, 0.88);
-      setGalleryAvif((prev) => [...prev, conv.dataUrl]);
+      const snapshot = await captureHomepage(url);
+      setGalleryAvif((prev) => (prev.length >= 4 ? prev : [...prev, snapshot]));
     } catch (err) {
       console.error("Screenshot capture error:", err);
-      alert("Failed to capture homepage screenshot. Please try again or upload manually.");
+      setSnapshotFailed(true);
     } finally {
       setIsCapturingScreenshot(false);
     }
@@ -1395,6 +1390,56 @@ export default function SubmitClientView({
   useEffect(() => {
     latestFormRef.current = { formData, features, pricingTiers, faqs };
   }, [formData, features, pricingTiers, faqs]);
+  // The logo and snapshot autofill added. Only these may be replaced by a later run.
+  const autoLogoRef = React.useRef("");
+  const autoSnapshotRef = React.useRef("");
+  const latestImagesRef = React.useRef({ logo: thumbnailAvif, gallery: galleryAvif });
+  useEffect(() => {
+    latestImagesRef.current = { logo: thumbnailAvif, gallery: galleryAvif };
+  }, [thumbnailAvif, galleryAvif]);
+  // Goes up on every autofill and on reset, so slow images from an older run are dropped.
+  const autofillRunRef = React.useRef(0);
+
+  const canSetLogo = (run: number) => {
+    const { logo } = latestImagesRef.current;
+    return autofillRunRef.current === run && (!logo || logo === autoLogoRef.current);
+  };
+  const canSetSnapshot = (run: number) => {
+    const { gallery } = latestImagesRef.current;
+    return autofillRunRef.current === run && (gallery.length === 0 || gallery.includes(autoSnapshotRef.current));
+  };
+
+  const fillLogo = async (run: number, candidates: string[]) => {
+    if (candidates.length === 0 || !canSetLogo(run)) return;
+    setIsConvertingAvif(true);
+    try {
+      const logo = await loadLogo(candidates);
+      if (!logo || !canSetLogo(run)) return;
+      autoLogoRef.current = logo.dataUrl;
+      setThumbnailAvif(logo.dataUrl);
+      setAvifMeta({ sizeKb: logo.sizeKb, format: logo.format });
+    } finally {
+      if (autofillRunRef.current === run) setIsConvertingAvif(false);
+    }
+  };
+
+  const fillSnapshot = async (run: number, capture: Promise<string | null> | null, fallbacks: string[]) => {
+    if (!canSetSnapshot(run)) return;
+    setIsCapturingScreenshot(true);
+    try {
+      const snapshot = (await capture) ?? (await loadFirstImage(fallbacks));
+      if (!canSetSnapshot(run)) return;
+      if (!snapshot) {
+        setSnapshotFailed(true);
+        return;
+      }
+      const previous = autoSnapshotRef.current;
+      autoSnapshotRef.current = snapshot;
+      setGalleryAvif((prev) => placeSnapshot(prev, snapshot, previous));
+    } finally {
+      if (autofillRunRef.current === run) setIsCapturingScreenshot(false);
+    }
+  };
   const [clearArmed, setClearArmed] = useState(false);
   const clearArmTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -1416,6 +1461,12 @@ export default function SubmitClientView({
     setAutofillError("");
     setAutofillMeta(null);
     autofillBaselineRef.current = emptyAutofillBaseline();
+    autofillRunRef.current += 1;
+    autoLogoRef.current = "";
+    autoSnapshotRef.current = "";
+    setIsConvertingAvif(false);
+    setIsCapturingScreenshot(false);
+    setSnapshotFailed(false);
     setManualEntry(false);
     setEnableRevenueSdk(false);
     setSdkLog("");
@@ -1456,6 +1507,13 @@ export default function SubmitClientView({
     setAutofillError("");
     setAutofillMeta(null);
     setIsExtracting(true);
+    setSnapshotFailed(false);
+
+    // The snapshot is the slowest part, so it starts now and runs beside the draft.
+    // A repo link has no homepage yet; that one starts once the draft finds it.
+    const run = (autofillRunRef.current += 1);
+    const isRepoLink = /^https?:\/\/(www\.)?github\.com\//i.test(url);
+    const capture = isRepoLink || !canSetSnapshot(run) ? null : captureHomepage(url).catch(() => null);
 
     try {
       // Fire the AI extractor and the deterministic architecture probe in parallel.
@@ -1491,6 +1549,7 @@ export default function SubmitClientView({
         tags?: string;
         videoUrl?: string;
         logoCandidates?: string[];
+        snapshotFallbacks?: string[];
       };
 
       // Merge the deterministic architecture output over the AI's version for the four
@@ -1589,38 +1648,26 @@ export default function SubmitClientView({
       setManualEntry(true);
       window.scrollTo({ top: 0 });
 
-      // Auto-fetch the logo/favicon and convert to AVIF for the thumbnail slot.
-      if (Array.isArray(d?.logoCandidates) && d.logoCandidates.length > 0) {
-        const candidate = d.logoCandidates[0];
-        if (candidate) {
-          (async () => {
-            try {
-              setIsConvertingAvif(true);
-              const r = await fetch(`/api/autofill/image?url=${encodeURIComponent(candidate)}`);
-              const ij = await r.json();
-              if (ij?.ok && ij?.dataUri) {
-                setThumbnailAvif(ij.dataUri);
-                setAvifMeta({ sizeKb: ij.sizeKb ?? 0, format: "image/avif" });
-              }
-            } catch {
-              // image conversion failed silently — founder can still upload manually
-            } finally {
-              setIsConvertingAvif(false);
-            }
-          })();
-        }
-      }
+      // The images finish in their own time; the draft is already open for review.
+      void fillLogo(run, d.logoCandidates ?? []);
+      const homepage = d.websiteUrl && !/^https?:\/\/(www\.)?github\.com\//i.test(d.websiteUrl) ? d.websiteUrl : "";
+      void fillSnapshot(
+        run,
+        capture ?? (homepage && canSetSnapshot(run) ? captureHomepage(homepage).catch(() => null) : null),
+        d.snapshotFallbacks ?? [],
+      );
     } catch (err) {
       // Only messages our API chose to show; network / parse errors get the generic note.
       setAutofillError(err instanceof AutofillNotice ? err.message : AUTOFILL_MANUAL_NOTICE);
       // Don't strand them: open the form with the link they already gave us.
-      const urlField = /^https?:\/\/(www\.)?github\.com\//i.test(url) ? "githubUrl" : "websiteUrl";
+      const urlField = isRepoLink ? "githubUrl" : "websiteUrl";
       setFormData((prev) => {
         if (prev[urlField]) return prev;
         // Our prefill, not their typing: a retry with a corrected link may replace it.
         autofillBaselineRef.current.fields[urlField] = url;
         return { ...prev, [urlField]: url };
       });
+      if (capture) void fillSnapshot(run, capture, []);
       setManualEntry(true);
       window.scrollTo({ top: 0 });
     } finally {
@@ -3032,6 +3079,8 @@ export default function SubmitClientView({
                           ? "Waiting for the homepage to finish loading, then capturing a 1200×630 snapshot and converting to .AVIF… (this can take 15–30 seconds)"
                           : isConvertingGallery
                           ? "Converting uploaded screenshots to high-density .AVIF format..."
+                          : snapshotFailed
+                          ? "We couldn't capture your homepage. Try Capture Homepage again, or upload a screenshot."
                           : `Upload up to ${4 - galleryAvif.length} product screenshot images (PNG, JPG, WebP) to display UI previews.`}
                       </p>
                     </div>
