@@ -12,6 +12,7 @@
  */
 
 import { prisma } from "@/lib/db";
+import { reviewFlags } from "@/lib/review-flags";
 
 export type PublishResult =
   | { status: "published"; productId: string; slug: string }
@@ -45,7 +46,7 @@ export async function publishSubmission(
   submissionId: string,
   opts: {
     allowStatuses?: Array<"SCHEDULED" | "DRAFT">;
-    /** false = admin override ("Publish now") skips the free-launch requirements. */
+    /** false = admin override ("Publish now") skips the free-launch requirements and the review hold. */
     enforceFreeGate?: boolean;
   } = {}
 ): Promise<PublishResult> {
@@ -63,6 +64,10 @@ export async function publishSubmission(
   if (!allowStatuses.includes(sub.status as "SCHEDULED" | "DRAFT")) {
     return { status: "skipped", reason: `status-${sub.status.toLowerCase()}` };
   }
+
+  // Risky wording waits in the queue, past its launch time if needed, until an
+  // admin publishes or rejects it.
+  if (enforceFreeGate && reviewFlags(sub).length > 0) return { status: "skipped", reason: "needs-review" };
 
   // Guard against a double publish from an older runner (e.g. the previous
   // Inngest deployment) that created the product but never linked it back.

@@ -7,7 +7,7 @@ const CONTENT: Record<Variant, { eyebrow: string; heading: string; body: string;
   founder: {
     eyebrow: "Ship your own",
     heading: "Building something too?",
-    body: "Get your product in front of the same maker audience — daily leaderboard, verified revenue, permanent backlink.",
+    body: "Get your product in front of the same maker audience — weekly leaderboard, verified revenue, permanent backlink.",
     ctaLabel: "Launch your product",
     ctaHref: "/submit",
   },
@@ -28,7 +28,7 @@ const CONTENT: Record<Variant, { eyebrow: string; heading: string; body: string;
   generic: {
     eyebrow: "Ship. Vote. Rise.",
     heading: "Launch your product",
-    body: "Daily leaderboard for indie makers, SaaS founders, and dev tools.",
+    body: "A launch board for indie makers, SaaS founders, and dev tools.",
     ctaLabel: "Launch your product",
     ctaHref: "/submit",
   },

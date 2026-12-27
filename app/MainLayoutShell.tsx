@@ -3,10 +3,8 @@
 import { founderPath } from "@/lib/founder-links";
 import React, { useState, useEffect, useRef } from "react";
 import Link, { useLinkStatus } from "next/link";
-import type { DirectoryEmbedItem } from "./actions/directoryEmbeds";
 import { usePathname } from "next/navigation";
 import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
-import FeaturedOnFooterBar from "./components/FeaturedOnFooterBar";
 import { openCookieSettings } from "./lib/cookieConsent";
 import { RocketIcon, RocketLaunchLink, RocketLauncherFab } from "@/components/ui/RocketLaunch";
 import { useLocalLaunchTime } from "@/components/ui/LaunchTime";
@@ -60,7 +58,6 @@ type LayoutCache = {
   rotating: LayoutSlot[];
   /** Sidebar Spotlight bookings that are live right now (max 4). */
   rail?: LayoutSlot[];
-  directoryEmbeds: DirectoryEmbedItem[];
   monthlyProducts: LayoutProduct[];
   topFounders: LayoutFounder[];
   categories?: LayoutCategory[];
@@ -405,7 +402,7 @@ function ShellContent({
 
   const [data, setData] = useState<LayoutCache>();
   const isLoadingLayout = !data;
-  const { featured = [], rotating = [], rail = [], monthlyProducts = [], topFounders = [], directoryEmbeds = [] } = data ?? {};
+  const { featured = [], rotating = [], rail = [], monthlyProducts = [], topFounders = [] } = data ?? {};
   const categories = data?.categories?.length ? data.categories : DEFAULT_CATEGORIES;
   const [rightRailTab, setRightRailTab] = useState<"categories" | "founders">("categories");
 
@@ -1076,8 +1073,8 @@ function ShellContent({
       </div>
 
       {/* Footer */}
-      <footer className="tlf-footer border-t border-hairline tlf-safe-bottom">
-        <div className="mx-auto max-w-[1600px] px-4 lg:px-6 pt-12 pb-0 space-y-12">
+      <footer className="tlf-footer relative isolate overflow-hidden border-t border-hairline tlf-safe-bottom">
+        <div className="mx-auto max-w-[1600px] px-4 lg:px-6 pt-10 pb-5 space-y-8">
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-x-8 gap-y-10 px-1">
             <div className="col-span-2 space-y-4 lg:pr-8">
               <Link href="/" className="inline-flex items-center gap-2" aria-label="The Launch Feed — home">
@@ -1120,6 +1117,7 @@ function ShellContent({
                 { href: "/leaderboard/monthly", label: "Best of the month" },
                 { href: "/leaderboard/yearly", label: `${new Date().getFullYear()} champions` },
                 { href: "/leaderboard/all-time", label: "All-time hall of fame" },
+                { href: "/newsletter", label: "Weekly newsletter" },
               ]}
             />
             <FooterColumn
@@ -1157,16 +1155,9 @@ function ShellContent({
             />
           </div>
 
-          <FeaturedOnFooterBar embeds={directoryEmbeds} />
-
-          <div className="relative z-10 flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-6 border-t border-hairline text-xs text-ink-faint">
+          <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-6 border-t border-hairline text-xs text-ink-faint">
             <p>© {new Date().getFullYear()} The Launch Feed. All rights reserved.</p>
             <div className="flex items-center gap-3">
-              <a href="https://x.com/menajulm" target="_blank" rel="noopener" className="flex items-center gap-2 hover:text-ink transition-colors">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/menajulm-60.webp" alt="" width={20} height={20} loading="lazy" className="w-5 h-5 rounded-full object-cover" />
-                Built by @menajulm
-              </a>
               <div role="radiogroup" aria-label="Color theme" className="flex p-0.5 rounded-full border border-hairline bg-card">
                 {(["light", "void", "thermal"] as ThemeMode[]).map((t) => (
                   <button
@@ -1185,9 +1176,9 @@ function ShellContent({
           </div>
         </div>
 
-        {/* Closing wordmark, flush with the footer's bottom edge and fading up
-            into the bar above (the links above carry the semantics). */}
-        <div aria-hidden="true" className="tlf-footer-mark pointer-events-none mx-auto max-w-[1600px] px-4 lg:px-6 mt-6 sm:mt-8 [container-type:inline-size] select-none overflow-hidden">
+        {/* Wordmark rising from the footer's bottom edge, behind the links, so
+            it adds no height of its own (the links carry the semantics). */}
+        <div aria-hidden="true" className="tlf-footer-mark pointer-events-none absolute inset-x-0 -z-10 mx-auto max-w-[1600px] px-4 lg:px-6 [container-type:inline-size] select-none overflow-hidden">
           <p className="font-display font-black uppercase leading-[0.78] whitespace-nowrap text-center text-ink/[0.08] text-[11cqw] translate-y-[6%]">
             The Launch <span className="text-signal/25">Feed</span>
           </p>

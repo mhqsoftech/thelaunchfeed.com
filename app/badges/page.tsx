@@ -6,7 +6,7 @@ import { breadcrumb, webPageNode } from "@/lib/seo/schema";
 export const metadata: Metadata = {
   title: "Product Launch Badges and Winner Awards | The Launch Feed",
   description:
-    "Embeddable launch badges for your website or GitHub README. The top three products of each day, week, month and year on The Launch Feed earn winner badges.",
+    "Embeddable launch badges for your website or GitHub README. The top three products of each week, month and year on The Launch Feed earn winner badges.",
   alternates: { canonical: "/badges" },
 };
 

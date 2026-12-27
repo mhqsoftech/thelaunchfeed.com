@@ -210,6 +210,9 @@ body {
   .tlf-safe-bottom {
     padding-bottom: calc(72px + env(safe-area-inset-bottom));
   }
+  .tlf-footer .tlf-footer-mark {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
 }
 
 /* Live dot used by the launch countdown. */
@@ -490,27 +493,8 @@ html[data-theme-transitioning] * {
   will-change: transform;
 }
 
-.directory-marquee-track {
-  display: flex;
-  flex-shrink: 0;
-  animation: marquee 30s linear infinite;
-  will-change: transform;
-  align-items: center;
-}
-
-.marquee-container:hover .marquee-track,
-.marquee-container:hover .directory-marquee-track {
+.marquee-container:hover .marquee-track {
   animation-play-state: paused;
-}
-
-/* Directory Badge Sizing Enforcement */
-.directory-badge-wrapper img,
-.directory-badge-wrapper svg {
-  max-height: 26px !important;
-  width: auto !important;
-  display: inline-block !important;
-  vertical-align: middle !important;
-  object-fit: contain !important;
 }
 
 /* Scrollbar styling */
@@ -1088,7 +1072,7 @@ a:hover .tlf-rk-icon { animation: tlf-rk-rumble 140ms linear infinite; }
   .tlf-pad-beacon { animation: none; }
 }
 
-/* Footer: a soft fade from the page into the footer surface, and a closing
-   wordmark that dissolves toward the bottom. */
+/* Footer: a soft fade from the page into the footer surface, and a wordmark
+   behind the links that rises from the bottom edge (above the phone tab bar). */
 .tlf-footer { background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--color-surface) 60%, transparent) 240px); }
-.tlf-footer-mark { -webkit-mask-image: linear-gradient(to top, #000 30%, transparent 100%); mask-image: linear-gradient(to top, #000 30%, transparent 100%); }
+.tlf-footer-mark { bottom: 0; -webkit-mask-image: linear-gradient(to top, #000 30%, transparent 100%); mask-image: linear-gradient(to top, #000 30%, transparent 100%); }

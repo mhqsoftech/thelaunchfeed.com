@@ -40,7 +40,7 @@ export const websiteNode = () => ({
   name: SITE_NAME,
   url: SITE_URL,
   description:
-    "The free daily leaderboard for new software, SaaS and AI products. Makers launch at 6:00 AM IST, the community votes, and the best launches rank daily, weekly, monthly and yearly.",
+    "The free launch board for new software, SaaS and AI products. Makers launch at 6:00 AM IST, the community votes, and the best launches rank weekly, monthly and yearly.",
   inLanguage: "en",
   publisher: { "@id": ORG_ID },
 });

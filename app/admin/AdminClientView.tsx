@@ -90,14 +90,13 @@ import {
 } from "@/app/actions/comments";
 import {
   getDatabaseStatus,
-  purgeAllSeedData,
-  unpublishAllProductsFromFeeds,
-  publishAllArchivedProductsToFeeds,
   toggleSectionDelist,
   delistAllSections,
   restoreAllSections,
   DatabaseStatus,
 } from "@/app/actions/seed";
+import DemoContent from "./DemoContent";
+import { reviewFlags } from "@/lib/review-flags";
 import {
   getAdminUsersAction,
   setUserBanAction,
@@ -311,6 +310,10 @@ const GROUP_LABEL: Record<string, string> = {
 
 /* ─────────────────────────── shell ─────────────────────────── */
 
+const LOAD_FAILED = "admin:load-failed";
+/** Shows the shell's "couldn't load" notice, so a failed request never passes for an empty list. */
+const reportLoadFailure = () => window.dispatchEvent(new Event(LOAD_FAILED));
+
 function parseTabFromLocation(): Tab {
   if (typeof window === "undefined") return "overview";
   const hash = window.location.hash.replace(/^#/, "").toLowerCase();
@@ -330,6 +333,7 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [queues, setQueues] = useState<{ submissions: number; orders: number }>();
+  const [failedTab, setFailedTab] = useState<Tab | null>(null);
   const finder = useRef<HTMLDialogElement>(null);
   const [filter, setFilter] = useState("");
   const matches = TABS.filter(t => (t.label + " " + t.desc).toLowerCase().includes(filter.toLowerCase().trim()));
@@ -381,6 +385,13 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
       window.removeEventListener("authChanged", onAuth);
     };
   }, []);
+
+  useEffect(() => {
+    setFailedTab(null);
+    const onFailure = () => setFailedTab(tab);
+    window.addEventListener(LOAD_FAILED, onFailure);
+    return () => window.removeEventListener(LOAD_FAILED, onFailure);
+  }, [tab]);
 
   const isAdmin = !!adminId && session?.id === adminId;
 
@@ -762,6 +773,14 @@ export default function AdminClientView({ adminId, directoryCatalog }: { adminId
               <TabIcon id="orders" /> Directory orders {queues && <span className="tabular-nums">· {queues.orders}</span>} →
             </button>}
           </div>
+          {failedTab === tab && (
+            <div role="alert" className="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-signal/40 bg-signal-dim px-4 py-2.5 text-sm text-ink">
+              <span className="min-w-0 flex-1">This section didn&apos;t load, so it may look empty or out of date.</span>
+              <button type="button" onClick={() => window.location.reload()} className="cursor-pointer font-semibold text-signal hover:underline">
+                Reload
+              </button>
+            </div>
+          )}
           <div className="admin-content flex-1 min-w-0 font-sans">
             {tab === "overview" && <OverviewTab onNavigate={changeTab} orders={queues?.orders} />}
             {tab === "products" && <ProductsTab query={query} setQuery={setQuery} />}
@@ -910,6 +929,8 @@ function OverviewTab({ onNavigate, orders }: { onNavigate: (t: Tab) => void; ord
   }
 
   const queue = (subs.data || []).filter((s) => s.status === "SCHEDULED");
+  const held = queue.filter((s) => reviewFlags(s).length > 0).length;
+  const nextUp = queue.find((s) => reviewFlags(s).length === 0);
   const totalVotes = products.reduce((a, p) => a + p.votes, 0);
   const top = [...products].sort((a, b) => b.votes - a.votes).slice(0, 5);
   const maxVotes = top[0]?.votes || 1;
@@ -921,8 +942,9 @@ function OverviewTab({ onNavigate, orders }: { onNavigate: (t: Tab) => void; ord
         <div className="rounded-xl border border-signal/40 bg-signal-dim px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span className="text-sm text-ink">
-              <b>{queue.length} submission{queue.length === 1 ? "" : "s"}</b> waiting for review. The next one goes live{" "}
-              {new Date(queue[0].scheduledFor).toLocaleString()} unless rejected.
+              <b>{queue.length} submission{queue.length === 1 ? "" : "s"}</b> waiting for review.{" "}
+              {held > 0 && `${held} on hold until you decide. `}
+              {nextUp && `The next one goes live ${new Date(nextUp.scheduledFor).toLocaleString()} unless rejected.`}
             </span>
           </div>
           <button
@@ -2193,6 +2215,8 @@ function SubmissionsTab() {
       const [rows, lead] = await Promise.all([listSubmissions(), getDefaultLeadHours()]);
       setItems(rows);
       setLeadHoursState(lead);
+    } catch {
+      reportLoadFailure();
     } finally {
       setLoading(false);
     }
@@ -2302,7 +2326,7 @@ function SubmissionsTab() {
           {filter === "SCHEDULED" && scheduled.length > 0 && (
             <button
               onClick={() => {
-                if (!confirm(`Publish all ${scheduled.length} scheduled product(s) live right now?`)) return;
+                if (!confirm(`Publish all ${scheduled.length} scheduled product(s) live right now? Any marked "On hold" are left in the queue.`)) return;
                 startTransition(async () => {
                   try {
                     const res = await publishAllScheduledSubmissions();
@@ -2377,7 +2401,7 @@ function SubmissionsTab() {
               key={s.id}
               className="group border border-hairline rounded-xl bg-card hover:border-ink-faint transition-colors"
             >
-              <div className="p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-5">
+              <div className="p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center gap-3 xl:gap-5">
                 {/* Identity — click to preview */}
                 <button
                   type="button"
@@ -2389,6 +2413,11 @@ function SubmissionsTab() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-sans text-[15px] font-bold text-ink group-hover:text-signal transition-colors truncate">{s.name}</span>
                       <TierPill sub={s} />
+                      {s.status === "SCHEDULED" && reviewFlags(s).map((flag) => (
+                        <span key={flag} className="text-[10px] uppercase font-bold px-1.5 py-0.5 border rounded-sm whitespace-nowrap border-signal/40 text-signal bg-signal-dim">
+                          On hold · {flag}
+                        </span>
+                      ))}
                       {s.category?.name && <span className="text-[10px] uppercase font-bold text-ink-faint">{s.category.name}</span>}
                     </div>
                     <div className="font-sans text-sm text-ink-dim truncate mt-0.5">{s.tagline || "No tagline"}</div>
@@ -2399,8 +2428,11 @@ function SubmissionsTab() {
                 </button>
 
                 {/* Status column */}
-                {s.status === "SCHEDULED" && (
-                  <div className="flex items-center gap-3 lg:w-[300px] shrink-0">
+                {s.status === "SCHEDULED" && reviewFlags(s).length > 0 && (
+                  <div className="text-xs text-ink-dim xl:w-[300px] shrink-0">Won&apos;t go live until you publish or reject it.</div>
+                )}
+                {s.status === "SCHEDULED" && reviewFlags(s).length === 0 && (
+                  <div className="flex items-center gap-3 xl:w-[300px] shrink-0">
                     <div className="min-w-0">
                       <div className="text-[10px] uppercase font-bold text-ink-faint mb-1">Goes live (local time)</div>
                       <input
@@ -2423,12 +2455,12 @@ function SubmissionsTab() {
                   </div>
                 )}
                 {s.status === "PUBLISHED" && (
-                  <div className="text-xs text-ink-dim lg:w-[300px] shrink-0">
+                  <div className="text-xs text-ink-dim xl:w-[300px] shrink-0">
                     Published {s.publishedAt ? new Date(s.publishedAt).toLocaleString() : ""}
                   </div>
                 )}
                 {s.status === "REJECTED" && (
-                  <div className="text-xs text-ink-dim lg:w-[300px] shrink-0 min-w-0">
+                  <div className="text-xs text-ink-dim xl:w-[300px] shrink-0 min-w-0">
                     <span className="text-signal font-bold uppercase text-[10px]">Reason · </span>
                     <span className="line-clamp-2">{s.rejectionReason || "—"}</span>
                   </div>
@@ -3080,6 +3112,8 @@ function FeaturedTab() {
       setFeatured(f);
       setRotating(r);
       setRail(s);
+    } catch {
+      reportLoadFailure();
     } finally {
       setLoading(false);
     }
@@ -3172,6 +3206,8 @@ function CategoriesTab() {
   const refresh = React.useCallback(async () => {
     try {
       setCats(await listCategories());
+    } catch {
+      reportLoadFailure();
     } finally {
       setLoading(false);
     }
@@ -3263,6 +3299,8 @@ function ModerationTab() {
   const refresh = React.useCallback(async () => {
     try {
       setItems(await listFlaggedComments());
+    } catch {
+      reportLoadFailure();
     } finally {
       setLoading(false);
     }
@@ -3535,6 +3573,8 @@ function EmailsTab({ session }: { session: UserSession }) {
   const refresh = React.useCallback(async () => {
     try {
       setLog(await listEmailLog(100));
+    } catch {
+      reportLoadFailure();
     } finally {
       setLoading(false);
     }
@@ -3740,6 +3780,8 @@ function AutomationTab() {
   const refresh = React.useCallback(async () => {
     try {
       setRules((await listAutomationRules()) as any);
+    } catch {
+      reportLoadFailure();
     } finally {
       setLoading(false);
     }
@@ -4077,7 +4119,6 @@ function SeedDataTab() {
   const [status, setStatus] = useState<DatabaseStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [confirmPurge, setConfirmPurge] = useState(false);
   const [resultMsg, setResultMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -4143,58 +4184,6 @@ function SeedDataTab() {
       }
     } catch (err: any) {
       setErrorMsg(err?.message || "Failed to restore all sections");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleUnpublishFromFeeds = async () => {
-    try {
-      setIsProcessing(true);
-      setErrorMsg(null);
-      setResultMsg(null);
-      const res = await unpublishAllProductsFromFeeds();
-      if (res.success) {
-        setResultMsg(res.message);
-        await refreshStatus();
-      }
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Failed to delist products from feeds");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handlePublishToFeeds = async () => {
-    try {
-      setIsProcessing(true);
-      setErrorMsg(null);
-      setResultMsg(null);
-      const res = await publishAllArchivedProductsToFeeds();
-      if (res.success) {
-        setResultMsg(res.message);
-        await refreshStatus();
-      }
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Failed to restore products to feeds");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handlePurge = async () => {
-    try {
-      setIsProcessing(true);
-      setErrorMsg(null);
-      setResultMsg(null);
-      const res = await purgeAllSeedData();
-      if (res.success) {
-        setResultMsg(res.message);
-        setConfirmPurge(false);
-        await refreshStatus();
-      }
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Failed to purge seed data");
     } finally {
       setIsProcessing(false);
     }
@@ -4434,129 +4423,7 @@ function SeedDataTab() {
         </div>
       </div>
 
-      {/* Dual Operational Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Operation 1: Database Status Switch (Archive / Unarchive Products) */}
-        <div className="rounded-xl border border-hairline bg-card shadow-card p-5 space-y-4 flex flex-col justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between border-b border-hairline pb-2.5">
-              <h4 className="text-xs sm:text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
-                <span>Database Product Status Mode</span>
-              </h4>
-              <span className={ui.pill()}>
-                DATABASE SAFE · ZERO LOSS
-              </span>
-            </div>
-            <p className="text-xs text-ink-dim leading-relaxed font-sans">
-              Switches product status between <code className="text-signal font-bold">LIVE</code> and <code className="text-ink font-bold">ARCHIVED</code> directly in the database.
-            </p>
-            <p className="text-[11px] text-ink-faint font-sans">
-              All 360° architecture specs, founder stories, comments, and votes remain safely preserved in the database.
-            </p>
-          </div>
-
-          <div className="pt-3 border-t border-hairline space-y-2">
-            <div className="flex items-center gap-3 flex-wrap">
-              {liveCount > 0 && (
-                <button
-                  onClick={handleUnpublishFromFeeds}
-                  disabled={isProcessing}
-                  className={ui.cx(ui.btn, ui.secondary)}
-                >
-                  <svg className="w-3.5 h-3.5 text-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                  <span>Archive All Products in DB</span>
-                </button>
-              )}
-
-              {archivedCount > 0 && (
-                <button
-                  onClick={handlePublishToFeeds}
-                  disabled={isProcessing}
-                  className={ui.cx(ui.btn, ui.primary)}
-                >
-                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  <span>Restore Products to LIVE</span>
-                </button>
-              )}
-            </div>
-
-            <div className="text-[10px] text-ink-dim">
-              Status: <strong className="text-ink">{liveCount}</strong> live · <strong className="text-ink">{archivedCount}</strong> archived in DB
-            </div>
-          </div>
-        </div>
-
-        {/* Operation 2: Clean Slate Permanent Database Purge (Hard Wipe) */}
-        <div className="rounded-xl border border-hairline bg-card shadow-card p-5 space-y-4 flex flex-col justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between border-b border-hairline pb-2.5">
-              <h4 className="text-xs sm:text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
-                <span>Permanent Database Purge</span>
-              </h4>
-              <span className={ui.pill("bad")}>
-                HARD DATABASE WIPE
-              </span>
-            </div>
-            <p className="text-xs text-ink-dim leading-relaxed font-sans">
-              Permanently wipes seed and demo product records, mock votes, demo comments, and test founders from the PostgreSQL database.
-            </p>
-            <p className="text-[11px] text-ink-faint font-sans">
-              <strong>Admin Safety Protection:</strong> Your admin credentials, app settings, categories, and genuine authenticated user accounts are automatically preserved.
-            </p>
-          </div>
-
-          <div className="pt-3 border-t border-hairline space-y-3">
-            {!confirmPurge ? (
-              <div className="flex items-center justify-between flex-wrap gap-3">
-                <button
-                  onClick={() => setConfirmPurge(true)}
-                  disabled={isProcessing}
-                  className={ui.cx(ui.btn, ui.danger)}
-                >
-                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    <line x1="10" y1="11" x2="10" y2="17" />
-                    <line x1="14" y1="11" x2="14" y2="17" />
-                  </svg>
-                  <span>Purge All Seed Data from Database</span>
-                </button>
-              </div>
-            ) : (
-              <div className="rounded-xl border space-y-3 p-3.5 bg-red-950/20 border-red-500/30">
-                <div className="text-xs font-bold text-red-400 flex items-center gap-1.5 uppercase">
-                  <span>Confirm Complete Database Purge:</span>
-                </div>
-                <p className="text-xs text-ink-dim leading-relaxed font-sans">
-                  This will permanently delete all {totalCount} product records and {status?.votesCount ?? 0} votes from the PostgreSQL database.
-                </p>
-                <div className="flex items-center gap-3 pt-1">
-                  <button
-                    onClick={handlePurge}
-                    disabled={isProcessing}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
-                  >
-                    <span>{isProcessing ? "Purging..." : "Yes, Wipe All Seed Data Now"}</span>
-                  </button>
-                  <button
-                    onClick={() => setConfirmPurge(false)}
-                    disabled={isProcessing}
-                    className={ui.cx(ui.btn, ui.secondary)}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      <DemoContent onChanged={refreshStatus} />
     </div>
   );
 }

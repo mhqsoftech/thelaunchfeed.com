@@ -11,12 +11,12 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "OAI-SearchBot",
         allow: "/",
-        disallow: ["/admin", "/api/", "/handler/", "/login", "/profile", "/go/"],
+        disallow: ["/admin", "/api/", "/handler/", "/login", "/profile", "/go/", "/r/"],
       },
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/api/", "/handler/", "/login", "/profile", "/go/"],
+        disallow: ["/admin", "/api/", "/handler/", "/login", "/profile", "/go/", "/r/"],
       },
     ],
     sitemap: `${APP_URL}/sitemap.xml`,

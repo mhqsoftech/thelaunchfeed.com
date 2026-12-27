@@ -4,7 +4,6 @@ import { getPublicSlots, getSlotsCacheVersion } from "@/lib/queries/slots";
 import { getFoundersCacheVersion, getTopFounders } from "@/lib/queries/founders";
 
 import { getCategoriesWithCounts } from "@/lib/queries/categories";
-import { getDirectoryEmbeds } from "@/app/actions/directoryEmbeds";
 import { heartbeat } from "@/lib/jobs";
 
 export const dynamic = "force-dynamic";
@@ -58,7 +57,6 @@ export async function GET() {
       monthlyProducts,
       categories,
       topFounders,
-      directoryEmbeds,
     ] = await Promise.all([
       getPublicSlots("FEATURED").catch(() => []),
       getPublicSlots("ROTATING").catch(() => []),
@@ -100,7 +98,6 @@ export async function GET() {
       // All categories with live product counts for right rail
       getCategoriesWithCounts().catch(() => []),
       getTopFounders(50).catch(() => []),
-      getDirectoryEmbeds(),
     ]);
 
     // Organic fallback cards also go to the maker's real website.
@@ -148,7 +145,6 @@ export async function GET() {
       topFounders: topFounders.slice(0, 25).map(({ id, username, name, image, totalVotes, productsCount }) => ({
         id, username, name, image, totalVotes, productsCount,
       })),
-      directoryEmbeds,
     };
 
     layoutServerCache = { timestamp: Date.now(), slotsVersion: slotsVersionAtStart, foundersVersion, data: responseData };
@@ -168,7 +164,6 @@ export async function GET() {
         monthlyProducts: [],
         categories: [],
         topFounders: [],
-        directoryEmbeds: [],
       },
       { status: 200 }
     );

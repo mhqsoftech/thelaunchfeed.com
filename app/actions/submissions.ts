@@ -1,5 +1,6 @@
 "use server";
 
+import { reviewFlags } from "@/lib/review-flags";
 import { revalidatePath } from "next/cache";
 import { revalidateBoards } from "@/lib/revalidate-boards";
 import { z } from "zod";
@@ -552,7 +553,7 @@ export async function publishAllScheduledSubmissions(): Promise<{ count: number 
 
   const scheduled = await prisma.submission.findMany({
     where: { status: "SCHEDULED" },
-    select: { id: true, name: true },
+    select: { id: true, name: true, tagline: true, description: true, tags: true },
     orderBy: { scheduledFor: "asc" },
   });
 
@@ -562,6 +563,8 @@ export async function publishAllScheduledSubmissions(): Promise<{ count: number 
 
   let successCount = 0;
   for (const s of scheduled) {
+    // Flagged submissions need their own decision, not a bulk one.
+    if (reviewFlags(s).length > 0) continue;
     try {
       await publishSubmissionNow(s.id);
       successCount++;

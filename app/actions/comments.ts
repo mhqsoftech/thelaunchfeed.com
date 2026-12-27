@@ -50,6 +50,8 @@ export async function listCommentsForSlug(productSlug: string) {
     where: {
       product: { slug: normSlug },
       isDeleted: false,
+      // A demo account an admin has hidden (app/actions/seed.ts).
+      NOT: { user: { isSeed: true, isProfilePublic: false } },
     },
     orderBy: { createdAt: "asc" },
     select: {

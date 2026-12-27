@@ -18,9 +18,14 @@ export const RAIL_MAX_ITEMS = 10;
 /** Marks a purchase an admin booked for free (FeaturedPurchase.details.free). */
 export const RAIL_ADMIN_FREE = "admin";
 
-/** True for a free admin booking: nothing was charged, so it isn't revenue. */
-export function isFreeAdminPurchase(purchase: { details?: unknown } | null | undefined) {
-  return (purchase?.details as { free?: unknown } | null | undefined)?.free === RAIL_ADMIN_FREE;
+/** Marks a purchase paid for with a referral credit. */
+export const RAIL_REFERRAL_FREE = "referral";
+export type RailFreeReason = typeof RAIL_ADMIN_FREE | typeof RAIL_REFERRAL_FREE;
+
+/** Why a booking was free, or null when it was paid. Free ones aren't revenue. */
+export function freePurchaseReason(purchase: { details?: unknown } | null | undefined): RailFreeReason | null {
+  const free = (purchase?.details as { free?: unknown } | null | undefined)?.free;
+  return free === RAIL_ADMIN_FREE || free === RAIL_REFERRAL_FREE ? free : null;
 }
 
 /**

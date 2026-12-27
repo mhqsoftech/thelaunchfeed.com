@@ -52,6 +52,8 @@ model User {
   directoryOrders    DirectoryOrder[]
   emailsAsRecipient  EmailLog[]          @relation("EmailRecipient")
   flagsRaised        CommentFlag[]       @relation("FlagRaiser")
+  referralsMade      Referral[]          @relation("ReferralsMade")
+  referredBy         Referral?           @relation("ReferredBy")
 
   @@index([username])
   @@index([isProfilePublic])
@@ -833,4 +835,44 @@ model DirectoryEvent {
   createdAt  DateTime       @default(now())
 
   @@index([taskId, createdAt])
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// NEWSLETTER  ·  double opt-in. Only ACTIVE rows get the weekly email. `token`
+// is the secret in the confirm and unsubscribe links.
+// ──────────────────────────────────────────────────────────────────────────────
+
+model NewsletterSubscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  token          String    @unique
+  status         String    @default("PENDING") // PENDING | ACTIVE | UNSUBSCRIBED
+  source         String    @default("site")
+  requestedAt    DateTime  @default(now())
+  confirmedAt    DateTime?
+  unsubscribedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status])
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// REFERRALS  ·  one row per founder who signed up through someone's link. It is
+// worth one free 3-day Spotlight once their first launch goes live
+// (qualifiedAt) and is spent when redeemedAt is set.
+// ──────────────────────────────────────────────────────────────────────────────
+
+model Referral {
+  id          String    @id @default(cuid())
+  referrerId  String
+  referredId  String    @unique
+  createdAt   DateTime  @default(now())
+  qualifiedAt DateTime?
+  redeemedAt  DateTime?
+  purchaseId  String?
+
+  referrer User @relation("ReferralsMade", fields: [referrerId], references: [id], onDelete: Cascade)
+  referred User @relation("ReferredBy", fields: [referredId], references: [id], onDelete: Cascade)
+
+  @@index([referrerId])
 }

@@ -85,8 +85,8 @@ export interface EmailContent {
   outro?: string[];
   /** Why the recipient got this email (footer). */
   reason: string;
-  /** Show the unsubscribe link (non-essential mail only). */
-  unsubscribe?: boolean;
+  /** Show the unsubscribe link (non-essential mail only): a URL, or true for the support mailbox. */
+  unsubscribe?: boolean | string;
   /** Show the community channel links in the footer. */
   community?: boolean;
 }
@@ -120,7 +120,8 @@ function toneColor(t: Tone | undefined) {
   return t === "verified" ? C.verified : t === "neutral" ? C.dim : C.signal;
 }
 
-function unsubscribeUrl() {
+function unsubscribeUrl(target: true | string) {
+  if (typeof target === "string") return absUrl(target);
   return `mailto:${SUPPORT_EMAIL}?subject=Unsubscribe`;
 }
 
@@ -281,7 +282,7 @@ function renderHtml(c: EmailContent): string {
     footerLink("thelaunchfeed.com", "/"),
     footerLink("Account settings", "/profile"),
     `<a href="mailto:${SUPPORT_EMAIL}" class="tlf-dim" style="color:${C.dim};text-decoration:underline;">${SUPPORT_EMAIL}</a>`,
-    ...(c.unsubscribe ? [footerLink("Unsubscribe", unsubscribeUrl())] : []),
+    ...(c.unsubscribe ? [footerLink("Unsubscribe", unsubscribeUrl(c.unsubscribe))] : []),
   ].join(dot);
   const community = c.community
     ? `<p class="tlf-faint" style="margin:0 0 8px;font-family:${SANS};font-size:12px;line-height:18px;color:${C.faint};">Join the community: ${COMMUNITY_LINKS.map((l) => footerLink(l.label, l.url)).join(dot)}</p>`
@@ -396,7 +397,8 @@ function renderText(c: EmailContent): string {
   out.push("--", c.reason);
   if (c.community) out.push(`Community: ${COMMUNITY_LINKS.map((l) => `${l.label} ${l.url}`).join(" | ")}`);
   out.push(`${absUrl("/")} | Account settings: ${absUrl("/profile")} | ${SUPPORT_EMAIL}`);
-  if (c.unsubscribe) out.push(`Unsubscribe: reply with "unsubscribe" or email ${SUPPORT_EMAIL}`);
+  if (typeof c.unsubscribe === "string") out.push(`Unsubscribe: ${absUrl(c.unsubscribe)}`);
+  else if (c.unsubscribe) out.push(`Unsubscribe: reply with "unsubscribe" or email ${SUPPORT_EMAIL}`);
   return out.join("\n");
 }
 

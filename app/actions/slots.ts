@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import type { SlotPosition } from "@prisma/client";
-import { isFreeAdminPurchase } from "@/lib/rail-spotlight-shared";
+import { freePurchaseReason } from "@/lib/rail-spotlight-shared";
 import { uploadToNeonStorage, parseDataUri } from "@/lib/storage";
 
 export type UISlot = {
@@ -91,7 +91,7 @@ export async function listSlots(position: SlotPosition): Promise<UISlot[]> {
                 100 /
                 Math.max(1, ((s.purchase?.details as { items?: unknown[] } | null)?.items ?? []).length || 1)
           ),
-          free: isFreeAdminPurchase(s.purchase),
+          free: !!freePurchaseReason(s.purchase),
           expiresAt: s.endsAt?.toISOString() ?? null,
         },
       };

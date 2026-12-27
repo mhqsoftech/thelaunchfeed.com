@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export default function TermsOfServicePage() {
-  const lastUpdated = "August 16, 2026";
+  const lastUpdated = "December 27, 2026";
   const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com").replace(/\/+$/, "");
   const jsonLd = {
     "@context": "https://schema.org",
@@ -113,7 +113,8 @@ export default function TermsOfServicePage() {
           <ul className="list-disc pl-4 sm:pl-5 space-y-2">
             <li>Engage in coordinated voting rings, botting, fake account generation, or vote buying.</li>
             <li>Submit malicious, misleading, deceptive, or infringing software products.</li>
-            <li>Attempt to tamper with daily, weekly, monthly, or yearly leaderboard score algorithms.</li>
+            <li>Submit tools built to fake activity or manipulate markets, such as trading-volume or bump bots, follower and upvote bots, or fake-review services.</li>
+            <li>Attempt to tamper with weekly, monthly, or yearly leaderboard score algorithms.</li>
             <li>Post abusive, discriminatory, or unsolicited commercial messages in community comment sections.</li>
           </ul>
           <p className="text-xs text-ink-faint bg-surface/40 p-2.5 border border-hairline rounded-lg">

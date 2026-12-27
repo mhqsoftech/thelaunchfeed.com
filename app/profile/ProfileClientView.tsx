@@ -29,6 +29,7 @@ import {
 } from "@/app/lib/revenueTelemetrySDK";
 import EmbeddableAwardWidget from "@/app/components/EmbeddableAwardWidget";
 import { VisitorsSentCard } from "@/components/profile/VisitorsSentCard";
+import { ReferralCard } from "@/components/profile/ReferralCard";
 import { getMyVisitorStats } from "@/app/actions/outbound";
 import type { VisitorStats } from "@/lib/outbound/stats";
 import SubmitClientView from "@/app/submit/SubmitClientView";
@@ -1320,6 +1321,11 @@ export default function ProfileClientView({
                           {!isNotLive && (
                             <VisitorsSentCard stats={visitorStats[String(p.id)]} loading={loadingVisitorStats} />
                           )}
+                          {!isNotLive && p.slug && (
+                            <Link href={`/product/${p.slug}/results`} className="inline-block text-sm font-medium text-signal hover:underline">
+                              Share your launch results
+                            </Link>
+                          )}
 
                           {/* Award Badges, Edit Details & Embed Trigger */}
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-hairline/60">
@@ -1620,6 +1626,7 @@ export default function ProfileClientView({
                   })}
                 </div>
                 </div>
+                <ReferralCard />
               </div>
             )}
 

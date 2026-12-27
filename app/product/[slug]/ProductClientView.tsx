@@ -166,7 +166,7 @@ export function Revenue(props: React.ComponentProps<typeof VerifiedRevenueChart>
 }
 
 export function FounderTools({ product, eligibleAwards }: {
-  product: { ownerId: string; name: string; votes: number; revenue: string };
+  product: { ownerId: string; slug: string; name: string; votes: number; revenue: string };
   eligibleAwards: ProductAward[];
 }) {
   if (useSession()?.id !== product.ownerId) return null;
@@ -187,6 +187,9 @@ export function FounderTools({ product, eligibleAwards }: {
               </Link>
               <Link href="/pricing" className="inline-flex h-10 items-center rounded-full border border-hairline px-4 text-sm font-medium text-ink hover:bg-surface">
                 See pricing
+              </Link>
+              <Link href={`/product/${product.slug}/results`} className="inline-flex h-10 items-center rounded-full border border-hairline px-4 text-sm font-medium text-ink hover:bg-surface">
+                Share your results
               </Link>
             </div>
           </div>

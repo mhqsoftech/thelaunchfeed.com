@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     "launch saas",
     "submit ai tool",
     "startup directory",
-    "daily product leaderboard",
+    "weekly product leaderboard",
     "verified mrr",
     "indie hacker launch",
   ],

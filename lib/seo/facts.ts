@@ -38,7 +38,7 @@ export const REVENUE_PROVIDERS = [
 export const SPOTLIGHT_PRICE = `$${RAIL_PRICE_PER_BLOCK_CENTS / 100} per product for ${RAIL_DAYS_PER_BLOCK} days`;
 
 export const ANSWER_SUMMARY =
-  `The Launch Feed is a free daily launch board for new software, SaaS and AI products. A new batch goes live every day at ${LAUNCH_TIME_IST} (${LAUNCH_TIME_UTC}), the maker community upvotes for 24 hours, and the top three are kept in the daily hall of fame. Launches also rank on weekly, monthly, yearly and all-time boards.`;
+  `The Launch Feed is a free daily launch board for new software, SaaS and AI products. A new batch goes live every day at ${LAUNCH_TIME_IST} (${LAUNCH_TIME_UTC}), the maker community upvotes, and launches are ranked by upvotes on weekly, monthly, yearly and all-time boards. The top three of each week and month are recorded and announced.`;
 
 export const FREE_LAUNCH_RULES =
   `A free launch costs nothing. Before it goes live you add our badge to your website and upvote ${FREE_LAUNCH_UPVOTES} other new launches.`;
@@ -64,12 +64,12 @@ export const FAQ_BACKLINK: Faq = {
 
 export const FAQ_LAUNCH_TIME: Faq = {
   q: "When do launches go live?",
-  a: `Every day at ${LAUNCH_TIME_IST}, which is ${LAUNCH_TIME_UTC}. You pick the launch day when you submit. Voting runs for 24 hours, then the day's top three are frozen into the hall of fame.`,
+  a: `Every day at ${LAUNCH_TIME_IST}, which is ${LAUNCH_TIME_UTC}. You pick the launch day when you submit. Upvotes count toward that week's and month's boards, and the top three of each are recorded when the week or month closes.`,
 };
 
 export const FAQ_PH_ALTERNATIVE: Faq = {
   q: "Is The Launch Feed a Product Hunt alternative?",
-  a: "Yes. It works the same basic way: makers post a product, the community upvotes, and the best launches rank on a daily board. You can launch here for free, on a different daily clock, and keep a permanent product page with a link to your site. Many makers launch in several places, so you don't have to pick one.",
+  a: "Yes. It works the same basic way: makers post a product, the community upvotes, and the best launches rank on a weekly board. You can launch here for free, on any day, and keep a permanent product page with a link to your site. Many makers launch in several places, so you don't have to pick one.",
   link: { href: "/product-hunt-alternative", label: "How it compares" },
 };
 
@@ -86,7 +86,7 @@ export const FAQ_REVENUE: Faq = {
 
 export const FAQ_BADGES: Faq = {
   q: "What do the top three launches get?",
-  a: "The top three of each day, week, month and year earn winner badges you can embed on your site or GitHub README. Every product also gets a live ranking badge that updates as it climbs.",
+  a: "The top three of each week, month and year earn winner badges you can embed on your site or GitHub README. Every product also gets a live ranking badge that updates as it climbs.",
   link: { href: "/badges", label: "See winner badges" },
 };
 
@@ -127,5 +127,5 @@ export const faqPageNode = (url: string, faqs: Faq[]) => ({
 });
 
 /** Last content review of the landing pages; bump when their copy changes. */
-export const CONTENT_UPDATED_ISO = "2026-11-05";
-export const CONTENT_UPDATED_LABEL = "November 5, 2026";
+export const CONTENT_UPDATED_ISO = "2026-12-27";
+export const CONTENT_UPDATED_LABEL = "December 27, 2026";

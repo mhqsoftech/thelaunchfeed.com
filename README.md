@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://thelaunchfeed.com">
-  <img src=".github/assets/banner.png" alt="The Launch Feed — the daily leaderboard for new software & AI" width="100%" />
+  <img src=".github/assets/banner.png" alt="The Launch Feed — the leaderboard for new software & AI" width="100%" />
 </a>
 
 <h3>Ship. Vote. Rise.</h3>
@@ -48,7 +48,7 @@
 
 ## What it is
 
-**The Launch Feed** is a product-launch platform for indie makers. Every day at **6:00 AM IST (00:30 UTC)** a new batch of software, SaaS and AI products goes live. The community upvotes, comments and saves, and products climb the **daily, weekly, monthly, yearly and all-time** leaderboards. Winners earn embeddable badges, and every listing links back to the maker's site.
+**The Launch Feed** is a product-launch platform for indie makers. Every day at **6:00 AM IST (00:30 UTC)** a new batch of software, SaaS and AI products goes live. The community upvotes, comments and saves, and products climb the **weekly, monthly, yearly and all-time** leaderboards. Winners earn embeddable badges, and every listing links back to the maker's site.
 
 ## Features
 
@@ -56,7 +56,7 @@
 |---|---|
 | 🚀 **Launch queue** | Submit a product, pick a slot, and it publishes automatically at the next daily batch. Drafts, edits and resubmission after rejection are built in. |
 | 🆓 **Free or paid launches** | Free launches need the Launch Feed badge on your site plus upvotes on 3 new launches. $5 / $10 launches skip that and add a 30-day Featured / Spotlight placement. |
-| 🏆 **Leaderboards & awards** | Daily, weekly, monthly, yearly and all-time boards, with award badges for top finishers. |
+| 🏆 **Leaderboards & awards** | Weekly, monthly, yearly and all-time boards, with award badges for top finishers. |
 | 🏅 **Embeddable badges** | SVG "Featured on" and award badges with a smart link that resolves to the product page once it is live. |
 | 👤 **Founder profiles** | Public maker pages with products, upvotes and social links, plus a private dashboard for drafts, placements and settings. |
 | 💸 **Verified revenue** | Optional MRR verification through Stripe, Paddle, Lemon Squeezy, Polar, Gumroad or RevenueCat. Provider keys are encrypted at rest. |

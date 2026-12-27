@@ -19,7 +19,7 @@ import { requireUser, getCurrentUser, requireAdmin } from "@/lib/auth";
 import { CredentialError, ProviderUnavailableError, formatUsdMonthly, parseProviderId } from "@/lib/revenue";
 import { connectProvider, linkProductToConnection, providerIdFromEnum } from "@/lib/revenue/store";
 import { ensureRevenueColumns } from "@/lib/jobs/schema";
-import { isFreeAdminPurchase } from "@/lib/rail-spotlight-shared";
+import { freePurchaseReason } from "@/lib/rail-spotlight-shared";
 
 const SaveKeySchema = z.object({
   provider: z.string().min(1),
@@ -319,7 +319,7 @@ export async function getAdminRevenueData(): Promise<AdminRevenueData> {
   });
 
   // 4. Compute stats
-  const paidPurchases = purchases.filter((p) => p.status === "PAID" && !isFreeAdminPurchase(p));
+  const paidPurchases = purchases.filter((p) => p.status === "PAID" && !freePurchaseReason(p));
   const totalPlatformRevenueCents = paidPurchases.reduce((sum, p) => sum + p.amountCents, 0);
   const pendingPayments = purchases.filter((p) => p.status === "PENDING").length;
   const verifiedRevenues = productRevenues.filter((r) => r.isVerified);
@@ -335,7 +335,7 @@ export async function getAdminRevenueData(): Promise<AdminRevenueData> {
       amountCents: p.amountCents,
       currency: p.currency,
       status: p.status,
-      isFree: isFreeAdminPurchase(p),
+      isFree: !!freePurchaseReason(p),
       paymentId: p.stripePaymentIntentId,
       createdAt: p.createdAt.toISOString(),
       slots: p.slots.map((s) => ({
@@ -361,7 +361,7 @@ export async function getAdminRevenueData(): Promise<AdminRevenueData> {
         ownerName: prod?.owner?.name ?? prod?.owner?.username ?? null,
         ownerEmail: prod?.owner?.email ?? null,
         tierName: tierKey === 5 ? "Featured Launch" : "Premium Spotlight",
-        priceFormatted: isFreeAdminPurchase(s.purchase) ? "Free" : tierKey === 5 ? "$5" : "$10",
+        priceFormatted: freePurchaseReason(s.purchase) ? "Free" : tierKey === 5 ? "$5" : "$10",
         startsAt: s.startsAt.toISOString(),
         endsAt: s.endsAt?.toISOString() ?? null,
         daysRemaining,

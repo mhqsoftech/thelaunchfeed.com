@@ -21,7 +21,7 @@
 import { prisma } from "@/lib/db";
 import { getDodoClient, normalizeMakerUrl, sandboxCheckoutEnabled } from "@/lib/dodopayments";
 import { invalidateSlotsCache } from "@/lib/queries/slots";
-import { RAIL_ADMIN_FREE, RAIL_DAYS_PER_BLOCK, railQuote } from "./rail-spotlight-shared";
+import { RAIL_ADMIN_FREE, RAIL_DAYS_PER_BLOCK, railQuote, type RailFreeReason } from "./rail-spotlight-shared";
 
 export {
   RAIL_VISIBLE_SLOTS,
@@ -275,36 +275,46 @@ export async function createRailCheckout({
   return { checkoutUrl: returnUrl.replace("{payment_id}", ""), purchaseId: purchase.id, isSandbox: true, ...quote };
 }
 
-/* ─────────── free admin booking ─────────── */
+/* ─────────── free booking (admin or referral credit) ─────────── */
 
 /**
  * Books the slots without any payment. Callers must have checked that the
- * user is an admin (isAdminUser). The purchase row is kept so the booking
+ * user is an admin (isAdminUser), or claimed one of their referral credits. The purchase row is kept so the booking
  * activates, expires and lists like any other, at $0 and marked as free.
  */
-export async function bookRailSlotsFree({ userId, items, blocks }: { userId: string; items: RailItem[]; blocks: number }) {
+export async function bookRailSlotsFree({
+  userId,
+  items,
+  blocks,
+  free = RAIL_ADMIN_FREE,
+}: {
+  userId: string;
+  items: RailItem[];
+  blocks: number;
+  free?: RailFreeReason;
+}) {
   const quote = railQuote(blocks, items.length);
   const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
   const purchase = await prisma.featuredPurchase.create({
     data: {
-      id: `admin_rail_${suffix}`,
+      id: `${free}_rail_${suffix}`,
       userId,
       // Required and unique, but there is no checkout session. Not the sandbox
       // prefix, so the verify endpoint can never treat it as a paid session.
-      stripeSessionId: `admin_free_${suffix}`,
+      stripeSessionId: `${free}_free_${suffix}`,
       amountCents: 0,
       currency: "usd",
       status: "PENDING",
       position: "RAIL",
       days: quote.days,
-      details: { items, free: RAIL_ADMIN_FREE },
+      details: { items, free },
     },
   });
 
   const slots = await activateRailSlot(purchase.id);
   if (slots.length === 0) {
     await prisma.featuredPurchase.update({ where: { id: purchase.id }, data: { status: "FAILED" } });
-    throw new Error("Free admin booking created no slots");
+    throw new Error("Free booking created no slots");
   }
   return { purchaseId: purchase.id, slots };
 }

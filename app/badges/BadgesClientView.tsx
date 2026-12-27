@@ -163,7 +163,7 @@ const THEMES: { id: BadgeThemeId; label: string; tone: string }[] = [
 
 export default function BadgesClientView({
   initialProduct = "my-product",
-  initialAward = "daily_1",
+  initialAward = "weekly_1",
   eligibleAwardIds,
   isProductSpecific = false,
   productName,
@@ -174,7 +174,8 @@ export default function BadgesClientView({
   // Filter available tiers to ONLY those earned by the product if eligibleAwardIds are specified
   const availableTiers = React.useMemo(() => {
     if (!eligibleAwardIds || eligibleAwardIds.length === 0) {
-      return BADGE_TIERS;
+      // Daily rankings are retired: past winners keep theirs, nobody new can earn one.
+      return BADGE_TIERS.filter((t) => t.category !== "daily");
     }
     const set = new Set(eligibleAwardIds);
     if (set.has("pod")) set.add("daily_1");
@@ -188,9 +189,6 @@ export default function BadgesClientView({
   const displayedTiers = React.useMemo(() => {
     if (activeCategory === "all" || isProductSpecific) {
       return availableTiers;
-    }
-    if (activeCategory === "daily") {
-      return availableTiers.filter((t) => t.category === "daily");
     }
     if (activeCategory === "weekly") {
       return availableTiers.filter((t) => t.category === "weekly");
@@ -330,7 +328,7 @@ export function LaunchFeedBadge() {
         <p className="text-xs sm:text-sm text-ink-dim max-w-2xl leading-relaxed">
           {isProductSpecific
             ? `Displaying official embeddable badges and trophies unlocked by ${productName || productInput}. Select any earned award tier below to generate live embed codes or download vector SVG assets.`
-            : "Embed live vector SVG badges into your landing page, GitHub README, or product documentation. Badges update dynamically with your live votes, daily/weekly/monthly rank, and verified revenue telemetry."}
+            : "Embed live vector SVG badges into your landing page, GitHub README, or product documentation. Badges update dynamically with your live votes, weekly/monthly rank, and verified revenue telemetry."}
         </p>
 
         {/* Earned Awards Notice (non-product generic view) */}
@@ -369,7 +367,6 @@ export function LaunchFeedBadge() {
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 text-[10px] font-mono">
               {[
                 { id: "all", label: "All" },
-                { id: "daily", label: "Daily" },
                 { id: "weekly", label: "Weekly" },
                 { id: "monthly", label: "Monthly" },
                 { id: "champions", label: "Champions" },

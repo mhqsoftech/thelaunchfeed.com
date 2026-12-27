@@ -2402,7 +2402,7 @@ export default function SubmitClientView({
                 </span>
               </div>
               <p className="text-xs text-ink-dim leading-relaxed">
-                Launch your software tool on the daily leaderboard with full 360-degree product intelligence, architecture specs, founder story, and revenue transparency. Submissions are queued for the upcoming <LaunchTime showIst /> daily release.
+                Launch your software tool on the weekly leaderboard with full 360-degree product intelligence, architecture specs, founder story, and revenue transparency. Submissions are queued for the upcoming <LaunchTime showIst /> daily release.
               </p>
             </div>
 
@@ -3777,7 +3777,7 @@ export default function SubmitClientView({
                       name: "Free launch",
                       tag: "Community",
                       perks: [
-                        "Live on the daily board at 6:00 AM IST",
+                        "Live on the board at 6:00 AM IST",
                         "Permanent product page + founder profile",
                         "Launch announcement on our social channels",
                         "Winner badges if you finish top 3",

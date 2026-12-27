@@ -47,7 +47,7 @@ const CHECKS: Array<{ q: string; a: string }> = [
   { q: "Is the link to my site dofollow?", a: "Yes on paid launches. Free launches keep the dofollow link while our badge stays on your site." },
   { q: "Does ranking last past launch day?", a: "Yes. Launches also compete on the weekly, monthly, yearly and all-time boards." },
   { q: "Can I show real traction?", a: `Optionally. Connect a read-only key from one of ${REVENUE_PROVIDERS.length} payment providers to show verified revenue.` },
-  { q: "What do winners get?", a: "The top three of each day, week, month and year earn badges you can embed on your site or README." },
+  { q: "What do winners get?", a: "The top three of each week, month and year earn badges you can embed on your site or README." },
   { q: "Can I pay for more visibility?", a: `Yes: 30 days in the Featured ticker for $5, plus the Spotlight rail for $10, or the sidebar Spotlight alone at ${SPOTLIGHT_PRICE}.` },
   { q: "Can AI search tools read it?", a: "Every page has structured data, and /llms.txt lists live products in plain text for AI assistants." },
 ];
@@ -55,7 +55,7 @@ const CHECKS: Array<{ q: string; a: string }> = [
 const FAQS: Faq[] = [
   {
     q: "What is the best free Product Hunt alternative?",
-    a: `It depends on your audience, and most makers launch in more than one place. The Launch Feed is a good free option if you want a daily upvote board, a permanent product page with a link to your site, and winner badges. A free launch only asks you to add our badge and upvote ${FREE_LAUNCH_UPVOTES} other launches.`,
+    a: `It depends on your audience, and most makers launch in more than one place. The Launch Feed is a good free option if you want an upvote board with new launches every day, a permanent product page with a link to your site, and winner badges. A free launch only asks you to add our badge and upvote ${FREE_LAUNCH_UPVOTES} other launches.`,
   },
   {
     q: "Can I launch on Product Hunt and The Launch Feed?",
@@ -98,7 +98,7 @@ export default function ProductHuntAlternativePage() {
           </p>
           <p className="mt-4 text-[15px] leading-relaxed text-ink-dim max-w-3xl">
             <strong className="text-ink font-semibold">
-              The Launch Feed is a free place to launch software, SaaS and AI products on a daily upvote board.
+              The Launch Feed is a free place to launch software, SaaS and AI products with new launches every day and boards ranked by upvotes.
             </strong>{" "}
             {withLaunchTime(
               `Like Product Hunt, makers post a product and the community upvotes it. Here, a new batch goes live every day at ${LAUNCH_TIME_IST} (${LAUNCH_TIME_UTC}), a free launch only asks you to add our badge and upvote ${FREE_LAUNCH_UPVOTES} other launches, and every product keeps a permanent page that links to its website.`,
@@ -150,7 +150,7 @@ export default function ProductHuntAlternativePage() {
           </p>
           <ol className="mt-5 grid gap-4 md:grid-cols-3">
             {[
-              { t: "Launch here first", d: `Go live at ${LAUNCH_TIME_IST}, collect early upvotes and comments, and earn a winner badge if you place in the top three.` },
+              { t: "Launch here first", d: `Go live at ${LAUNCH_TIME_IST}, collect early upvotes and comments, and earn a winner badge if you place in the top three of the week or month.` },
               { t: "Tighten your pitch", d: "Use what people asked and praised to sharpen your tagline, screenshots and first comment." },
               { t: "Launch everywhere else", d: "Take the improved launch to other boards and communities, and link to your Launch Feed page as social proof." },
             ].map((s, i) => (

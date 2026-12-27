@@ -153,10 +153,12 @@ export default function PrivacyPolicyPage() {
             <span>03. How We Use Your Information</span>
           </h2>
           <ul className="list-disc pl-4 sm:pl-5 space-y-2">
-            <li>To publish and display your software products on daily, weekly, monthly, and yearly leaderboards.</li>
+            <li>To publish and display your software products on weekly, monthly, and yearly leaderboards.</li>
             <li>To schedule and execute the automated 6:00 AM IST (00:30 UTC) daily drop queue.</li>
             <li>To broadcast launches across official 𝕏, Telegram, and WhatsApp channels.</li>
             <li>To generate public machine-readable AI feeds at <code className="px-1.5 py-0.5 border border-hairline bg-surface text-signal font-mono text-xs rounded-lg">/llms.txt</code> for search engines and LLM crawlers.</li>
+            <li>To send the weekly newsletter to people who asked for it and confirmed their email address. Every issue has an unsubscribe link.</li>
+            <li>To credit the founder whose referral link you signed up through.</li>
             <li>To prevent vote manipulation, spam submissions, and malicious activity.</li>
           </ul>
         </section>
@@ -215,12 +217,18 @@ export default function PrivacyPolicyPage() {
                   <td className="p-2 sm:p-2.5 text-verified font-bold">Functional</td>
                 </tr>
                 <tr className="bg-surface/20">
+                  <td className="p-2 sm:p-2.5 font-bold text-ink">Referral</td>
+                  <td className="p-2 sm:p-2.5 text-signal">tlf.ref</td>
+                  <td className="p-2 sm:p-2.5 font-sans text-ink-dim">Set only when you open a founder&apos;s referral link. Remembers who referred you for 30 days</td>
+                  <td className="p-2 sm:p-2.5 text-verified font-bold">Functional</td>
+                </tr>
+                <tr className="bg-void">
                   <td className="p-2 sm:p-2.5 font-bold text-ink">Analytics</td>
                   <td className="p-2 sm:p-2.5 text-signal">_ga, _ga_* (Google)</td>
                   <td className="p-2 sm:p-2.5 font-sans text-ink-dim">Measures pageviews, bounce rates, and traffic referrals</td>
                   <td className="p-2 sm:p-2.5 text-signal font-bold">Optional (regional defaults)</td>
                 </tr>
-                <tr className="bg-void">
+                <tr className="bg-surface/20">
                   <td className="p-2 sm:p-2.5 font-bold text-ink">Heatmaps</td>
                   <td className="p-2 sm:p-2.5 text-signal">_clck, _clsk (Clarity)</td>
                   <td className="p-2 sm:p-2.5 font-sans text-ink-dim">Anonymous scroll and click telemetry to optimize UX</td>
