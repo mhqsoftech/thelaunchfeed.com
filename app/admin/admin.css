@@ -100,3 +100,6 @@ body:has(.admin-workspace) *::-webkit-scrollbar {
   .admin-content table td { padding-block: .65rem; }
   .admin-content :is(.overflow-x-auto, .overflow-auto) { overscroll-behavior-inline: contain; }
 }
+
+/* Another section is opening: see HIDE_OVERVIEW in AdminClientView. */
+[data-admin-switching] .admin-workspace #main > * { visibility: hidden; }

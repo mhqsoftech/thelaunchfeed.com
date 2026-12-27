@@ -7,6 +7,7 @@ import CookieConsentBanner from "./components/CookieConsentBanner";
 import AnalyticsScripts from "./components/AnalyticsScripts";
 import WebVitals from "./components/WebVitals";
 import { RoutePathProvider } from "@/lib/use-route-path";
+import { dashboards } from "@/lib/dashboard-urls";
 import { organizationNode, websiteNode } from "@/lib/seo/schema";
 import "./globals.css";
 
@@ -120,6 +121,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             }),
           }}
         />
+        {dashboards.speculationRules && (
+          <script type="speculationrules" dangerouslySetInnerHTML={{ __html: dashboards.speculationRules }} />
+        )}
         <SessionBridge />
         <AnalyticsScripts />
         <WebVitals />

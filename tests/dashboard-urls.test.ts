@@ -95,3 +95,16 @@ test("a new sign-in drops the main-site-only cookie, and sign-out clears both", 
   assert.equal(expiredSessionCookies("thelaunchfeed.com").filter((c) => c.includes("Domain=thelaunchfeed.com") && c.includes("Max-Age=0")).length, 4);
   assert.deepEqual(sharedSessionCookies(null, "thelaunchfeed.com"), []);
 });
+
+test("the user dashboard can be prepared on hover, admin only downloaded", async () => {
+  const { dashboardUrls } = await import("../lib/dashboard-urls");
+  const rules = JSON.parse(dashboardUrls("https://thelaunchfeed.com").speculationRules!);
+  assert.equal(rules.prerender[0].where.href_matches, "https://thelaunchfeed.com/profile*");
+  assert.equal(rules.prefetch[0].where.href_matches, "https://thelaunchfeed.com/admin*");
+  assert.equal(dashboardUrls("http://localhost:3000").speculationRules, null);
+
+  const send = await load();
+  const mode = (url: string) => send(url).headers.get("supports-loading-mode");
+  assert.equal(mode("https://user.thelaunchfeed.com/"), "credentialed-prerender");
+  assert.equal(mode("https://admin.thelaunchfeed.com/"), null);
+});

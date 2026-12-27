@@ -5,7 +5,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/ui/SiteLink";
 import { dashboards, siteUrl } from "@/lib/dashboard-urls";
-import { LaunchFeedLoader } from "@/components/ui/LaunchFeedLoader";
 import { useRouter } from "next/navigation";
 import MainLayoutShell from "@/app/MainLayoutShell";
 import {
@@ -35,30 +34,27 @@ import { ReferralCard } from "@/components/profile/ReferralCard";
 import { getMyVisitorStats } from "@/app/actions/outbound";
 import type { VisitorStats } from "@/lib/outbound/stats";
 import SubmitClientView from "@/app/submit/SubmitClientView";
+import type { ProfileTab } from "./tabs";
 
 /* ─────────────────────────────────────────────────
    ProfileClientView — Founder Dashboard & Profile
    ───────────────────────────────────────────────── */
 export default function ProfileClientView({
-  initialProducts = [],
-  initialSavedProducts = [],
-  initialUpvotedProducts = [],
-  isAdmin: initialIsAdmin = false,
-  username,
+  initial,
+  initialTab,
 }: {
-  initialProducts?: MyProduct[];
-  initialSavedProducts?: InteractionProduct[];
-  initialUpvotedProducts?: InteractionProduct[];
-  isAdmin?: boolean;
-  /** Who is signed in, known here before the browser has loaded the session. */
-  username?: string;
+  /** Loaded with the page, so the dashboard shows without another request. Null when signed out. */
+  initial: {
+    session: UserSession;
+    products: MyProduct[];
+    saved: InteractionProduct[];
+    upvoted: InteractionProduct[];
+  } | null;
+  initialTab: ProfileTab;
 }) {
-  const [session, setSession] = useState<UserSession | null>(null);
-  const [signedOut, setSignedOut] = useState(false);
-  const isAdmin = initialIsAdmin || session?.role === "admin";
-  const [activeTab, setActiveTab] = useState<
-    "products" | "subscriptions" | "saved" | "settings"
-  >("products");
+  const [session, setSession] = useState<UserSession | null>(initial?.session ?? null);
+  const isAdmin = session?.role === "admin";
+  const [activeTab, setActiveTab] = useState<ProfileTab>(initialTab);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [previewData, setPreviewData] = useState<{
     view: any;
@@ -299,12 +295,12 @@ export default function ProfileClientView({
   const [confirmedReadOnly, setConfirmedReadOnly] = useState(false);
 
   /* Product Detail Editing States */
-  const [productsList, setProductsList] = useState<any[]>(() => initialProducts);
-  const [loadingProducts, setLoadingProducts] = useState(initialProducts.length === 0);
-  const [savedProductsState, setSavedProductsState] = useState<InteractionProduct[]>(() => initialSavedProducts);
-  const [upvotedProductsState, setUpvotedProductsState] = useState<InteractionProduct[]>(() => initialUpvotedProducts);
-  const [loadingSaved, setLoadingSaved] = useState(initialSavedProducts.length === 0);
-  const [loadingUpvoted, setLoadingUpvoted] = useState(initialUpvotedProducts.length === 0);
+  const [productsList, setProductsList] = useState<any[]>(initial?.products ?? []);
+  const [loadingProducts, setLoadingProducts] = useState(!initial);
+  const [savedProductsState, setSavedProductsState] = useState<InteractionProduct[]>(initial?.saved ?? []);
+  const [upvotedProductsState, setUpvotedProductsState] = useState<InteractionProduct[]>(initial?.upvoted ?? []);
+  const [loadingSaved, setLoadingSaved] = useState(!initial);
+  const [loadingUpvoted, setLoadingUpvoted] = useState(!initial);
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
   const [productSaveSuccess, setProductSaveSuccess] = useState(false);
 
@@ -365,10 +361,6 @@ export default function ProfileClientView({
   useEffect(() => {
     if (typeof window !== "undefined") {
       const urlParams = new URLSearchParams(window.location.search);
-      const tabParam = urlParams.get("tab");
-      if (tabParam === "subscriptions" || tabParam === "saved" || tabParam === "settings" || tabParam === "products") {
-        setActiveTab(tabParam as any);
-      }
       const notice = urlParams.get("notice");
       if (notice === "queued" || notice === "draft" || notice === "paid" || notice === "unpaid") {
         setSubmitNotice(notice);
@@ -528,22 +520,18 @@ export default function ProfileClientView({
   };
 
   useEffect(() => {
-    const current = getStoredSession();
-    if (current) {
-      setSession(current);
-      seedFormOnce(current);
+    if (initial) {
+      saveSession(initial.session);
+      seedFormOnce(initial.session);
+    } else {
+      // Either signed out or a failed lookup. SessionBridge asks the server
+      // again and reports the answer through authChanged.
+      const current = getStoredSession();
+      if (current) {
+        setSession(current);
+        seedFormOnce(current);
+      }
     }
-    // Always fetch /api/me on mount to refresh fresh saved/upvoted IDs from server
-    fetch("/api/me", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.session) {
-          saveSession(data.session);
-          setSession(data.session);
-          seedFormOnce(data.session);
-        }
-      })
-      .catch(() => {});
 
     const handleAuthChange = (e: Event) => {
       const customEv = e as CustomEvent<UserSession | null>;
@@ -553,7 +541,6 @@ export default function ProfileClientView({
         seedFormOnce(s); // only seeds first time; ignored on every refresh after
       } else {
         setSession(null);
-        setSignedOut(true);
         initializedForSessionId.current = null;
       }
     };
@@ -595,6 +582,7 @@ export default function ProfileClientView({
   }, []);
 
   useEffect(() => {
+    if (session?.id === initial?.session.id) return; // came with the page, or signed out
     let cancelled = false;
     (async () => {
       try {
@@ -613,13 +601,14 @@ export default function ProfileClientView({
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.id]);
 
   const lastSavedIdsKey = useRef<string>(
-    initialSavedProducts.map((p) => p.id).sort().join(",")
+    (initial?.saved ?? []).map((p) => p.id).sort().join(",")
   );
   const lastUpvotedIdsKey = useRef<string>(
-    initialUpvotedProducts.map((p) => p.id).sort().join(",")
+    (initial?.upvoted ?? []).map((p) => p.id).sort().join(",")
   );
 
   const savedIdsJoined = (session?.savedProductIds || []).slice().sort().join(",");
@@ -628,8 +617,8 @@ export default function ProfileClientView({
   // Hydrate the Saved and Upvoted tabs with single batched query & instant deduplication
   useEffect(() => {
     if (!session) {
-      if (initialSavedProducts.length === 0) setSavedProductsState([]);
-      if (initialUpvotedProducts.length === 0) setUpvotedProductsState([]);
+      setSavedProductsState([]);
+      setUpvotedProductsState([]);
       setLoadingSaved(false);
       setLoadingUpvoted(false);
       return;
@@ -715,7 +704,7 @@ export default function ProfileClientView({
   }, [name, session]);
 
   // On the user subdomain the address carries the person's own @name.
-  const handle = session?.handle ?? (username && `@${username}`);
+  const handle = session?.handle;
   useEffect(() => {
     const { host, pathname, search, hash } = window.location;
     if (!handle || dashboards.hostOf(host) !== "user" || pathname === `/${handle}`) return;
@@ -822,16 +811,6 @@ export default function ProfileClientView({
       cancelled = true;
     };
   }, [activeTab, liveProductIdsKey]);
-
-  if (!session && username && !signedOut) {
-    return (
-      <MainLayoutShell>
-        <div className="w-full min-h-[40vh] flex items-center justify-center py-16">
-          <LaunchFeedLoader size={32} label="Loading your dashboard…" />
-        </div>
-      </MainLayoutShell>
-    );
-  }
 
   if (!session) {
     return (
