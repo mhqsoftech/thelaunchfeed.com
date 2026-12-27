@@ -7,6 +7,7 @@ import { siteUrl } from "@/lib/dashboard-urls";
 import dynamic from "next/dynamic";
 import "./admin.css";
 import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
+import { UpvoteCount } from "@/components/ui/UpvoteMark";
 import { LaunchFeedLoader } from "@/components/ui/LaunchFeedLoader";
 import {
   getStoredSession,
@@ -1132,7 +1133,7 @@ function ProductsTab({ query, setQuery }: { query: string; setQuery: (q: string)
                 <td className={ui.td}>
                   <span className={ui.pill()}>{p.category}</span>
                 </td>
-                <td className={ui.cx(ui.td, "tabular-nums text-right font-semibold")}>▲ {p.votes}</td>
+                <td className={ui.cx(ui.td, "tabular-nums text-right font-semibold")}><UpvoteCount count={p.votes} /></td>
                 <td className={ui.cx(ui.td, "text-right")}>
                   <Link
                     href={`/product/${p.slug || slugify(p.name)}`}

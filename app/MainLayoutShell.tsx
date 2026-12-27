@@ -6,6 +6,7 @@ import { useLinkStatus } from "next/link";
 import Link from "@/components/ui/SiteLink";
 import { useRoutePath } from "@/lib/use-route-path";
 import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
+import { UpvoteCount } from "@/components/ui/UpvoteMark";
 import { openCookieSettings } from "./lib/cookieConsent";
 import { RocketIcon, RocketLaunchLink, RocketLauncherFab } from "@/components/ui/RocketLaunch";
 import { useLocalLaunchTime } from "@/components/ui/LaunchTime";
@@ -636,7 +637,7 @@ function ShellContent({
                     <div className="text-sm text-ink-dim truncate">{p.tagline}</div>
                   </div>
                   <span className="hidden sm:inline text-xs px-2 py-1 rounded-full bg-surface text-ink-dim">{p.category}</span>
-                  <span className="text-sm font-mono font-semibold text-ink tabular-nums">▲ {p.votes}</span>
+                  <UpvoteCount count={p.votes} className="text-sm font-mono font-semibold text-ink" />
                 </Link>
               </li>
             ))}
@@ -790,7 +791,7 @@ function ShellContent({
                     <span className={`w-4 text-center font-mono text-[11px] ${i === 0 ? "text-signal font-bold" : "text-ink-faint"}`}>{i + 1}</span>
                     <Avatar src={p.logoUrl} name={p.name} size={24} />
                     <span className="flex-1 min-w-0 text-[13px] text-ink truncate group-hover:text-signal">{p.name}</span>
-                    <span className="font-mono text-[11px] text-ink-faint tabular-nums">▲{p.votes}</span>
+                    <UpvoteCount count={p.votes} className="font-mono text-[11px] text-ink-dim" />
                   </Link>
                 </li>
               ))}
@@ -898,8 +899,8 @@ function ShellContent({
                         <span className="block text-[13px] text-ink truncate group-hover:text-signal">{f.name || f.username}</span>
                         <span className="block text-[11px] text-ink-faint truncate">@{f.username}</span>
                       </span>
-                      <span className="font-mono text-[11px] text-ink-faint tabular-nums">
-                        {f.totalVotes ? `▲${f.totalVotes}` : `${f.productsCount || 0}`}
+                      <span className="font-mono text-[11px] text-ink-dim tabular-nums">
+                        {f.totalVotes ? <UpvoteCount count={f.totalVotes} /> : f.productsCount || 0}
                       </span>
                     </Link>
                   </li>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "@/components/ui/SiteLink";
+import { UpvoteMark } from "@/components/ui/UpvoteMark";
 import { useRouter, usePathname } from "next/navigation";
 import { getStoredSession, saveSession, type UserSession } from "@/app/data";
 import { toggleVote, toggleBookmark } from "@/app/actions/interactions";
@@ -128,9 +129,9 @@ export function ProductActions({ id, votes }: { id: string; votes: number }) {
   const iconButton = "inline-flex shrink-0 items-center justify-center size-11 rounded-xl border border-hairline hover:border-signal/50 hover:text-signal cursor-pointer text-ink-dim aria-pressed:text-signal aria-pressed:bg-signal-dim";
   return <>
     <button type="button" aria-label={`Upvote · ${upvotes} votes`} aria-pressed={hasVoted} disabled={!!busy}
-      data-launch={upvoteLaunch} onClick={() => interact("vote")}
-      className="tlf-upvote flex h-11 items-center justify-center gap-1.5 rounded-xl border border-hairline px-2 sm:px-4 font-semibold hover:border-signal/50 cursor-pointer aria-pressed:text-signal aria-pressed:bg-signal-dim aria-pressed:border-signal/40">
-      <svg width="16" height="16" viewBox="0 0 16 16" className="tlf-upvote-arrow" aria-hidden><path d="M8 2 15 13H1Z" fill="currentColor"/></svg>
+      data-launch={upvoteLaunch} aria-busy={busy === "vote"} onClick={() => interact("vote")}
+      className="tlf-upvote flex h-11 items-center justify-center gap-1.5 rounded-xl border border-hairline px-2 sm:px-4 font-semibold hover:border-signal/50 cursor-pointer aria-pressed:bg-signal-dim aria-pressed:border-signal/40">
+      <UpvoteMark className="size-[18px]" />
       <span className="hidden sm:inline">{hasVoted ? "Upvoted" : "Upvote"}</span>
       <span className="tlf-upvote-count tabular-nums">{upvotes}</span>
     </button>

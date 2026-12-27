@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UpvoteCount } from "@/components/ui/UpvoteMark";
 import { ProductLogo } from "./ProductClientView";
 
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
@@ -94,7 +95,7 @@ export function RelatedProducts({ products, category }: { products: RelatedProdu
         <div className="flex items-center gap-3">
           <span className="grid place-items-center size-11 shrink-0 rounded-xl bg-surface ring-1 ring-hairline overflow-hidden"><ProductLogo name={product.name} src={product.logoUrl} /></span>
           <div className="min-w-0 flex-1"><h3 className="font-semibold text-ink group-hover:text-signal truncate">{product.name}</h3><span className="block truncate text-xs text-ink-dim">{product.categoryName}</span></div>
-          <span className="text-xs text-ink-dim whitespace-nowrap">▲ {product.voteCount}<span className="sr-only"> upvotes</span></span>
+          <UpvoteCount count={product.voteCount} className="text-xs text-ink-dim" />
         </div>
         <p className="text-sm text-ink-dim line-clamp-2">{product.tagline}</p>
       </Link>

@@ -33,7 +33,8 @@ function PixelatedBookmarkIcon({
   );
 }
 
-export function BookmarkButton({ productId }: { productId: string }) {
+/** `quiet` drops the box and, on phones, the word: for rows that should stay calm. */
+export function BookmarkButton({ productId, quiet = false }: { productId: string; quiet?: boolean }) {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -79,6 +80,23 @@ export function BookmarkButton({ productId }: { productId: string }) {
       console.error("[bookmark] failed:", err);
     }
   };
+
+  if (quiet) {
+    return (
+      <button
+        type="button"
+        onClick={handleBookmark}
+        aria-pressed={saved}
+        title={saved ? "Remove Bookmark" : "Save Product"}
+        className={`inline-flex min-h-6 min-w-6 items-center justify-center gap-1 rounded-md cursor-pointer transition-colors ${
+          saved ? "text-signal" : "text-ink-dim hover:text-ink"
+        }`}
+      >
+        <PixelatedBookmarkIcon active={saved} className="size-3" />
+        <span className="sr-only sm:not-sr-only">{saved ? "Saved" : "Save"}</span>
+      </button>
+    );
+  }
 
   return (
     <button
