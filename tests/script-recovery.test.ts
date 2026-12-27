@@ -96,7 +96,7 @@ test("a missing start-up script or stylesheet reloads once it is back, other scr
     const { seen, listeners, document } = page({ [FILE]: [404, 200] }, async () => {});
     document.readyState = "interactive";
     listeners.error({ target });
-    document.readyState = "complete";
+    // Images still loading, so the page isn't "complete", must not hold it up.
     while (reloads && !seen.reloads) await new Promise((done) => setTimeout(done, 5));
     await new Promise((done) => setTimeout(done, 100));
     assert.equal(seen.reloads, reloads);

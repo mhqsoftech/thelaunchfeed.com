@@ -65,10 +65,7 @@ addEventListener("error",function(e){
 var t=e.target,u=t&&(t.src||t.href);if(!ours(u))return;
 failed[u]=1;broke=true;if(t.rel==="stylesheet"||(t.src&&t.id))restart=true;
 if(document.readyState==="complete")return;
-mend().then(function(ok){
-if(!ok)return reload();
-function done(){if(restart)reload()}
-if(document.readyState==="complete")done();else addEventListener("load",done)})},true);
+mend().then(function(ok){if(!ok||restart)reload()})},true);
 addEventListener("DOMContentLoaded",function(){
 if(gone())return replaced();
 var o=new MutationObserver(function(){if(gone()){o.disconnect();replaced()}});
