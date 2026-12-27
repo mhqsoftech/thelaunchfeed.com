@@ -10,9 +10,12 @@ test("extension scope is limited and customer tabs cannot register",()=>{
   const manifest=JSON.parse(readFileSync(new URL("manifest.json",dir),"utf8"));
   assert.equal(manifest.host_permissions,undefined);
   assert.deepEqual(manifest.permissions,["activeTab","scripting","storage"]);
-  for(const pattern of manifest.content_scripts[0].matches) assert.ok(pattern.endsWith("/admin*"));
+  for(const pattern of manifest.content_scripts[0].matches) assert.ok(pattern.endsWith("/admin*") || pattern === "https://admin.thelaunchfeed.com/*");
   const admin=readFileSync(new URL("admin.js",dir),"utf8");
   vm.runInNewContext(admin,{location:{pathname:"/directory-orders"}});
+  vm.runInNewContext(admin,{location:{pathname:"/@someone",hostname:"admin.thelaunchfeed.com"}});
+  // On the admin subdomain the dashboard is "/", so there the script goes on to install itself.
+  assert.throws(()=>vm.runInNewContext(admin,{location:{pathname:"/",hostname:"admin.thelaunchfeed.com"}}),/document is not defined/);
 });
 test("field matching is restricted to the right page, empty fields, and safe field types",()=>{
   class Field {
@@ -85,10 +88,15 @@ test("worker requires a verified admin, current task, reviewed form and focused 
   const register = url => send("register", {url, tab:{id:1}});
   await register("https://thelaunchfeed.com/directory-orders");
   await register("https://other.test/admin");
+  await register("https://user.thelaunchfeed.com/");
+  await register("https://admin.thelaunchfeed.com/submit");
   assert.match((await send("fill")).error, /Open the Launch Feed admin/);
   tab.url = "https://thelaunchfeed.com/admin#orders";
   assert.match((await send("inspect")).message, /Assistant detected/);
   assert.equal(scripts, 1);
+  tab.url = "https://admin.thelaunchfeed.com/#orders";
+  assert.match((await send("inspect")).message, /Assistant detected/);
+  assert.equal(scripts, 2);
   scripts = 0;
   tab.url = location.href;
   const registered = await send("register",{url:"https://thelaunchfeed.com/profile",tab:{id:1,url:"https://thelaunchfeed.com/admin#orders"}});

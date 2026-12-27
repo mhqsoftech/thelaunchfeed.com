@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { getMyReferrals, redeemReferralAction } from "@/app/actions/growth";
+import { shareUrl } from "@/lib/dashboard-urls";
 
 type Referrals = NonNullable<Awaited<ReturnType<typeof getMyReferrals>>>;
 
@@ -17,7 +18,7 @@ export function ReferralCard() {
   }, []);
   if (!data) return null;
 
-  const link = `${window.location.origin}/r/${encodeURIComponent(data.username)}`;
+  const link = shareUrl(`/r/${encodeURIComponent(data.username)}`);
   const chosen = productId || data.products[0]?.id || "";
 
   async function copy() {

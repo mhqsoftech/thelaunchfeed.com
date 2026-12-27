@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { saveSession, getStoredSession, clearLocalSession, UserSession } from "@/app/data";
+import { sharePreferences } from "@/lib/shared-preferences";
 
 /**
  * Fetches /api/me on mount and mirrors the result into the legacy
@@ -14,6 +15,7 @@ import { saveSession, getStoredSession, clearLocalSession, UserSession } from "@
 export default function SessionBridge() {
   useEffect(() => {
     let cancelled = false;
+    sharePreferences();
 
     const sync = async () => {
       try {

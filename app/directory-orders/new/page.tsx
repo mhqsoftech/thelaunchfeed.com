@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import { notFound, redirect } from "next/navigation";
 import MainLayoutShell from "@/app/MainLayoutShell";
 import { directoryAccess } from "@/lib/directory-orders/access";

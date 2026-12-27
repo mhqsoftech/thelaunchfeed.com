@@ -21,10 +21,12 @@ export default async function ProfilePage() {
   let initialSavedProducts: InteractionProduct[] = [];
   let initialUpvotedProducts: InteractionProduct[] = [];
   let isAdmin = false;
+  let username: string | undefined;
 
   try {
     const user = await getCurrentUser();
     if (user) {
+      username = user.username;
       isAdmin = isAdminUser(user);
       const [products, votes] = await Promise.all([
         listMyProducts(),
@@ -49,6 +51,7 @@ export default async function ProfilePage() {
       initialSavedProducts={initialSavedProducts}
       initialUpvotedProducts={initialUpvotedProducts}
       isAdmin={isAdmin}
+      username={username}
     />
   );
 }

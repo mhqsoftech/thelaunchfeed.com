@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { dashboards } from "@/lib/dashboard-urls";
 import { getStoredConsent, TLF_CONSENT_CHANGED_EVENT, TLF_COOKIE_CONSENT_KEY } from "@/app/lib/cookieConsent";
 
 const measurementId = "G-0SNJ5D2ZK4";
@@ -46,6 +47,11 @@ function syncAnalytics() {
     lastPage = "";
     return;
   }
+
+  // A choice made before the dashboards had their own domain may not have
+  // reached this one yet, so nothing loads there until one is known.
+  const host = dashboards.hostOf(location.host);
+  if (choice === undefined && (host === "admin" || host === "user")) return;
 
   const queue = browser.dataLayer ??= [];
   const gtag: Tracker = browser.gtag ??= trackerQueue(queue);

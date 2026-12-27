@@ -1,7 +1,7 @@
 "use client";
 
 import { TaskConnection } from "./DirectoryAssistant";
-import { usePathname } from "next/navigation";
+import { useRoutePath } from "@/lib/use-route-path";
 import { AssistantTools, RecordTraffic } from "./AssistantTools";
 import { useEffect, useRef, useState } from "react";
 import type { DirectoryCatalog } from "./OrderDashboard";
@@ -169,7 +169,7 @@ function CopyFields({ order }: { order: Order }) {
 }
 
 export function UpdateTask({ options, task, order, onSaved, hasNext }: { options: DirectoryCatalog; task: Task; order: Order; hasNext: boolean; onSaved: (advance: boolean) => void }) {
-  const inDashboard = usePathname() === "/admin";
+  const inDashboard = useRoutePath() === "/admin";
   const fixed = submitted(task.stage);
   const [domain, setDomain] = useState(task.domain || "");
   const [stage, setStage] = useState(task.stage);

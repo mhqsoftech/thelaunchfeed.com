@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { appSessionTokens, readSessionCookie, sessionCookieNames } from "@/lib/session-cookies";
+import { dashboards } from "@/lib/dashboard-urls";
+import { appSessionTokens, expiredSessionCookies, readSessionCookie } from "@/lib/session-cookies";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -24,15 +25,9 @@ export async function POST() {
   }
 
   const response = NextResponse.json({ success: revoked }, { status: revoked ? 200 : 503 });
-  for (const name of sessionCookieNames) {
-    response.cookies.set(name, "", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 0,
-      expires: new Date(0),
-    });
+  const { cookieDomain } = dashboards;
+  for (const cookie of [...expiredSessionCookies(), ...(cookieDomain ? expiredSessionCookies(cookieDomain) : [])]) {
+    response.headers.append("Set-Cookie", cookie);
   }
 
   return response;

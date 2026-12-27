@@ -6,6 +6,7 @@ import SessionBridge from "./components/SessionBridge";
 import CookieConsentBanner from "./components/CookieConsentBanner";
 import AnalyticsScripts from "./components/AnalyticsScripts";
 import WebVitals from "./components/WebVitals";
+import { RoutePathProvider } from "@/lib/use-route-path";
 import { organizationNode, websiteNode } from "@/lib/seo/schema";
 import "./globals.css";
 
@@ -83,10 +84,10 @@ export const viewport: Viewport = {
 
 /**
  * Theme-init script — runs synchronously before paint so the correct data-theme
- * attribute is on <html> before any paint. Reads localStorage("tlf-theme") first,
+ * attribute is on <html> before any paint. Reads the shared "tlf-theme" cookie, then localStorage,
  * then falls back to the OS `prefers-color-scheme` value.
  */
-const themeInitScript = `(function(){try{var t=localStorage.getItem("tlf-theme");if(t!=="void"&&t!=="thermal"&&t!=="light"){t=matchMedia("(prefers-color-scheme: dark)").matches?"void":"light";}document.documentElement.setAttribute("data-theme",t);var bg=t==="void"?"#09090B":t==="thermal"?"#050B14":"#FAFAF8";var fg=t==="light"?"#111111":"#F4F4F5";var s=document.createElement("style");s.setAttribute("data-theme-preload","");s.textContent="html,body{background:"+bg+";color:"+fg+";}";document.head.appendChild(s);}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
+const themeInitScript = `(function(){try{var c=document.cookie.match(/(?:^|; )tlf-theme=([a-z]+)/),t=c?c[1]:localStorage.getItem("tlf-theme");if(t!=="void"&&t!=="thermal"&&t!=="light"){t=matchMedia("(prefers-color-scheme: dark)").matches?"void":"light";}document.documentElement.setAttribute("data-theme",t);var bg=t==="void"?"#09090B":t==="thermal"?"#050B14":"#FAFAF8";var fg=t==="light"?"#111111":"#F4F4F5";var s=document.createElement("style");s.setAttribute("data-theme-preload","");s.textContent="html,body{background:"+bg+";color:"+fg+";}";document.head.appendChild(s);}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -120,11 +121,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
         <SessionBridge />
-        <CookieConsentBanner />
         <AnalyticsScripts />
         <WebVitals />
-        {/* Page shells (MainLayoutShell) render the <header>/<main id="main">/<footer> landmarks. */}
-        <div className="flex-1 flex flex-col"><BrowseFrame>{children}</BrowseFrame></div>
+        <RoutePathProvider>
+          <CookieConsentBanner />
+          {/* Page shells (MainLayoutShell) render the <header>/<main id="main">/<footer> landmarks. */}
+          <div className="flex-1 flex flex-col"><BrowseFrame>{children}</BrowseFrame></div>
+        </RoutePathProvider>
       </body>
     </html>
   );

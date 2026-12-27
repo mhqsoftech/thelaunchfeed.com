@@ -206,7 +206,7 @@ export default function PrivacyPolicyPage() {
                 </tr>
                 <tr className="bg-surface/20">
                   <td className="p-2 sm:p-2.5 font-bold text-ink">Preference</td>
-                  <td className="p-2 sm:p-2.5 text-signal">tlf-theme (localStorage)</td>
+                  <td className="p-2 sm:p-2.5 text-signal">tlf-theme</td>
                   <td className="p-2 sm:p-2.5 font-sans text-ink-dim">Remembers chosen UI theme (Void, Thermal, Light)</td>
                   <td className="p-2 sm:p-2.5 text-verified font-bold">Functional</td>
                 </tr>

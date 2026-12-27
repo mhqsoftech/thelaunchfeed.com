@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import MainLayoutShell from "@/app/MainLayoutShell";
 import { getStoredSession } from "@/app/data";
 import VerifiedRevenueChart from "@/app/components/VerifiedRevenueChart";

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import {
   railQuote,
   RAIL_DAYS_PER_BLOCK,

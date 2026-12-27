@@ -2,8 +2,9 @@
 
 import { founderPath } from "@/lib/founder-links";
 import React, { useState, useEffect, useRef } from "react";
-import Link, { useLinkStatus } from "next/link";
-import { usePathname } from "next/navigation";
+import { useLinkStatus } from "next/link";
+import Link from "@/components/ui/SiteLink";
+import { useRoutePath } from "@/lib/use-route-path";
 import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
 import { openCookieSettings } from "./lib/cookieConsent";
 import { RocketIcon, RocketLaunchLink, RocketLauncherFab } from "@/components/ui/RocketLaunch";
@@ -322,7 +323,7 @@ function MobileSpotlight({ slots }: { slots: LayoutSlot[] }) {
 const InsideFrame = React.createContext(false);
 
 export function BrowseFrame({ children }: { children: React.ReactNode }) {
-  const path = usePathname();
+  const path = useRoutePath();
   const singleColumn = /^\/(about|badges|cited-by-ai|contact|directory-orders|launch-guide|pricing|privacy|product-hunt-alternative|terms)(\/|$)/.test(path);
   if (!singleColumn && path !== "/" && !/^\/(leaderboard|categories|category|founder|founders|product|profile)(\/|$)/.test(path)) {
     return children;
@@ -366,7 +367,7 @@ function ShellContent({
   /** false = single centered reading column (legal / about / contact pages). */
   rails?: boolean;
 }) {
-  const pathname = usePathname() || "/";
+  const pathname = useRoutePath();
   const [rotateIndex, setRotateIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
