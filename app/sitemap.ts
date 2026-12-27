@@ -110,6 +110,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
+      url: `${APP_URL}/newsletter`,
+      changeFrequency: "weekly",
+      priority: 0.6,
+    },
+    {
       url: `${APP_URL}/badges`,
       changeFrequency: "monthly",
       priority: 0.6,

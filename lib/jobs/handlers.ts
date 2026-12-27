@@ -29,6 +29,7 @@ import {
   getMonthlyCycleRange,
   getPreviousMonthlyCycleRange,
   type CycleRange,
+  weekStartKey,
 } from "@/lib/schedule";
 import { slugify, publishSubmission } from "@/lib/publish";
 import { enqueue, type JobRegistry } from "./queue";
@@ -61,6 +62,11 @@ export async function sendAndLog(input: {
   const subject = tpl.subject(input.vars || {});
   const html = tpl.render(input.vars || {});
   const text = tpl.text(input.vars || {});
+  // Lets Gmail and Apple Mail show their own unsubscribe button (RFC 8058).
+  const oneClick = typeof input.vars?.oneClickUrl === "string" ? input.vars.oneClickUrl : null;
+  const headers = oneClick
+    ? { "List-Unsubscribe": `<${oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+    : undefined;
 
   const log = await prisma.emailLog.create({
     data: {
@@ -89,10 +95,10 @@ export async function sendAndLog(input: {
     // within a 24-hour window on this header.
     // Resend's free tier allows ~2 req/s; back off briefly on 429 instead of
     // failing a broadcast halfway through.
-    let res = await resend.emails.send({ from: FROM, to: input.to, subject, html, text }, { idempotencyKey: log.id });
+    let res = await resend.emails.send({ from: FROM, to: input.to, subject, html, text, headers }, { idempotencyKey: log.id });
     for (let i = 0; i < 3 && res.error && /rate.?limit/i.test(`${res.error.name} ${res.error.message}`); i++) {
       await new Promise((r) => setTimeout(r, 1_100 * (i + 1)));
-      res = await resend.emails.send({ from: FROM, to: input.to, subject, html, text }, { idempotencyKey: log.id });
+      res = await resend.emails.send({ from: FROM, to: input.to, subject, html, text, headers }, { idempotencyKey: log.id });
     }
     if (res.error) throw new Error(res.error.message);
     await prisma.emailLog.update({
@@ -225,6 +231,9 @@ async function closeCycle(period: Period, range: CycleRange) {
     include: { owner: true },
   });
   if (winners.length === 0) return { alreadyDone: true, count: 0 };
+  const launches = await prisma.product.count({
+    where: { status: "LIVE", owner: { isSeed: false }, launchedAt: { gte: range.start, lt: range.end } },
+  });
 
   const lower = period.toLowerCase() as "weekly" | "monthly";
   const title = period === "WEEKLY" ? `Weekly (${range.key})` : `Monthly (${range.key})`;
@@ -267,6 +276,14 @@ async function closeCycle(period: Period, range: CycleRange) {
         { dedupeKey: `broadcast.leaderboard:${period}:${range.key}` },
         tx
       );
+      if (period === "WEEKLY") {
+        await enqueue(
+          "newsletter.weekly",
+          { periodKey: range.key, weekStart: weekStartKey(range), launches },
+          { dedupeKey: `newsletter.weekly:${range.key}` },
+          tx
+        );
+      }
     },
     { timeout: 30_000 }
   );
@@ -340,6 +357,9 @@ export const registry: JobRegistry = {
         urls.push(`${APP_URL()}/founder/${encodeURIComponent(product.owner.username.replace(/^@/, "").trim())}`);
       }
       await enqueue("indexing.submit.requested", { urls, type: "URL_UPDATED" }, { dedupeKey: `index-launch:${product.id}` });
+
+      const { qualifyReferral } = await import("@/lib/referrals");
+      await qualifyReferral(product.ownerId).catch((err) => console.error("[referrals] qualify failed:", err));
 
       if (!product.owner.isSeed) {
         await enqueue(
@@ -441,6 +461,13 @@ export const registry: JobRegistry = {
       });
       return { id: log.id };
     },
+  },
+
+  /* ── weekly newsletter: one email job per confirmed subscriber ── */
+  "newsletter.weekly": {
+    priority: 15,
+    maxAttempts: 3,
+    run: async (payload) => (await import("@/lib/newsletter")).queueWeeklyNewsletter(payload),
   },
 
   "directory.complete": {

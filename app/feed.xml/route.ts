@@ -57,7 +57,7 @@ export async function GET() {
   <channel>
     <title>The Launch Feed — Daily Product Drops</title>
     <link>${siteUrl}</link>
-    <description>The daily leaderboard and product intelligence platform for indie makers, SaaS builders, and engineering teams.</description>
+    <description>New product launches every day for indie makers, SaaS builders, and engineering teams.</description>
     <language>en-US</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${siteUrl}/feed.xml" rel="self" type="application/rss+xml"/>

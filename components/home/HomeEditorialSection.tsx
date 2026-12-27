@@ -1,3 +1,4 @@
+import NewsletterForm from "@/components/newsletter/NewsletterForm";
 import { LaunchTime } from "@/components/ui/LaunchTime";
 import { withLaunchTime } from "@/components/ui/withLaunchTime";
 import Link from "next/link";
@@ -6,13 +7,13 @@ import { CORE_FAQS, REVENUE_PROVIDERS, faqPageNode, type Faq } from "@/lib/seo/f
 const FEATURES = [
   {
     tag: "Ranking",
-    title: "A fresh board every day",
-    desc: "Launches go live at 6:00 AM IST and collect upvotes for 24 hours. The day's top three are saved to the hall of fame, and every launch keeps ranking on the weekly, monthly, yearly and all-time boards.",
+    title: "New launches every day",
+    desc: "Launches go live at 6:00 AM IST and rank by upvotes on the weekly, monthly, yearly and all-time boards. The top three of each week and month are recorded when it closes.",
   },
   {
     tag: "Announcements",
     title: "Shared on our channels",
-    desc: "Each launch is announced on Telegram, WhatsApp and Bluesky with your tagline and maker handle. The daily top three get a second winner post.",
+    desc: "Each launch is announced on Telegram, WhatsApp and Bluesky with your tagline and maker handle. The weekly and monthly top three get a second winner post.",
   },
   {
     tag: "Revenue",
@@ -22,7 +23,7 @@ const FEATURES = [
   {
     tag: "Badges",
     title: "Badges for your site and README",
-    desc: "Embed a live ranking badge that updates as you climb, in light, dark, signal or minimal style. Top three finishers earn winner badges for the day, week, month and year.",
+    desc: "Embed a live ranking badge that updates as you climb, in light, dark, signal or minimal style. Top three finishers earn winner badges for the week, month and year.",
   },
   {
     tag: "Your page",
@@ -49,17 +50,17 @@ const COMPARISONS = [
   },
   {
     feature: "Launch Timing & Moderation",
-    theLaunchFeed: "Synchronized 6:00 AM IST 24-hour daily drops with transparent queues",
+    theLaunchFeed: "A new batch every day at 6:00 AM IST, on a launch day you pick",
     traditional: "Opaque review queues and weeks-long waiting lists",
   },
   {
     feature: "Revenue & Traction Verification",
-    theLaunchFeed: "Real-time OAuth verification (Stripe, Polar, Paddle, LS, Dodo)",
+    theLaunchFeed: "Read directly from your payment provider with a read-only key",
     traditional: "Unverified claims or self-reported screenshots",
   },
   {
     feature: "Ranking Algorithm Transparency",
-    theLaunchFeed: "Transparent daily cycles, automated UTC snapshots & archives",
+    theLaunchFeed: "Ranked by upvotes only, with weekly and monthly results archived",
     traditional: "Opaque algorithmic black-boxes with hidden demotions",
   },
   {
@@ -87,49 +88,6 @@ export type LiveTopProductItem = {
   revenue?: { mrrCents: number; isVerified: boolean } | null;
 };
 
-const DEFAULT_LIVE_PRODUCTS: LiveTopProductItem[] = [
-  {
-    id: "notion",
-    name: "Notion",
-    tagline: "The connected workspace for notes, docs, wikis, and AI",
-    slug: "notion",
-    voteCount: 1547,
-    owner: { username: "ivanzhao", name: "Ivan Zhao" },
-    category: { name: "Productivity" },
-    revenue: null,
-  },
-  {
-    id: "figma",
-    name: "Figma",
-    tagline: "Where teams design, prototype, and build software together",
-    slug: "figma",
-    voteCount: 1042,
-    owner: { username: "dylanfield", name: "Dylan Field" },
-    category: { name: "Design" },
-    revenue: null,
-  },
-  {
-    id: "shadcn-ui",
-    name: "shadcn/ui",
-    tagline: "Beautifully designed components you can copy and paste into your apps",
-    slug: "shadcn-ui",
-    voteCount: 725,
-    owner: { username: "shadcn", name: "shadcn" },
-    category: { name: "Open Source" },
-    revenue: null,
-  },
-  {
-    id: "supabase",
-    name: "Supabase",
-    tagline: "The open source Firebase alternative built on Postgres",
-    slug: "supabase",
-    voteCount: 628,
-    owner: { username: "kiwicopple", name: "Paul Copplestone" },
-    category: { name: "Developer Tools" },
-    revenue: null,
-  },
-];
-
 const DEFAULT_CATEGORIES: CategoryTaxonomyItem[] = [
   { slug: "ai", name: "AI & Machine Learning", productCount: 5 },
   { slug: "dev-tools", name: "Developer Tools", productCount: 4 },
@@ -145,7 +103,7 @@ const FAQS: Faq[] = [
   ...CORE_FAQS,
   {
     q: "Where is my launch announced?",
-    a: "When your product goes live at 6:00 AM IST, it is announced on our social channels (Telegram, WhatsApp and Bluesky) with your tagline, maker handle and a link to the product page. The daily top three get a second winner announcement.",
+    a: "When your product goes live at 6:00 AM IST, it is announced on our social channels (Telegram, WhatsApp and Bluesky) with your tagline, maker handle and a link to the product page. The weekly and monthly top three get a second winner announcement.",
   },
 ];
 
@@ -157,7 +115,7 @@ export function HomeEditorialSection({
   liveProducts?: LiveTopProductItem[];
 } = {}) {
   const displayCategories = categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES;
-  const top = (liveProducts && liveProducts.length > 0 ? liveProducts : DEFAULT_LIVE_PRODUCTS).slice(0, 5);
+  const top = (liveProducts ?? []).slice(0, 5);
 
   const faqSchema = { "@context": "https://schema.org", ...faqPageNode("https://thelaunchfeed.com/", FAQS) };
 
@@ -171,18 +129,17 @@ export function HomeEditorialSection({
           What is The Launch Feed?
         </h2>
         <p className="mt-3 text-[15px] leading-relaxed text-ink-dim max-w-3xl">
-          <strong className="text-ink font-semibold">The Launch Feed is a free daily leaderboard for new software, SaaS and AI
+          <strong className="text-ink font-semibold">The Launch Feed is a free launch board for new software, SaaS and AI
           products.</strong>{" "}
-          A fresh batch of launches goes live every day at <LaunchTime showIst />. The maker community upvotes them for 24
-          hours, then the top three are frozen into the daily hall of fame and roll up into weekly, monthly, yearly and all-time
-          boards. Founders get a permanent product page, a live ranking badge, optional verified-revenue proof, and an
+          A fresh batch of launches goes live every day at <LaunchTime showIst />. The maker community upvotes them, and launches are ranked on weekly, monthly, yearly
+          and all-time boards. Founders get a permanent product page, a live ranking badge, optional verified-revenue proof, and an
           announcement across Telegram, WhatsApp and Bluesky.
         </p>
         <dl className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { k: "Launch time", v: <><LaunchTime /> daily</> },
             { k: "Cost to launch", v: "Free" },
-            { k: "Leaderboards", v: "Day, week, month, year" },
+            { k: "Leaderboards", v: "Week, month, year, all time" },
             { k: "Revenue proof", v: "Stripe, Polar, Lemon Squeezy, Dodo" },
           ].map((f) => (
             <div key={f.k} className="rounded-xl bg-surface px-4 py-3">
@@ -193,13 +150,23 @@ export function HomeEditorialSection({
         </dl>
       </div>
 
+      <div className="flex flex-col gap-5 rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight">Get the week&apos;s best launches</h2>
+          <p className="mt-2 text-[15px] text-ink-dim">The most upvoted products, in one email every Monday.</p>
+        </div>
+        <div className="w-full lg:max-w-md">
+          <NewsletterForm source="home" />
+        </div>
+      </div>
+
       {/* How it works */}
       <div className="rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card p-6 sm:p-8">
         <h2 className="text-xl sm:text-2xl font-semibold tracking-tight">How launching works</h2>
         <ol className="mt-5 grid gap-4 md:grid-cols-3">
           {[
             { t: "Submit in minutes", d: "Paste your URL and autofill pulls your name, tagline, logo and screenshots. Pick a launch day." },
-            { t: "Go live at 6:00 AM IST", d: "Your product joins the daily board and is announced to our Telegram, WhatsApp and Bluesky channels." },
+            { t: "Go live at 6:00 AM IST", d: "Your product joins the weekly board and is announced to our Telegram, WhatsApp and Bluesky channels." },
             { t: "Rank, win, embed", d: "Top 3 finishers earn podium badges and winner emails. Embed your live rank badge anywhere." },
           ].map((step, i) => (
             <li key={step.t} className="relative rounded-xl border border-hairline p-5">
@@ -237,6 +204,7 @@ export function HomeEditorialSection({
       </div>
 
       {/* Live top products — internal links into the strongest pages */}
+      {top.length > 0 && (
       <div className="rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card p-6 sm:p-8">
         <div className="flex items-end justify-between gap-3">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight">Most upvoted of all time</h2>
@@ -260,6 +228,7 @@ export function HomeEditorialSection({
           ))}
         </ol>
       </div>
+      )}
 
       {/* Comparison */}
       <div className="rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card p-6 sm:p-8">

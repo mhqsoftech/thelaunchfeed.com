@@ -199,153 +199,104 @@ export async function restoreAllSections(): Promise<{
   };
 }
 
+export type UnsubmittedListing = {
+  id: string;
+  name: string;
+  slug: string;
+  votes: number;
+  live: boolean;
+  owner: string;
+  isDemo: boolean;
+};
+
 /**
- * Delists/hides products from all public feeds by switching database status to ARCHIVED.
- * DOES NOT DELETE any data from the database.
+ * Listings nobody submitted: the seed script's demo products, plus any an admin
+ * added by hand. `isDemo` marks the ones owned by a seed account.
  */
-export async function unpublishAllProductsFromFeeds(): Promise<{
-  success: boolean;
-  count: number;
-  message: string;
-}> {
+export async function listUnsubmittedListings(): Promise<UnsubmittedListing[]> {
   await requireAdmin();
-
-  // ONLY archive demo/seed products that are not from genuine user submissions
-  const result = await prisma.product.updateMany({
-    where: {
-      status: "LIVE",
-      fromSubmission: null,
+  const rows = await prisma.product.findMany({
+    where: { fromSubmission: null, status: { in: ["LIVE", "ARCHIVED"] } },
+    orderBy: { voteCount: "desc" },
+    select: {
+      id: true, name: true, slug: true, voteCount: true, status: true,
+      owner: { select: { name: true, isSeed: true } },
     },
-    data: { status: "ARCHIVED" },
   });
-
-  // Ensure all genuine submissions remain LIVE
-  await prisma.product.updateMany({
-    where: {
-      fromSubmission: { isNot: null },
-      status: "ARCHIVED",
-    },
-    data: { status: "LIVE" },
-  });
-
-  invalidateFeedCache();
-  invalidateSlotsCache();
-
-  revalidatePath("/");
-  revalidatePath("/admin");
-  invalidateFoundersCache();
-  revalidatePath("/founders");
-  revalidatePath("/category");
-  revalidatePath("/submit");
-
-  return {
-    success: true,
-    count: result.count,
-    message: `Successfully set ${result.count} seed demo products to ARCHIVED status. Authentic user launches remain live and active on all feeds.`,
-  };
+  return rows.map((p) => ({
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    votes: p.voteCount,
+    live: p.status === "LIVE",
+    owner: p.owner.name || "Unnamed",
+    isDemo: p.owner.isSeed,
+  }));
 }
 
 /**
- * Restores archived products back to LIVE status on all public feeds.
+ * Hides or restores exactly the listings the admin ticked. Nothing is deleted,
+ * and a listing that came from a real submission is never touched, whatever ids
+ * are sent.
  */
-export async function publishAllArchivedProductsToFeeds(): Promise<{
-  success: boolean;
-  count: number;
-  message: string;
-}> {
+export async function setUnsubmittedListingsLive(ids: string[], live: boolean): Promise<{ count: number }> {
   await requireAdmin();
-
-  const result = await prisma.product.updateMany({
-    where: { status: "ARCHIVED" },
-    data: { status: "LIVE" },
+  const { count } = await prisma.product.updateMany({
+    where: { id: { in: ids }, fromSubmission: null, status: live ? "ARCHIVED" : "LIVE" },
+    data: { status: live ? "LIVE" : "ARCHIVED" },
   });
 
-  invalidateFeedCache();
-  invalidateSlotsCache();
-
-  revalidatePath("/");
-  revalidatePath("/admin");
-  invalidateFoundersCache();
-  revalidatePath("/founders");
-  revalidatePath("/category");
-  revalidatePath("/submit");
-
-  return {
-    success: true,
-    count: result.count,
-    message: `Successfully restored ${result.count} products to LIVE status across all public feeds & leaderboards.`,
-  };
+  refreshPublicPages();
+  return { count };
 }
 
-/**
- * Purges all seed / demo products, votes, comments, submissions, and mock founder profiles.
- * Preserves admin accounts and genuine authenticated users.
- */
-export async function purgeAllSeedData(): Promise<{ success: boolean; message: string }> {
-  const adminUser = await requireAdmin();
-
-  // 1. Purge product interactions & metadata
-  await prisma.commentFlag.deleteMany({});
-  await prisma.comment.deleteMany({});
-  await prisma.vote.deleteMany({});
-  await prisma.rankSnapshot.deleteMany({});
-  await prisma.revenueSnapshot.deleteMany({});
-  await prisma.productRevenue.deleteMany({});
-  await prisma.revenueConnection.deleteMany({});
-  await prisma.featuredSlot.deleteMany({});
-  await prisma.featuredPurchase.deleteMany({});
-  await prisma.productMaker.deleteMany({});
-  await prisma.submission.deleteMany({});
-  await prisma.product.deleteMany({});
-
-  // 2. Clear any delisted section flags
-  await prisma.appSetting.deleteMany({
-    where: { key: "feed.delisted_sections" },
-  });
-
-  // 3. Preserve admins and genuine authenticated users with sessions/accounts
-  const adminEmails = [
-    adminUser.email.toLowerCase(),
-    "minhaj99mhq@gmail.com",
-    "menajulhoque99@gmail.com",
-    (process.env.ADMIN_EMAIL || "").toLowerCase(),
-  ].filter(Boolean);
-
-  // Users who have logged in via OAuth / accounts or have admin role
-  const realUsers = await prisma.user.findMany({
-    where: {
-      OR: [
-        { role: "ADMIN" },
-        { email: { in: adminEmails } },
-        { accounts: { some: {} } },
-        { sessions: { some: {} } },
-      ],
-    },
-    select: { id: true },
-  });
-
-  const realUserIds = realUsers.map((u) => u.id);
-
-  // Delete demo founder profiles
-  await prisma.user.deleteMany({
-    where: {
-      id: { notIn: realUserIds },
-    },
-  });
-
+function refreshPublicPages() {
   invalidateFeedCache();
   invalidateSlotsCache();
-
-  // Revalidate routes
-  revalidatePath("/");
-  revalidatePath("/admin");
   invalidateFoundersCache();
-  revalidatePath("/founders");
-  revalidatePath("/category");
-  revalidatePath("/submit");
+  for (const path of ["/", "/admin", "/founders", "/category", "/submit"]) revalidatePath(path);
+  revalidatePath("/founder/[slug]", "page");
+  revalidatePath("/product/[slug]", "page");
+}
 
-  return {
-    success: true,
-    message: "All seed and demo data was permanently wiped from the database. Database is now completely clean for real user launches.",
-  };
+export type DemoAccount = {
+  id: string;
+  name: string;
+  username: string;
+  live: boolean;
+  submissions: number;
+  comments: number;
+};
+
+/** Maker accounts created by the seed script, not by a person signing up. */
+export async function listDemoAccounts(): Promise<DemoAccount[]> {
+  await requireAdmin();
+  const rows = await prisma.user.findMany({
+    where: { isSeed: true },
+    orderBy: { username: "asc" },
+    select: {
+      id: true, name: true, username: true, isProfilePublic: true,
+      _count: { select: { submissions: true, comments: { where: { isDeleted: false } } } },
+    },
+  });
+  return rows.map((u) => ({
+    id: u.id,
+    name: u.name || u.username,
+    username: u.username,
+    live: u.isProfilePublic,
+    submissions: u._count.submissions,
+    comments: u._count.comments,
+  }));
+}
+
+/** Hides or restores the ticked demo accounts: founder page, search and comments.
+ *  Only seed accounts can be changed here, whatever ids are sent. */
+export async function setDemoAccountsLive(ids: string[], live: boolean): Promise<{ count: number }> {
+  await requireAdmin();
+  const { count } = await prisma.user.updateMany({
+    where: { id: { in: ids }, isSeed: true, isProfilePublic: !live },
+    data: { isProfilePublic: live },
+  });
+  refreshPublicPages();
+  return { count };
 }

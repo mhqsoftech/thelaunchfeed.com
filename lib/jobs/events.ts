@@ -25,6 +25,8 @@ export type JobEvents = {
   "broadcast.launches": { productIds: string[] };
   "broadcast.leaderboard": { period: "daily" | "weekly" | "monthly"; periodKey: string; periodTitle: string };
 
+  "newsletter.weekly": { periodKey: string; weekStart: string; launches: number };
+
   /* scheduled tasks (enqueued by the cron registry) */
   "founder.bio": { userId: string };
   "cron.founder-bios": { slot: string };

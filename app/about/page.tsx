@@ -86,7 +86,7 @@ export default function AboutPage() {
           </Link>
         </div>
         <p className="text-xs sm:text-sm text-ink-dim font-sans leading-relaxed">
-          {ANSWER_SUMMARY} We help indie builders, bootstrapped SaaS founders, and engineering teams ship new products, verify real revenue, and earn prestige on a transparent daily leaderboard.
+          {ANSWER_SUMMARY} We help indie builders, bootstrapped SaaS founders, and engineering teams ship new products, verify real revenue, and earn prestige on leaderboards ranked by upvotes alone.
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] sm:text-xs">
           <span className="px-2 py-1 border border-signal/40 bg-signal/10 text-signal font-bold rounded-lg">
@@ -144,7 +144,7 @@ export default function AboutPage() {
             <div className="text-[10px] sm:text-xs font-mono font-bold text-signal uppercase">Pillar 01</div>
             <div className="font-bold text-ink text-xs sm:text-sm">Automated <LaunchTime /> Daily Release Queue</div>
             <p className="font-sans text-xs text-ink-dim leading-relaxed">
-              Every submitted product enters the queue and automatically launches worldwide at exactly <LaunchTime showIst />. This guarantees an equal playing field where every product gets full 24-hour cycle exposure.
+              Every submitted product enters the queue and automatically launches worldwide at exactly <LaunchTime showIst />. Launches from the same week compete on the same weekly board.
             </p>
           </div>
           <div className="p-4 sm:p-5 border border-hairline bg-surface/30 space-y-2 rounded-lg">

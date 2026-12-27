@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { getNeonStorageUrl } from "@/lib/storage-url";
+import { reviewFlags } from "@/lib/review-flags";
 import type { listSubmissions } from "@/app/actions/submissions";
 
 /**
@@ -134,6 +135,7 @@ export default function SubmissionPreview({
   const tier = launchTierInfo(d);
   const website = safeHref(sub.websiteUrl);
   const isScheduled = sub.status === "SCHEDULED";
+  const flags = reviewFlags(sub);
 
   const planFields: [string, string][] = [
     ["Free plan", str(d.freePlan)],
@@ -236,6 +238,13 @@ export default function SubmissionPreview({
           </dl>
           {!website && sub.websiteUrl && (
             <p className="-mt-3 font-mono text-[11px] text-signal font-bold">⚠ Website URL is not an http(s) link. Check it before approving.</p>
+          )}
+
+          {isScheduled && flags.length > 0 && (
+            <p role="status" className="rounded-lg border border-signal/40 bg-signal-dim p-3 font-sans text-sm text-ink">
+              <strong className="text-signal">On hold: {flags.join(", ")}.</strong> The wording matched a review rule, so this
+              won&apos;t go live until you publish it yourself.
+            </p>
           )}
 
           {/* Screenshots */}
@@ -402,7 +411,9 @@ export default function SubmissionPreview({
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[11px] text-ink-dim">
-                  Goes live automatically {new Date(sub.scheduledFor).toLocaleString()} unless rejected.
+                  {flags.length > 0
+                    ? "On hold until you publish or reject it."
+                    : `Goes live automatically ${new Date(sub.scheduledFor).toLocaleString()} unless rejected.`}
                 </span>
                 <div className="flex gap-2">
                   {onReject && (

@@ -329,7 +329,7 @@ export default async function ProductPage({
           {maker.bio && <p className="text-sm leading-relaxed text-ink-dim line-clamp-4">{maker.bio}</p>}
           {links.length > 0 && <div className="flex flex-wrap gap-4">{links.map(link => <a key={link.url} href={link.url} rel="noopener noreferrer" target="_blank" className="text-sm text-signal font-medium hover:underline">{link.label} ↗</a>)}</div>}
         </section>}
-        <FounderTools product={{ ownerId: p.ownerId, name: p.name, votes: p.voteCount, revenue: revenueFormatted }} eligibleAwards={rawAwards} />
+        <FounderTools product={{ ownerId: p.ownerId, slug: p.slug, name: p.name, votes: p.voteCount, revenue: revenueFormatted }} eligibleAwards={rawAwards} />
         <ProductComments productSlug={p.slug} productName={p.name} makerHandle={maker?.username} initialComments={initialComments} />
         <RelatedProducts products={similarProducts} category={p.category?.slug} />
         <PrimaryCTA variant="product" />

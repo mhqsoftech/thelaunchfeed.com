@@ -350,7 +350,7 @@ export function awaitingPaymentStamp(tier: 5 | 10, purchaseId?: string) {
 }
 
 /** Keys only the server may write — never trusted from client-sent details. */
-const PROTECTED_DETAIL_KEYS = ["isPaidPlacement", "purchaseId", "freeLaunch", "freeGateVersion", "backlinkRel", "publishHold", "badgeKeys", "awaitingPayment"];
+const PROTECTED_DETAIL_KEYS = ["isPaidPlacement", "purchaseId", "freeLaunch", "freeGateVersion", "backlinkRel", "publishHold", "badgeKeys", "awaitingPayment", "shareVisitors"];
 
 /** Secrets must never be persisted in `details` (it is rendered publicly). */
 export const SECRET_DETAIL_KEYS = ["apiKey", "apiSecret", "secretKey", "revenueApiKey", "stripeApiKey"];
@@ -385,7 +385,7 @@ export async function requireFreeGate(userId: string, websiteUrl: string, exclud
 }
 
 /** Internal bookkeeping that public pages don't need. */
-const INTERNAL_DETAIL_KEYS = ["freeLaunch", "publishHold", "badgeKeys", "purchaseId", "freeGateVersion", "awaitingPayment"];
+const INTERNAL_DETAIL_KEYS = ["freeLaunch", "publishHold", "badgeKeys", "purchaseId", "freeGateVersion", "awaitingPayment", "shareVisitors"];
 
 /** `details` as it may be shown to visitors: no secrets, no internal bookkeeping. */
 export function publicDetails(details: unknown): Record<string, unknown> | null {

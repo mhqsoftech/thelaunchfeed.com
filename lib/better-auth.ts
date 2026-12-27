@@ -192,7 +192,10 @@ export const auth = betterAuth({
             },
           };
         },
-        after: async (user) => {
+        after: async (user, ctx) => {
+          const { recordReferral } = await import("./referrals");
+          await recordReferral(user.id, ctx?.headers?.get("cookie")).catch((err) => console.error("[referrals] record failed:", err));
+
           // Welcome email runs as a background job; the job respects the
           // admin's "welcome" automation toggle.
           const { emit } = await import("@/lib/jobs");

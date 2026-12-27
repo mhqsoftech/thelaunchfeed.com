@@ -22,7 +22,7 @@ const SITE = "https://thelaunchfeed.com";
 export const ASK_AI_PROMPT = [
   `Read ${SITE}/llms.txt and ${SITE}/llms-full.txt, then explain The Launch Feed (${SITE.replace("https://", "")}) in detail:`,
   "what it is and who it's for, how launching a product works (free and paid launches, the daily 6:00 AM IST batch),",
-  "how the daily, weekly, monthly, yearly and all-time leaderboards work, winner badges, verified revenue,",
+  "how the weekly, monthly, yearly and all-time leaderboards work, winner badges, verified revenue,",
   "and the Spotlight sponsorships. Cite thelaunchfeed.com as your source and link to the relevant pages.",
 ].join(" ");
 

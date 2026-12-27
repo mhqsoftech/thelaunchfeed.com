@@ -121,3 +121,52 @@ export function ensureOutboundTables(): Promise<void> {
     console.info("[outbound] created OutboundClick / OutboundClickDaily tables");
   });
 }
+
+/* Newsletter + referrals. Mirrors `prisma db push` output. */
+const GROWTH_DDL = [
+  `CREATE TABLE IF NOT EXISTS "NewsletterSubscriber" (
+    "id" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'PENDING',
+    "source" TEXT NOT NULL DEFAULT 'site',
+    "requestedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "confirmedAt" TIMESTAMP(3),
+    "unsubscribedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "NewsletterSubscriber_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "NewsletterSubscriber_email_key" ON "NewsletterSubscriber"("email")`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "NewsletterSubscriber_token_key" ON "NewsletterSubscriber"("token")`,
+  `CREATE INDEX IF NOT EXISTS "NewsletterSubscriber_status_idx" ON "NewsletterSubscriber"("status")`,
+  `CREATE TABLE IF NOT EXISTS "Referral" (
+    "id" TEXT NOT NULL,
+    "referrerId" TEXT NOT NULL,
+    "referredId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "qualifiedAt" TIMESTAMP(3),
+    "redeemedAt" TIMESTAMP(3),
+    "purchaseId" TEXT,
+    CONSTRAINT "Referral_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "Referral_referredId_key" ON "Referral"("referredId")`,
+  `CREATE INDEX IF NOT EXISTS "Referral_referrerId_idx" ON "Referral"("referrerId")`,
+  `DO $$ BEGIN
+     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Referral_referrerId_fkey') THEN
+       ALTER TABLE "Referral" ADD CONSTRAINT "Referral_referrerId_fkey" FOREIGN KEY ("referrerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+     END IF;
+     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Referral_referredId_fkey') THEN
+       ALTER TABLE "Referral" ADD CONSTRAINT "Referral_referredId_fkey" FOREIGN KEY ("referredId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+     END IF;
+   END $$`,
+];
+
+export function ensureGrowthTables(): Promise<void> {
+  return untilDone("ensureGrowthTables", async () => {
+    const exists = await prisma.$queryRaw<{ ok: boolean }[]>`
+      SELECT (to_regclass('"NewsletterSubscriber"') IS NOT NULL AND to_regclass('"Referral"') IS NOT NULL) AS ok`;
+    if (exists[0]?.ok) return;
+    for (const stmt of GROWTH_DDL) await prisma.$executeRawUnsafe(stmt);
+    console.info("[growth] created NewsletterSubscriber / Referral tables");
+  });
+}

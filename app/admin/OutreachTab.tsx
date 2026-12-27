@@ -1570,7 +1570,7 @@ export default function OutreachTab() {
                   We discovered <strong>{selectedPreviewLead.organization}</strong> while browsing <strong>{selectedPreviewLead.sourceDirectory}</strong> and were really impressed by what you are building.
                 </p>
                 <p>
-                  We would love to invite you to freely submit and launch {selectedPreviewLead.organization} on <strong>The Launch Feed</strong> — a real-time, founder-first discovery platform and daily tech leaderboard.
+                  We would love to invite you to freely submit and launch {selectedPreviewLead.organization} on <strong>The Launch Feed</strong> — a founder-first launch board with new launches every day.
                 </p>
 
                 <div className="rounded-xl border border-hairline bg-card shadow-card p-3 space-y-1 text-[11px]">

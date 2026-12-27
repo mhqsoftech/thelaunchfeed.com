@@ -17,6 +17,7 @@ export type EmailTemplateId =
   | "product-launched"
   | "rank-top3"
   | "rank-first"
+  | "newsletter-confirm"
   | "weekly-digest"
   | "featured-expiring"
   | "revenue-verified"
@@ -33,6 +34,7 @@ export type EmailTrigger =
   | "on-rank-change"
   | "on-rank-first"
   | "weekly-cron"
+  | "on-newsletter-signup"
   | "on-slot-expiring"
   | "on-revenue-verified"
   | "on-directory-crawl";
@@ -63,6 +65,11 @@ export interface TemplateVars {
   slotExpiresOn?: string;
   rejectionReason?: string;
   digestItems?: { name: string; tagline: string; votes: number }[];
+  launchCount?: number;
+  confirmUrl?: string;
+  unsubscribeUrl?: string;
+  /** POST address behind the mail app's own unsubscribe button. */
+  oneClickUrl?: string;
   customBody?: string;
   ctaUrl?: string;
   ctaLabel?: string;
@@ -96,7 +103,7 @@ const makerReason = (v: TemplateVars) =>
 
 const ACCOUNT_REASON = "You're receiving this because you have an account on The Launch Feed.";
 
-const periodOf = (v: TemplateVars) => v.period ?? "daily";
+const periodOf = (v: TemplateVars) => v.period ?? "weekly";
 
 /* ─────────── templates ─────────── */
 
@@ -113,21 +120,21 @@ export const TEMPLATES: EmailTemplate[] = [
       eyebrow: "Welcome",
       heading: `Welcome, ${v.userName ?? "maker"}.`,
       intro: [
-        "You now have a founder profile on The Launch Feed, a leaderboard for indie software launches. Every product competes on **Today**, **This Week** and **This Month** at the same time, and top finishers are archived in the Hall of Fame.",
+        "You now have a founder profile on The Launch Feed, a leaderboard for indie software launches. Every product competes on the **weekly** and **monthly** boards at the same time, ranked by upvotes, and the top three of each are recorded.",
       ],
       list: {
         title: "Get to #1: the playbook",
         items: [
           "Submit with a sharp tagline (about 60 characters) and one clean screenshot.",
-          "Pick a slot when your audience is awake. Tue–Thu around 12:00 UTC works well.",
-          "Line up friendly upvoters for the first six hours. That window sets the ranking curve.",
-          "Reply to every comment on launch day. Engagement is scored, not just votes.",
+          "Pick your launch day. Every batch goes live at 6:00 AM IST (00:30 UTC), so launching early in the week gives you more days on that week's board.",
+          "Tell your own audience when you launch. Boards are ranked by upvotes and nothing else.",
+          "Reply to every comment. It doesn't change your rank, but it wins users.",
           "Connect Stripe, Polar or LemonSqueezy to earn the verified revenue badge.",
         ],
       },
       cta: { label: "Submit your first product", url: "/submit" },
       secondary: [
-        { label: "Browse today's board", url: "/" },
+        { label: "Browse this week's board", url: "/" },
         { label: "Profile settings", url: "/profile" },
       ],
       outro: [
@@ -150,7 +157,7 @@ export const TEMPLATES: EmailTemplate[] = [
       eyebrow: "Submission received",
       heading: "You're in the queue.",
       intro: [
-        `Thanks for submitting **${v.productName ?? "your product"}**. We review every submission for basic quality (working link, real product, no spam), then release it on the Today board at its scheduled time.`,
+        `Thanks for submitting **${v.productName ?? "your product"}**. We review every submission for basic quality (working link, real product, no spam), then release it on the board at its scheduled time.`,
       ],
       details: [
         ["Product", v.productName ?? "—"],
@@ -162,8 +169,8 @@ export const TEMPLATES: EmailTemplate[] = [
         title: "What happens next",
         items: [
           "We review it within a few hours. If anything's unclear, we'll email you.",
-          "At release time it goes live on the Today board and starts collecting votes.",
-          "You'll get an email the moment it's live, and another if it reaches the top three.",
+          "At release time it goes live on this week's board and starts collecting votes.",
+          "You'll get an email the moment it's live, and another if it finishes in the top three of its week or month.",
         ],
       },
       cta: { label: "View submission status", url: "/profile" },
@@ -189,12 +196,12 @@ export const TEMPLATES: EmailTemplate[] = [
       eyebrowTone: "verified",
       heading: "Cleared for launch.",
       intro: [
-        `**${v.productName ?? "Your product"}** passed moderation and is locked into its launch slot. When the countdown ends it enters the Today board and makers on The Launch Feed are notified.`,
+        `**${v.productName ?? "Your product"}** passed moderation and is locked into its launch slot. When the countdown ends it goes live on the weekly board.`,
       ],
       details: [
         ["Product", v.productName ?? "—"],
         ["Slot", v.slotExpiresOn ?? "—"],
-        ["Board", "Today, on release"],
+        ["Board", "Weekly and monthly, on release"],
       ],
       list: {
         title: "Before launch",
@@ -252,24 +259,24 @@ export const TEMPLATES: EmailTemplate[] = [
     auto: true,
     subject: (v) => `${v.productName} just launched on The Launch Feed`,
     content: (v) => ({
-      preheader: `${v.productName ?? "Your product"} is live on today's board.`,
+      preheader: `${v.productName ?? "Your product"} is live on this week's board.`,
       eyebrow: "Live now",
       heading: `${v.productName ?? "Your product"} is live.`,
       intro: [
-        `**${v.productName ?? "Your product"}** just went live on the Today board. Votes and comments in the first six hours carry the most weight, so this is the window that decides whether a launch finishes in the top three.`,
+        `**${v.productName ?? "Your product"}** just went live on the weekly board. Boards are ranked by upvotes alone, and the top three are recorded when the week closes, so every day until then counts.`,
       ],
       list: {
-        title: "First-hour checklist",
+        title: "Launch-day checklist",
         items: [
           "Share the direct product link, not the homepage, in every announcement.",
           "Post in one high-signal community (Indie Hackers, r/SaaS, Show HN) with an honest ask.",
-          "Reply to the first comments within 15 minutes. Response time is scored.",
+          "Reply to early comments while people are still around.",
           "Screenshot your ranking when you hit the top 10 and share it.",
         ],
       },
       cta: { label: "Open the launch page", url: productPath(v) },
       secondary: [
-        { label: "Today's leaderboard", url: "/" },
+        { label: "This week's leaderboard", url: "/" },
         { label: "Download launch badge", url: badgeDownloadPath(v, "launch") },
       ],
       outro: [
@@ -283,25 +290,25 @@ export const TEMPLATES: EmailTemplate[] = [
   define({
     id: "rank-top3",
     name: "Ranked top 3",
-    description: "Notifies makers whenever their product enters the top 3 on any board.",
+    description: "Sent to makers who finish #2 or #3 when a week or month closes.",
     trigger: "on-rank-change",
     auto: true,
     subject: (v) => `#${v.rank ?? 3} on the ${periodOf(v)} board — ${v.productName}`,
     content: (v) => {
       const rank = v.rank ?? 3;
       return {
-        preheader: `You're #${rank}. Keep the momentum for the next few hours.`,
+        preheader: `You finished #${rank} on the ${periodOf(v)} board.`,
         eyebrow: `Rank #${rank} · ${periodOf(v)}`,
-        heading: `Top ${rank} on the ${periodOf(v)} board.`,
+        heading: `#${rank} on the ${periodOf(v)} board.`,
         intro: [
-          `**${v.productName ?? "Your product"}** is ranked **#${rank}** on the ${periodOf(v)} leaderboard. Most launches never crack the top ten, so this is a real signal that your positioning and community are working.`,
+          `**${v.productName ?? "Your product"}** finished **#${rank}** on the ${periodOf(v)} leaderboard. The result is final, and your badge is ready to use.`,
         ],
         list: {
-          title: "Hold, or climb, from here",
+          title: "Make the most of it",
           items: [
-            "Reply to every open comment on your product page. Fast replies lift your engagement score.",
-            "Ask a few specific users for an honest review. Reviews weigh more than raw upvotes.",
-            `Share the ranking: "we're #${rank} today" converts better than the original launch post.`,
+            "Add the badge to your homepage or GitHub README.",
+            "Reply to any open comments on your product page.",
+            `Share the result: "#${rank} on The Launch Feed's ${periodOf(v)} board".`,
           ],
         },
         cta: { label: "View your placement", url: productPath(v) },
@@ -318,22 +325,22 @@ export const TEMPLATES: EmailTemplate[] = [
   define({
     id: "rank-first",
     name: "Ranked #1",
-    description: "Celebration email for a #1 finish. Includes badge details and next-day perks.",
+    description: "Sent to the maker who finishes #1 when a week or month closes.",
     trigger: "on-rank-first",
     auto: true,
-    subject: (v) => `#1 today: ${v.productName}`,
+    subject: (v) => `#1 on the ${periodOf(v)} board: ${v.productName}`,
     content: (v) => ({
       preheader: `${v.productName ?? "Your product"} topped the ${periodOf(v)} board.`,
       eyebrow: `#1 · ${periodOf(v)}`,
       heading: `#1 on the ${periodOf(v)} board.`,
       intro: [
-        `**${v.productName ?? "Your product"}** is the top launch on The Launch Feed right now. A **#1 badge** is on your product page, your founder profile shows a top-of-board marker, and you're eligible for this week's recap email.`,
+        `**${v.productName ?? "Your product"}** finished first on the ${periodOf(v)} board. Your **#1 badge** is ready on your product page and founder profile.`,
       ],
       list: {
         title: "Ride the wave",
         items: [
-          "Add a \"#1 on The Launch Feed\" banner to your homepage while the ranking holds.",
-          "Screenshot the leaderboard and pin it on socials. This is the most shareable moment of the launch.",
+          "Add a \"#1 on The Launch Feed\" banner to your homepage.",
+          "Share the result on your social channels.",
           "Thank the people who commented personally. That's how commenters become customers.",
         ],
       },
@@ -348,41 +355,51 @@ export const TEMPLATES: EmailTemplate[] = [
   }),
 
   define({
+    id: "newsletter-confirm",
+    name: "Newsletter confirmation",
+    description: "Sent when someone asks for the weekly newsletter. Nothing else is sent until they confirm.",
+    trigger: "on-newsletter-signup",
+    auto: true,
+    subject: () => "Confirm your Launch Feed newsletter",
+    content: (v) => ({
+      preheader: "One click and the best launches of the week arrive every Monday.",
+      eyebrow: "Newsletter",
+      heading: "Confirm your subscription.",
+      intro: ["You asked for the weekly Launch Feed email: the top launches of the week, every Monday. Confirm to start getting it."],
+      cta: { label: "Confirm subscription", url: v.confirmUrl ?? "/newsletter" },
+      outro: ["If this wasn't you, ignore this email. You won't hear from us again."],
+      reason: "You're receiving this because this address was entered in The Launch Feed's newsletter form.",
+    }),
+  }),
+
+  define({
     id: "weekly-digest",
-    name: "Weekly digest",
-    description: "Monday recap of the week's top launches, revenue milestones, and new makers.",
+    name: "Weekly newsletter",
+    description: "Monday recap of last week's top launches, sent to confirmed newsletter subscribers when the week closes.",
     trigger: "weekly-cron",
     auto: true,
-    subject: () => `This week on The Launch Feed`,
+    subject: (v) => (v.digestItems?.[0] ? `${v.digestItems[0].name} led last week's launches` : "This week on The Launch Feed"),
     content: (v) => {
-      const items =
-        v.digestItems && v.digestItems.length
-          ? v.digestItems
-          : [
-              { name: "Synthwave", tagline: "AI code review", votes: 342 },
-              { name: "Gridlock", tagline: "Zero-downtime DB deploys", votes: 310 },
-              { name: "Pixelform", tagline: "Figma to React", votes: 298 },
-              { name: "Chronos", tagline: "Time tracking that doesn't suck", votes: 275 },
-              { name: "Neonbase", tagline: "Serverless Postgres for indie hackers", votes: 260 },
-            ];
+      const items = v.digestItems ?? [];
       return {
-        preheader: "This week's top launches and a few shipping tips.",
-        eyebrow: "Weekly digest",
+        preheader: "The most upvoted launches of the week.",
+        eyebrow: "Weekly newsletter",
         heading: "The week in launches.",
         intro: [
-          "Here are the products that topped the boards this week. If you launched, thanks for shipping.",
+          v.launchCount
+            ? `**${v.launchCount}** ${v.launchCount === 1 ? "product" : "products"} launched last week. These got the most upvotes.`
+            : "These launches got the most upvotes last week.",
         ],
-        table: {
-          title: "Top launches this week",
-          rows: items.map((i) => ({ name: i.name, tagline: i.tagline, value: `▲ ${i.votes}` })),
-        },
-        cta: { label: "Explore the full week", url: "/leaderboard/weekly" },
-        secondary: [{ label: "Submit next week's launch", url: "/submit" }],
-        outro: [
-          "Something we've noticed: products that reply to comments within 10 minutes finish higher, and Tue/Wed slots around 12:00–14:00 UTC consistently outperform the rest.",
-        ],
-        reason: ACCOUNT_REASON,
-        unsubscribe: true,
+        ...(items.length > 0 && {
+          table: {
+            title: "Top launches",
+            rows: items.map((i) => ({ name: i.name, tagline: i.tagline, value: `▲ ${i.votes}` })),
+          },
+        }),
+        cta: { label: "See the launches", url: v.ctaUrl ?? "/leaderboard/weekly" },
+        secondary: [{ label: "Launch your product", url: "/submit" }],
+        reason: "You're receiving this because you confirmed your subscription to The Launch Feed's weekly newsletter.",
+        unsubscribe: v.unsubscribeUrl ?? true,
         community: true,
       };
     },
@@ -400,23 +417,23 @@ export const TEMPLATES: EmailTemplate[] = [
       eyebrow: "Featured slot",
       heading: "Your featured slot is ending.",
       intro: [
-        `**${v.productName ?? "Your product"}**'s featured placement ends on **${v.slotExpiresOn ?? "soon"}**. After that, the slot goes to the next maker on the waitlist.`,
+        `**${v.productName ?? "Your product"}**'s featured placement ends on **${v.slotExpiresOn ?? "soon"}**. You can book another 30 days from your dashboard.`,
       ],
       details: [
         ["Product", v.productName ?? "—"],
         ["Placement", "Top featured"],
         ["Ends on", v.slotExpiresOn ?? "—"],
-        ["Renewal", "$99 / month"],
+        ["Renewal", "$5 Featured or $10 Premium Spotlight, 30 days"],
       ],
       list: {
         title: "Renewing keeps",
         items: [
           "30 more days in the featured spot, visible across the site.",
-          "Priority in the rotating spotlight row.",
-          "Impression and click-through analytics for the slot.",
+          "The Spotlight rail as well, if you choose Premium Spotlight.",
+          "The count of visitors we send to your site, in your dashboard.",
         ],
       },
-      cta: { label: "Renew for $99/mo", url: `/profile?renew=${encodeURIComponent(v.productSlug ?? "")}` },
+      cta: { label: "Renew placement", url: `/profile?renew=${encodeURIComponent(v.productSlug ?? "")}` },
       secondary: [{ label: "Compare placement options", url: "/submit" }],
       reason: makerReason(v),
     }),
@@ -435,12 +452,12 @@ export const TEMPLATES: EmailTemplate[] = [
       eyebrowTone: "verified",
       heading: `Revenue verified for ${v.productName ?? "your product"}.`,
       intro: [
-        `We verified live revenue data for **${v.productName ?? "your product"}**. A verified badge now appears next to it on the daily, weekly and monthly boards.`,
+        `We verified live revenue data for **${v.productName ?? "your product"}**. A verified badge now appears next to it on the boards.`,
       ],
       details: [
         ["Product", v.productName ?? "—"],
         ["Verified figure", v.revenueLabel ?? "MRR"],
-        ["Refreshes", "Every 24 hours"],
+        ["Refreshes", "About every 12 hours"],
       ],
       cta: { label: "View verified badge", url: productPath(v) },
       secondary: [
@@ -495,16 +512,16 @@ export const TEMPLATES: EmailTemplate[] = [
         heading: `Launch ${prodName} on The Launch Feed`,
         intro: [
           `Hey ${founderName},`,
-          `We came across **${prodName}** on **${srcDir}** and liked what you're building. We'd love for you to launch it on **The Launch Feed**, a founder-first discovery platform with a live daily leaderboard. It's free.`,
+          `We came across **${prodName}** on **${srcDir}** and liked what you're building. We'd love for you to launch it on **The Launch Feed**, a founder-first discovery platform with new launches every day. It's free: you add our badge to your site and upvote 3 other launches.`,
         ],
         list: {
           title: "What you get",
           items: [
             "**Launch broadcast:** your launch is posted to our Bluesky feed, WhatsApp community and Telegram channel.",
-            "**Live leaderboards and badges:** daily, weekly and monthly boards with embeddable winner badges.",
+            "**Live leaderboards and badges:** weekly and monthly boards with embeddable winner badges.",
             "**Fast indexing:** new launches and maker profiles are submitted to Google and IndexNow within hours.",
             "**Verified revenue:** optional one-click MRR verification with Stripe, DodoPayments, Polar, Paddle or LemonSqueezy.",
-            "**Free forever:** no paid queue skipping and no hidden fees.",
+            "**A permanent page:** your listing stays up, with a dofollow link while our badge is on your site.",
           ],
         },
         cta: { label: `Submit ${prodName} for free`, url: "/submit" },

@@ -57,7 +57,7 @@ export async function GET() {
     `- Link to the maker's site: ${LINK_POLICY}`,
     ``,
     `## Core pages`,
-    `- [Home Daily Leaderboard](${siteUrl}/)`,
+    `- [Home Weekly Leaderboard](${siteUrl}/)`,
     `- [Where to launch your product](${siteUrl}/launch-guide)`,
     `- [Product Hunt alternative](${siteUrl}/product-hunt-alternative)`,
     `- [Top 100 Founders](${siteUrl}/founders)`,

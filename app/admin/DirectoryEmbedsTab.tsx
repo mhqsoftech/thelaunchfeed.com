@@ -184,11 +184,11 @@ export default function DirectoryEmbedsTab() {
           <h2 className="text-base font-bold uppercase tracking-wider flex items-center gap-2">
             <span>Online Directory Embed Codes</span>
             <span className={ui.pill("signal")}>
-              Footer Marquee
+              Not shown
             </span>
           </h2>
           <p className="text-xs text-ink-dim mt-1 max-w-2xl">
-            Manage embeddable badges and backlink widgets from directories where <strong>thelaunchfeed.com</strong> is listed (e.g. Product Hunt, Uneed, Peerlist, Toolify). Active badges automatically flow in the site footer bar with a &quot;FEATURED ON&quot; label.
+            Manage embeddable badges and backlink widgets from directories where <strong>thelaunchfeed.com</strong> is listed (e.g. Product Hunt, Uneed, Peerlist, Toolify). The footer &quot;Featured On&quot; strip was removed, so saved badges are kept here but not shown on the site.
           </p>
         </div>
 
@@ -229,7 +229,7 @@ export default function DirectoryEmbedsTab() {
         <div className="rounded-xl border border-dashed border-hairline p-8 text-center space-y-3">
           <div className="text-sm font-bold text-ink">No Directory Embed Codes Added Yet</div>
           <p className="text-xs text-ink-dim max-w-md mx-auto">
-            Add your first directory badge from Product Hunt, Peerlist, Uneed, or another software directory to showcase social proof in the site footer.
+            Add your first directory badge from Product Hunt, Peerlist, Uneed, or another software directory to keep its embed code here.
           </p>
           <button
             type="button"
@@ -355,10 +355,10 @@ export default function DirectoryEmbedsTab() {
       <div className="rounded-xl border border-hairline bg-card shadow-card p-4 space-y-2">
         <div className="text-xs font-bold uppercase text-ink flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-signal animate-pulse" />
-          <span>Footer Display Behavior</span>
+          <span>Where badges appear</span>
         </div>
         <p className="text-xs text-ink-dim leading-relaxed">
-          Active badges appear seamlessly across all public pages in the bottom footer section. When multiple directory badges are active, they automatically flow continuously from right to left in a smooth, responsive marquee that pauses on hover.
+          Nowhere at the moment. If a directory requires its badge on your site, place that badge on a page before relying on the listing.
         </p>
       </div>
 
@@ -466,7 +466,7 @@ export default function DirectoryEmbedsTab() {
                     onChange={(e) => setFormEnabled(e.target.checked)}
                     className={ui.checkbox}
                   />
-                  <span>Enable immediately in footer</span>
+                  <span>Mark as active</span>
                 </label>
               </div>
 
@@ -518,7 +518,7 @@ export default function DirectoryEmbedsTab() {
               </div>
 
               <p className="text-ink-dim">
-                Are you sure you want to delete the embed code for <strong>{deletingEmbed.name}</strong>? It will immediately stop appearing in the footer marquee across all pages.
+                Are you sure you want to delete the embed code for <strong>{deletingEmbed.name}</strong>? It will be removed from this list.
               </p>
             </div>
 

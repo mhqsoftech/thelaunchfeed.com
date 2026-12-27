@@ -8,5 +8,5 @@ export const alt = "The Launch Feed badges and trophies";
 export default staticOgImage({
   eyebrow: "Badges",
   title: "Launch badges & trophies",
-  subtitle: "Embeddable badges for launches, daily, weekly and monthly winners.",
+  subtitle: "Embeddable badges for launches and weekly, monthly and yearly winners.",
 });

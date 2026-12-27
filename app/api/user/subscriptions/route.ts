@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { PLACEMENT_TIERS } from "@/lib/dodopayments";
-import { isFreeAdminPurchase } from "@/lib/rail-spotlight-shared";
+import { freePurchaseReason } from "@/lib/rail-spotlight-shared";
 
 export const dynamic = "force-dynamic";
 
@@ -83,13 +83,14 @@ export async function GET() {
       const percentElapsed = totalMs > 0 ? Math.min(100, Math.round((elapsedMs / totalMs) * 100)) : 100;
 
       const isRail = s.position === "RAIL";
-      const isFree = isFreeAdminPurchase(s.purchase);
+      const freeReason = freePurchaseReason(s.purchase);
+      const isFree = !!freeReason;
       const tierKey = s.position === "FEATURED" ? 5 : 10;
       const tierInfo = isRail
         ? {
             name: "Sidebar Spotlight",
             headline: isFree
-              ? "Sponsored slot above Top by category, booked free by an admin"
+              ? `Sponsored slot above Top by category, ${freeReason === "referral" ? "from a referral credit" : "booked free by an admin"}`
               : "Sponsored slot above Top by category, $1 per 3 days",
             // One payment can cover several products: show this slot's share.
             priceFormatted: `$${Math.round(
