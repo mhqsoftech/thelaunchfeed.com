@@ -743,6 +743,9 @@ export default function SubmitClientView({
   // 2. Continuous Auto-Save Draft to LocalStorage
   useEffect(() => {
     if (isEmbeddedMode || editParam || submitted) return;
+    // The form is still empty on the first run. Saving that would delete the
+    // draft that the steps below submit or save once someone has signed in.
+    if (!draftLoaded && !initialProductData) return;
 
     const hasAnyContent =
       formData.name.trim().length > 0 ||
@@ -772,7 +775,7 @@ export default function SubmitClientView({
         localStorage.removeItem("tlf_pending_submission");
       } catch {}
     }
-  }, [formData, thumbnailAvif, galleryAvif, faqs, pricingTiers, features, autofillUrl, launchTier, isAuthorizedConfirmed, isEmbeddedMode, editParam, submitted]);
+  }, [formData, thumbnailAvif, galleryAvif, faqs, pricingTiers, features, autofillUrl, launchTier, isAuthorizedConfirmed, isEmbeddedMode, editParam, submitted, draftLoaded, initialProductData]);
 
   // 3. Post-Auth Auto-Submission Execution (?auto_submit=1)
   useEffect(() => {
