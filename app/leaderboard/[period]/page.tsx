@@ -15,7 +15,7 @@ const BOARDS: Record<string, { tab: FeedTab; title: () => string; description: (
     crumb: "This week",
     title: () => "Best New Software & AI Products This Week",
     description: () =>
-      "The week's highest-voted new software, SaaS and AI tools, grouped by category and ranked by the maker community on The Launch Feed.",
+      "The week's highest-voted new software, SaaS and AI tools, ranked by the maker community on The Launch Feed.",
   },
   monthly: {
     tab: "monthly",

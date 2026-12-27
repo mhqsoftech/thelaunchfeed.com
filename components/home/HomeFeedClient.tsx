@@ -13,6 +13,7 @@ import { trackAnalyticsEvent } from "@/app/lib/analytics";
 import type { BoardRow } from "@/app/api/board/route";
 import { BookmarkButton } from "@/components/ui/BookmarkButton";
 import type { LiveTopProductItem } from "@/components/home/HomeEditorialSection";
+import { UpvoteMark } from "@/components/ui/UpvoteMark";
 import { NextLaunchCountdown } from "@/components/ui/NextLaunchCountdown";
 import { AskAiLinks } from "@/components/home/AskAiLinks";
 import { WeekRail } from "@/components/home/WeekRail";
@@ -51,8 +52,10 @@ function UpvoteButton({ productId, voteCount, emphasis = false }: { productId: s
   const router = useRouter();
   const [voted, setVoted] = useState(false);
   const [currentVotes, setCurrentVotes] = useState(voteCount);
-  // Plays the vote "launch" (arrow, ring, count roll) for one beat.
+  // Plays the vote (the mark lifts, the count rolls) for one beat.
   const [launch, setLaunch] = useState(false);
+  // One vote at a time: the server toggles, so a second click must wait.
+  const [busy, setBusy] = useState(false);
   // Why the server refused the vote, e.g. an unverified email.
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -75,12 +78,14 @@ function UpvoteButton({ productId, voteCount, emphasis = false }: { productId: s
       router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
+    if (busy) return;
+    setBusy(true);
     const optimistic = optimisticToggle(productId, "upvotedProductIds");
     setVoted(optimistic);
     setCurrentVotes((prev) => (optimistic ? prev + 1 : prev - 1));
     if (optimistic) {
       setLaunch(true);
-      setTimeout(() => setLaunch(false), 650);
+      setTimeout(() => setLaunch(false), 450);
     }
     try {
       const res = await toggleVote(productId);
@@ -106,6 +111,8 @@ function UpvoteButton({ productId, voteCount, emphasis = false }: { productId: s
       setVoted(!optimistic);
       setCurrentVotes((prev) => (optimistic ? prev - 1 : prev + 1));
       console.error("[vote] failed:", err);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -116,24 +123,16 @@ function UpvoteButton({ productId, voteCount, emphasis = false }: { productId: s
         onClick={handleUpvote}
         aria-pressed={voted}
         aria-label={`${voted ? "Remove upvote" : "Upvote"} (${currentVotes} votes)`}
+        aria-busy={busy}
         data-launch={launch || undefined}
-        className={`tlf-upvote relative w-14 h-14 sm:w-16 sm:h-16 flex flex-col items-center justify-center gap-0.5 rounded-xl border transition-[background-color,border-color,color,transform,box-shadow] duration-200 active:scale-95 ${
+        className={`tlf-upvote relative flex h-13 w-12 flex-col items-center justify-center gap-1 rounded-xl transition-colors duration-200 cursor-pointer sm:h-14 sm:w-14 ${
           voted
-            ? "border-signal bg-signal text-white shadow-[0_8px_20px_-10px_var(--color-signal)]"
-            : emphasis
-            ? "border-signal/40 bg-signal-dim text-signal hover:border-signal hover:shadow-[0_6px_16px_-10px_var(--color-signal)]"
-            : "border-hairline bg-card text-ink hover:border-signal hover:bg-signal-dim hover:text-signal hover:shadow-[0_6px_16px_-10px_var(--color-signal)]"
+            ? "bg-signal-dim ring-1 ring-inset ring-signal/30"
+            : `bg-ink/5 hover:bg-signal-dim hover:text-signal ${emphasis ? "text-signal" : "text-ink-dim"}`
         }`}
       >
-        <span className="tlf-upvote-icon w-3.5 h-3.5" aria-hidden="true">
-          <svg className="tlf-upvote-trail w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4}>
-            <path strokeLinejoin="round" d="M12 5.5 20 18H4z" />
-          </svg>
-          <svg className="tlf-upvote-arrow w-3.5 h-3.5" viewBox="0 0 24 24" fill={voted ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2.4}>
-            <path strokeLinejoin="round" d="M12 5.5 20 18H4z" />
-          </svg>
-        </span>
-        <span key={currentVotes} className="tlf-upvote-count text-[13px] font-mono font-bold leading-none tabular-nums">
+        <UpvoteMark className="size-5" />
+        <span key={currentVotes} className="tlf-upvote-count font-mono text-[13px] font-semibold leading-none tabular-nums text-ink">
           {currentVotes}
         </span>
       </button>
@@ -155,9 +154,9 @@ function ProductLogo({ src, name, size = 56, eager = false }: { src?: string | n
   return (
     <div
       className="relative shrink-0 overflow-hidden rounded-xl border border-hairline bg-surface flex items-center justify-center font-sans text-sm font-semibold text-signal"
-      style={{ width: size, height: size }}
+      style={{ width: size, maxWidth: "100%", aspectRatio: "1" }}
     >
-      <span aria-hidden className="absolute inset-0 grid place-items-center">{name.substring(0, 1).toUpperCase()}</span>
+      {loadedSrc !== src || !src ? <span aria-hidden className="absolute inset-0 grid place-items-center">{name.substring(0, 1).toUpperCase()}</span> : null}
       {src && failedSrc !== src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -177,86 +176,92 @@ function ProductLogo({ src, name, size = 56, eager = false }: { src?: string | n
   );
 }
 
-const RANK_LABEL: Record<FeedTab, string> = {
-  daily: "today",
-  weekly: "this week",
-  monthly: "this month",
-  yearly: String(new Date().getFullYear()),
-  alltime: "all-time",
-};
-
-function ProductRow({
-  prod,
-  rank,
-  tab,
-  categoryHref,
-  rankLabel,
-}: {
-  prod: BoardRow;
-  rank: number;
-  tab: FeedTab;
-  categoryHref: string;
-  /** Overrides the podium chip's period, e.g. "of the week" for a past week. */
-  rankLabel?: string;
-}) {
-  const podium = rank <= 3;
+function ProductRow({ prod, rank, categoryHref }: { prod: BoardRow; rank: number; categoryHref: string }) {
+  const lead = rank === 1;
   const href = `/product/${prod.slug || slugify(prod.name)}`;
   const launched = prod.launchedAt
     ? new Date(`${prod.launchedAt}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
     : null;
   return (
     <li
-      className={`group relative flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl border transition-[transform,box-shadow,border-color,background-color] hover:-translate-y-px hover:shadow-[var(--shadow-lift)] motion-reduce:hover:translate-y-0 ${
-        rank === 1 ? "border-signal/35 bg-gradient-to-br from-card via-card to-signal-dim/40 shadow-card" : podium ? "border-hairline bg-card hover:border-signal/35" : "border-hairline/80 bg-card/75 hover:border-ink-faint"
+      className={`group relative flex items-center gap-2.5 px-3 transition-colors sm:gap-4 sm:px-5 ${
+        lead ? "tlf-board-lead py-5 sm:py-6" : "py-4 hover:bg-surface/50"
       }`}
     >
-      {rank === 1 && <span className="absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-signal/65 to-transparent" aria-hidden />}
-      <div className="relative shrink-0">
-        <ProductLogo src={prod.logoUrl} name={prod.name} size={48} eager={rank <= 3} />
-        {podium && <span aria-label={`Rank ${rank}`} className={`absolute -top-2 -left-2 grid place-items-center size-6 rounded-full border-2 border-card font-mono text-[10px] font-bold tabular-nums ${rank === 1 ? "bg-signal text-on-signal" : "bg-surface text-ink-dim"}`}>{rank}</span>}
+      <span
+        className={`w-5 shrink-0 text-center font-display font-black leading-none tabular-nums sm:w-7 ${
+          rank > 99 ? "text-sm" : lead ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"
+        } ${lead ? "text-signal" : rank <= 3 ? "text-ink" : "text-ink-dim"}`}
+      >
+        <span className="sr-only">Rank </span>
+        {rank}
+      </span>
+      {/* One column width for every row, so all the names line up. */}
+      <div className="flex w-11 shrink-0 justify-center sm:w-14">
+        <ProductLogo src={prod.logoUrl} name={prod.name} size={lead ? 56 : 48} eager={rank <= 3} />
       </div>
 
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <h3 className={`text-[15px] sm:text-base font-semibold tracking-tight text-ink truncate ${rank === 1 ? "sm:text-lg" : ""}`}>
-            <Link href={href} prefetch={false} className="after:absolute after:inset-0 after:rounded-2xl group-hover:text-signal transition-colors">
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <h3 className={`truncate font-semibold tracking-tight text-ink ${lead ? "text-lg sm:text-xl" : "text-[15px] sm:text-base"}`}>
+            <Link href={href} prefetch={false} className="transition-colors after:absolute after:inset-0 group-hover:text-signal">
               {prod.name}
             </Link>
           </h3>
-          {podium && (
-            <span
-              className={`hidden min-[440px]:inline-flex items-center gap-1 shrink-0 px-2 py-1 rounded-full text-[10px] font-semibold ${
-                rank === 1 ? "bg-signal-dim text-signal" : "bg-surface text-ink-dim border border-hairline"
-              }`}
-            >
-              {rank === 1 && <span aria-hidden>✦</span>}{rank === 1 ? "Top launch" : `#${rank} ${rankLabel ?? RANK_LABEL[tab]}`}
+          {lead && (
+            <span className="hidden shrink-0 tlf-board-tag rounded-full px-2 py-0.5 text-[11px] font-semibold min-[440px]:inline">
+              Top launch
             </span>
           )}
         </div>
-        <p className="mt-1 text-[13px] sm:text-sm leading-snug text-ink-dim line-clamp-2 sm:line-clamp-1">{prod.tagline}</p>
-        <div className="mt-2 flex items-center gap-x-2 gap-y-1.5 flex-wrap text-xs text-ink-faint">
-          <Link
-            href={categoryHref}
-            prefetch={false}
-            className="relative z-10 inline-flex items-center min-h-6 px-2.5 rounded-full border border-hairline/80 bg-surface/80 text-ink-dim hover:text-signal hover:bg-signal-dim hover:border-signal/25 transition-colors"
-          >
-            {prod.category || "Tech"}
-          </Link>
-          <span className="max-w-[9rem] truncate">by {prod.makerName}</span>
-          {launched && <><span aria-hidden className="text-hairline">·</span><time dateTime={prod.launchedAt}>{launched}</time></>}
-          {prod.revenue && (
-            <span className="relative z-10 px-2 py-0.5 rounded-full bg-verified/10 text-verified font-semibold">{prod.revenue}</span>
-          )}
-          <span className="relative z-10">
-            <BookmarkButton productId={prod.id} />
+        <p className={`mt-0.5 line-clamp-2 leading-snug text-ink-dim sm:line-clamp-1 ${lead ? "text-sm sm:text-[15px]" : "text-[13px] sm:text-sm"}`}>
+          {prod.tagline}
+        </p>
+        <div className="mt-1.5 flex min-w-0 items-start gap-x-3 text-xs leading-6 text-ink-dim sm:gap-x-4">
+          {/* One line tall: on a phone, whatever doesn't fit whole is left out. */}
+          <div className="flex h-6 min-w-0 flex-wrap gap-x-3 gap-y-2 overflow-clip [overflow-clip-margin:4px] sm:gap-x-4">
+            <Link
+              href={categoryHref}
+              prefetch={false}
+              className="relative z-10 max-w-full truncate font-medium text-ink transition-colors hover:text-signal"
+            >
+              {prod.category || "Tech"}
+            </Link>
+            <span className="max-w-full truncate">by {prod.makerName}</span>
+            {launched && <time dateTime={prod.launchedAt}>{launched}</time>}
+          </div>
+          {prod.revenue && <span className="shrink-0 font-semibold text-verified">{prod.revenue}</span>}
+          <span className="relative z-10 shrink-0">
+            <BookmarkButton productId={prod.id} quiet />
           </span>
         </div>
       </div>
 
-      <UpvoteButton productId={prod.id} voteCount={prod.votes ?? prod.voteCount ?? 0} emphasis={rank === 1} />
+      <UpvoteButton productId={prod.id} voteCount={prod.votes ?? prod.voteCount ?? 0} emphasis={lead} />
     </li>
   );
 }
+
+/** Stands in for the board while another week or period loads, row for row. */
+function BoardSkeleton() {
+  return (
+    <ul className={`${BOARD_PANEL} animate-pulse`} aria-busy="true" aria-label="Loading products">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <li key={i} className={`flex items-center gap-2.5 px-3 sm:gap-4 sm:px-5 ${i === 0 ? "h-[122px]" : "h-[104px]"}`}>
+          <span className="w-5 shrink-0 sm:w-7" />
+          <span className="size-11 shrink-0 rounded-xl bg-surface sm:size-14" />
+          <span className="flex min-w-0 flex-1 flex-col gap-2.5">
+            <span className="h-3.5 w-1/3 rounded bg-surface" />
+            <span className="h-3 w-2/3 rounded bg-surface" />
+          </span>
+          <span className="h-13 w-12 shrink-0 rounded-xl bg-surface sm:h-14 sm:w-14" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const BOARD_PANEL = "tlf-board divide-y divide-hairline rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card shadow-card";
 
 export type HomeFeedInitialData = {
   products: BoardRow[];
@@ -435,7 +440,7 @@ export default function HomeFeedClient({
   };
 
   const products = feedData.products;
-  const grouped = !isHome && (activeTab === "weekly" || activeTab === "monthly");
+  const grouped = !isHome && activeTab === "monthly";
   const categoryGroups = (() => {
     if (!grouped) return [];
     const map = new Map<string, BoardRow[]>();
@@ -550,7 +555,7 @@ export default function HomeFeedClient({
                     ? "The most upvoted products ever launched on The Launch Feed."
                     : isHome
                     ? "This week's new software, SaaS and AI products, ranked by community upvotes. Upvote the ones you'd actually use."
-                    : `The highest-voted launches ${activeTab === "yearly" ? `of ${year}` : `this ${activeTab === "weekly" ? "week" : "month"}`}, grouped by category.`}
+                    : `The highest-voted launches ${activeTab === "yearly" ? `of ${year}` : `this ${activeTab === "weekly" ? "week" : "month"}`}, ${grouped ? "grouped by category" : "ranked by community upvotes"}.`}
                 </p>
                 <Link
                   href="/cited-by-ai"
@@ -605,33 +610,26 @@ export default function HomeFeedClient({
 
         {!grouped ? (
           <section aria-labelledby="launched-products-heading" className="space-y-3.5">
-            <div className="flex items-end justify-between gap-3 px-0.5">
+            <div className="flex items-end justify-between gap-4 px-1">
               <div className="min-w-0">
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-signal font-semibold">Discover</p>
-                <h2 id="launched-products-heading" className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-ink">{isHome ? "Launched products" : "Top products"}</h2>
-                <p className="mt-1 text-xs sm:text-sm text-ink-dim">{isHome ? "Fresh ideas, ranked by the community." : "Standout products, ranked by the community."}</p>
+                <h2 id="launched-products-heading" className="text-xl sm:text-2xl font-semibold tracking-tight text-ink">{isHome ? "Launched products" : "Top products"}</h2>
+                <p className="mt-1 text-sm text-ink-dim">{isHome ? "Fresh ideas, ranked by the community." : "Standout products, ranked by the community."}</p>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-3 py-1.5 text-xs font-medium text-ink-dim tabular-nums">
-                <span aria-hidden className={`size-1.5 rounded-full bg-signal ${loading ? "animate-pulse" : ""}`} />
-                {feedData.totalCount.toLocaleString()} {feedData.totalCount === 1 ? "launch" : "launches"}
-              </span>
+              <p className="shrink-0 text-sm text-ink-dim">
+                <span className="font-mono font-semibold tabular-nums text-ink">{feedData.totalCount.toLocaleString("en-US")}</span>{" "}
+                {feedData.totalCount === 1 ? "launch" : "launches"}
+              </p>
             </div>
             {loading ? (
-              <ul className="space-y-2.5" aria-busy="true" aria-label="Loading products">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <li key={i} className="h-[88px] rounded-2xl border border-hairline bg-card animate-pulse" />
-                ))}
-              </ul>
+              <BoardSkeleton />
             ) : products.length > 0 ? (
-              <ol className="space-y-2.5">
+              <ol className={BOARD_PANEL}>
                 {products.map((prod, i) => (
                   <ProductRow
                     key={prod.id}
                     prod={prod}
                     rank={(currentPage - 1) * 50 + i + 1}
-                    tab={activeTab}
                     categoryHref={categoryHrefFor(prod.category)}
-                    rankLabel={pastWeek ? "of the week" : undefined}
                   />
                 ))}
               </ol>

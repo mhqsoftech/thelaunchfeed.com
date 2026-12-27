@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import MainLayoutShell from "@/app/MainLayoutShell";
+import { UpvoteCount } from "@/components/ui/UpvoteMark";
 import { prisma } from "@/lib/db";
 import { SITE_URL, WEBSITE_ID, breadcrumb } from "@/lib/seo/schema";
 
@@ -123,7 +124,7 @@ export default async function CategoriesPage() {
                             )}
                           </span>
                           <span className="flex-1 truncate text-ink-dim">{p.name}</span>
-                          <span className="font-mono text-xs text-ink-faint tabular-nums">▲{p.voteCount}</span>
+                          <UpvoteCount count={p.voteCount} className="font-mono text-xs text-ink-dim" />
                         </li>
                       ))}
                     </ul>

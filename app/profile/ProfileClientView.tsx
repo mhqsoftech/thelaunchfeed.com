@@ -4,6 +4,7 @@ import { LaunchTime, LocalReleaseDate } from "@/components/ui/LaunchTime";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/ui/SiteLink";
+import { UpvoteCount, UpvoteMark } from "@/components/ui/UpvoteMark";
 import { dashboards, siteUrl } from "@/lib/dashboard-urls";
 import { useRouter } from "next/navigation";
 import MainLayoutShell from "@/app/MainLayoutShell";
@@ -1305,9 +1306,7 @@ export default function ProfileClientView({
                                     In queue
                                   </span>
                                 ) : (
-                                  <span className="font-mono text-xs font-bold text-ink shrink-0">
-                                    {p.votes} ▲
-                                  </span>
+                                  <UpvoteCount count={p.votes} className="font-mono text-xs font-bold text-ink shrink-0" />
                                 )}
                               </div>
                               <p className="text-xs text-ink-dim line-clamp-2">{p.tagline}</p>
@@ -1371,7 +1370,7 @@ export default function ProfileClientView({
                                     if (a === "alltime_2") return { label: "🛡️ All-Time #2", tone: "border-ink text-ink bg-surface" };
                                     if (a === "alltime_3") return { label: "🌿 All-Time #3", tone: "border-ink-dim text-ink-dim bg-surface" };
                                     if (a === "revenue") return { label: "✓ Verified MRR", tone: "border-verified/50 text-verified bg-void" };
-                                    if (a === "upvote") return { label: "▲ Top Upvoted", tone: "border-signal/40 text-signal bg-void" };
+                                    if (a === "upvote") return { label: <span className="inline-flex items-center gap-1"><UpvoteMark /> Top Upvoted</span>, tone: "border-signal/40 text-signal bg-void" };
                                     return null;
                                   };
 
@@ -2089,9 +2088,7 @@ export default function ProfileClientView({
                           </p>
                           <div className="flex items-center justify-between text-[11px] font-mono text-ink-faint border-t border-hairline pt-2">
                             <span>{p.maker}</span>
-                            <span className="font-bold text-ink">
-                              {p.votes} ▲
-                            </span>
+                            <UpvoteCount count={p.votes} className="font-bold text-ink" />
                           </div>
                         </div>
                       ))}
@@ -2119,7 +2116,7 @@ export default function ProfileClientView({
                 {/* Upvoted */}
                 <div className="space-y-3 pt-2 sm:pt-4">
                   <div className="text-xs font-mono font-bold text-ink uppercase tracking-wider flex items-center gap-2">
-                    <span>▲ Upvoted ({upvotedProducts.length})</span>
+                    <span className="inline-flex items-center gap-1.5"><UpvoteMark className="size-3.5" /> Upvoted ({upvotedProducts.length})</span>
                     <span className="h-px bg-hairline flex-1" />
                   </div>
                   {upvotedProducts.length > 0 ? (
@@ -2136,8 +2133,8 @@ export default function ProfileClientView({
                             >
                               {p.name}
                             </Link>
-                            <span className="text-[10px] font-mono px-2 py-0.5 border border-signal bg-signal text-void font-bold uppercase shrink-0">
-                              ▲ Upvoted
+                            <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 border border-signal bg-signal text-void font-bold uppercase shrink-0">
+                              <UpvoteMark /> Upvoted
                             </span>
                           </div>
                           <p className="text-xs text-ink-dim line-clamp-2">
@@ -2145,9 +2142,7 @@ export default function ProfileClientView({
                           </p>
                           <div className="flex items-center justify-between text-[11px] font-mono text-ink-faint border-t border-hairline pt-2">
                             <span>{p.maker}</span>
-                            <span className="font-bold text-ink">
-                              {p.votes} ▲
-                            </span>
+                            <UpvoteCount count={p.votes} className="font-bold text-ink" />
                           </div>
                         </div>
                       ))}

@@ -1,6 +1,7 @@
 import NewsletterForm from "@/components/newsletter/NewsletterForm";
 import { LaunchTime } from "@/components/ui/LaunchTime";
 import { withLaunchTime } from "@/components/ui/withLaunchTime";
+import { UpvoteCount } from "@/components/ui/UpvoteMark";
 import Link from "next/link";
 import { CORE_FAQS, REVENUE_PROVIDERS, faqPageNode, type Faq } from "@/lib/seo/facts";
 
@@ -223,7 +224,7 @@ export function HomeEditorialSection({
                 <p className="text-sm text-ink-dim truncate">{p.tagline}</p>
               </div>
               {p.category?.name && <span className="hidden sm:inline text-xs px-2 py-0.5 rounded-full bg-surface text-ink-dim">{p.category.name}</span>}
-              <span className="font-mono text-sm font-semibold tabular-nums">▲ {p.voteCount.toLocaleString("en-US")}</span>
+              <UpvoteCount count={p.voteCount.toLocaleString("en-US")} className="font-mono text-sm font-semibold" />
             </li>
           ))}
         </ol>

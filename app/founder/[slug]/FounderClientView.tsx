@@ -6,6 +6,7 @@ import MainLayoutShell from "@/app/MainLayoutShell";
 import { getStoredSession } from "@/app/data";
 import VerifiedRevenueChart from "@/app/components/VerifiedRevenueChart";
 import PrimaryCTA from "@/components/ui/PrimaryCTA";
+import { UpvoteMark } from "@/components/ui/UpvoteMark";
 import type { SuggestedFounder } from "@/lib/queries/user";
 import type { ViewFounder } from "@/lib/queries/founderView";
 import { founderLinks, founderPath } from "@/lib/founder-links";
@@ -191,7 +192,7 @@ export function FounderProfileContent({ founder, suggestedFounders = [], onExitP
                     </div>
                   </div>
                   <span className="flex flex-col gap-0.5 items-center px-2.5 py-2 min-w-10 border border-hairline rounded-xl text-ink font-mono text-xs font-semibold">
-                    <svg aria-hidden="true" width="14" height="12" viewBox="0 0 14 12"><path fill="currentColor" d="M7 1 13 10H1Z" /></svg>
+                    <UpvoteMark className="size-4" />
                     {p.votes}<span className="sr-only"> upvotes</span>
                   </span>
                 </Link>
