@@ -44,7 +44,7 @@ function page(files: Record<string, number[]>, load: (id: string) => Promise<unk
     assert.equal(context.__webpack_chunk_load__, undefined);
     context.__webpack_chunk_load__ = load;
   }
-  return { seen, listeners, document, loadChunk: context.__webpack_chunk_load__ as (id: string) => Promise<unknown> };
+  return { seen, listeners, document, retryImport: context.__tlfRetryImport as typeof load, loadChunk: context.__webpack_chunk_load__ as (id: string) => Promise<unknown> };
 }
 const FILE = "/_next/static/chunks/a.js";
 const settled = (promise: Promise<unknown>) => promise.then(() => "loaded", () => "failed");
@@ -96,9 +96,23 @@ test("a missing start-up script or stylesheet reloads once it is back, other scr
     const { seen, listeners, document } = page({ [FILE]: [404, 200] }, async () => {});
     document.readyState = "interactive";
     listeners.error({ target });
-    document.readyState = "complete";
+    // Images still loading, so the page isn't "complete", must not hold it up.
     while (reloads && !seen.reloads) await new Promise((done) => setTimeout(done, 5));
     await new Promise((done) => setTimeout(done, 100));
     assert.equal(seen.reloads, reloads);
+  }
+});
+
+test("dynamic() components get the same retry", async () => {
+  let calls = 0;
+  const load = async () => { if (++calls === 1) throw new Error("404"); };
+  const { seen, retryImport } = page({ [FILE]: [404, 200] }, load);
+  assert.equal(await settled((retryImport as unknown as (get: typeof load) => Promise<unknown>)(load)), "loaded");
+  assert.equal(calls, 2);
+  assert.equal(seen.reloads, 0);
+  // Each public page's dynamic() goes through it; the admin tabs open long after the first load.
+  for (const file of ["components/home/HomeFeedClient.tsx", "app/product/[slug]/ProductClientView.tsx"]) {
+    const source = readFileSync(new URL("../" + file, import.meta.url), "utf8");
+    assert.equal(source.match(/dynamic\(/g)?.length, source.match(/\(\) => retryImport\(\(\) => import\(/g)?.length);
   }
 });

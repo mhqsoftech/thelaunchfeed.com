@@ -10,6 +10,7 @@
  * server sent stays on screen, the missing files are downloaded again past the
  * browser's copy (mend), and loading carries on. To do that this wraps
  * __webpack_chunk_load__, which vinext defines and React loads components with.
+ * dynamic() components don't go through it, so they use lib/retry-import.ts.
  * It reloads only if the files stay missing, or if one was a stylesheet or the
  * app's own start-up script (the only one with an id), which can't be loaded again
  * in place. A slow stylesheet holds this script back but not the app's, so the
@@ -43,14 +44,16 @@ if(i>=GAPS.length)return false;
 return pause(GAPS[i]).then(function(){return check(bad,"reload")}).then(function(left){return next(left,i+1)})
 }).then(function(ok){mending=null;return ok},function(){mending=null;return false})}
 function reload(){if(busy)return true;if(attempt()<0)return false;busy=true;location.reload();return true}
-function loadChunk(id){
+function persist(get){
 var tries=0;
 function giveUp(e){if(!broke||typed||gone()||!reload())throw e;return new Promise(function(){})}
-function go(){return load(id).catch(function(e){
+function go(){return get().catch(function(e){
 if(Date.now()-born>FIRST_LOAD)throw e;
 if(++tries>3)return giveUp(e);
 return mend().then(function(ok){return ok?go():giveUp(e)})})}
 return go()}
+function loadChunk(id){return persist(function(){return load(id)})}
+window.__tlfRetryImport=persist;
 Object.defineProperty(window,"__webpack_chunk_load__",{configurable:true,
 get:function(){return load&&loadChunk},set:function(f){load=f}});
 function replaced(){
@@ -65,10 +68,7 @@ addEventListener("error",function(e){
 var t=e.target,u=t&&(t.src||t.href);if(!ours(u))return;
 failed[u]=1;broke=true;if(t.rel==="stylesheet"||(t.src&&t.id))restart=true;
 if(document.readyState==="complete")return;
-mend().then(function(ok){
-if(!ok)return reload();
-function done(){if(restart)reload()}
-if(document.readyState==="complete")done();else addEventListener("load",done)})},true);
+mend().then(function(ok){if(!ok||restart)reload()})},true);
 addEventListener("DOMContentLoaded",function(){
 if(gone())return replaced();
 var o=new MutationObserver(function(){if(gone()){o.disconnect();replaced()}});

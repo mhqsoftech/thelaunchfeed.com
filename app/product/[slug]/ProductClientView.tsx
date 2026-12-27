@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { retryImport } from "@/lib/retry-import";
 import Link from "@/components/ui/SiteLink";
 import { UpvoteMark } from "@/components/ui/UpvoteMark";
 import { useRouter, usePathname } from "next/navigation";
@@ -10,8 +11,8 @@ import { toggleVote, toggleBookmark } from "@/app/actions/interactions";
 import { trackAnalyticsEvent } from "@/app/lib/analytics";
 import type { ProductAward, AccoladeItem } from "@/lib/awards";
 
-const EmbeddableAwardWidget = dynamic(() => import("@/app/components/EmbeddableAwardWidget"));
-const VerifiedRevenueChart = dynamic(() => import("@/app/components/VerifiedRevenueChart"));
+const EmbeddableAwardWidget = dynamic(() => retryImport(() => import("@/app/components/EmbeddableAwardWidget")));
+const VerifiedRevenueChart = dynamic(() => retryImport(() => import("@/app/components/VerifiedRevenueChart")));
 
 export function ProductLogo({ src, name, priority = false }: { src?: string | null; name: string; priority?: boolean }) {
   const [failed, setFailed] = useState<string>();
