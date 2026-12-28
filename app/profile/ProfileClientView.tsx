@@ -36,6 +36,8 @@ import { getMyVisitorStats } from "@/app/actions/outbound";
 import type { VisitorStats } from "@/lib/outbound/stats";
 import SubmitClientView from "@/app/submit/SubmitClientView";
 import type { ProfileTab } from "./tabs";
+import { DirectoryReminders } from "@/components/profile/DirectoryReminders";
+import type { DirectoryReminder } from "@/lib/directory-orders/reminder";
 
 /* ─────────────────────────────────────────────────
    ProfileClientView — Founder Dashboard & Profile
@@ -50,6 +52,7 @@ export default function ProfileClientView({
     products: MyProduct[];
     saved: InteractionProduct[];
     upvoted: InteractionProduct[];
+    reminders: DirectoryReminder[];
   } | null;
   initialTab: ProfileTab;
 }) {
@@ -1084,6 +1087,8 @@ export default function ProfileClientView({
                 </div>
               </div>
             </div>
+
+            {!!initial?.reminders.length && <DirectoryReminders initial={initial.reminders} />}
 
             {/* ─── TAB 1: MY PRODUCTS (drafts on top, launched below) ─── */}
             {activeTab === "products" && (

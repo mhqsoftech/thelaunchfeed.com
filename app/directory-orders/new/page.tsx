@@ -9,6 +9,7 @@ import { prisma } from "@/lib/db";
 import { orderFormPath, packages, pausedMessage } from "@/lib/directory-orders/shared";
 import { webUrl, type Listing } from "@/lib/directory-orders/validation";
 import OrderForm from "./OrderForm";
+import SkipAddOn from "./SkipAddOn";
 
 export const metadata = { title: "Order manual submissions", robots: { index: false } };
 
@@ -54,7 +55,7 @@ export default async function NewOrder({ searchParams }: { searchParams: Promise
         "We’ll use these details for directory submissions. This order won’t create a Launch Feed listing."}</p>
       <OrderForm {...plan} admin={admin} available={admin || !!directoryCheckout(plan.quantity)} test={directoryMode() === "test_mode"} submissionId={submission} listing={listing} name={source?.name ?? ""}
         websiteUrl={source?.websiteUrl ?? ""} brief={(source?.description || field(d.overviewPitch)).slice(0, 5000)} />
-      {source && <Link className="text-sm text-ink-dim underline" href="/profile?tab=products">Skip this add-on and view my launch</Link>}
+      {source && submission && <SkipAddOn submissionId={submission} />}
     </div>
   </MainLayoutShell>;
 }
