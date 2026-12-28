@@ -5,6 +5,17 @@ export const packages = [
   { quantity: 110, price: 99, days: 10 },
 ] as const;
 
+/**
+ * What customers can realistically expect, as estimates. Public campaigns see
+ * roughly half their submissions published, and DR gains shrink as a site's DR
+ * grows. Kept below the gains other services advertise, because many free
+ * listings are nofollow. Revisit once enough of our own orders have results.
+ */
+export const expectations = {
+  50: { published: "About 20 to 30", newSite: "+3 to +10", growing: "+1 to +4", established: "0 to +1" },
+  110: { published: "About 45 to 65", newSite: "+5 to +15", growing: "+2 to +6", established: "0 to +2" },
+} satisfies Record<(typeof packages)[number]["quantity"], Record<"published" | "newSite" | "growing" | "established", string>>;
+
 export const stages = {
   QUEUED: "Queued",
   WORKING: "In progress",
