@@ -608,7 +608,22 @@ export const registry: JobRegistry = {
         where: { status: "LIVE", details: { path: ["freeLaunch", "qualified"], equals: true } },
         select: { id: true, slug: true, websiteUrl: true, details: true },
       });
-      const free = products.filter((p) => !fl.isPaidLaunch(p.details));
+      // Anyone who bought a $5 / $10 placement keeps the link for good. This
+      // also covers purchases made before that rule.
+      const buyers = await prisma.featuredSlot.findMany({
+        where: {
+          productId: { in: products.filter((p) => !fl.hasPermanentLink(p.details)).map((p) => p.id) },
+          position: { in: ["FEATURED", "ROTATING"] },
+          purchase: { status: "PAID", amountCents: { in: [500, 1000] } },
+        },
+        select: { productId: true },
+      });
+      const bought = new Set(buyers.map((b) => b.productId));
+      for (const id of bought) {
+        const granted = id && (await fl.grantPermanentLink(id));
+        if (granted) await revalidate([`/product/${granted.slug}`]);
+      }
+      const free = products.filter((p) => !fl.hasPermanentLink(p.details) && !bought.has(p.id));
       const domains = [...new Set(free.map((p) => fl.normalizeDomain(p.websiteUrl)).filter(Boolean) as string[])];
       const rows = await prisma.badgeVerification.findMany({ where: { domain: { in: domains } } });
       const checkedAt = new Map(rows.map((r) => [r.domain, r.lastCheckedAt?.getTime() ?? 0]));
@@ -627,7 +642,10 @@ export const registry: JobRegistry = {
           ok = (await fl.verifyBadge(p.websiteUrl)).verified;
           seenDomain.set(domain, ok);
         }
-        const details = (p.details as Record<string, unknown>) || {};
+        // Read again: the maker may have paid while badges were being checked.
+        const fresh = await prisma.product.findUnique({ where: { id: p.id }, select: { details: true } });
+        if (!fresh || fl.hasPermanentLink(fresh.details)) continue;
+        const details = (fresh.details as Record<string, unknown>) || {};
         const rel = ok ? "dofollow" : "nofollow";
         if (details.backlinkRel !== rel) {
           await prisma.product.update({ where: { id: p.id }, data: { details: { ...details, backlinkRel: rel } as any } });
@@ -636,7 +654,7 @@ export const registry: JobRegistry = {
         if (ok) kept++;
         else demoted++;
       }
-      return { checked: due.length, kept, nofollow: demoted, freeProducts: free.length };
+      return { checked: due.length, kept, nofollow: demoted, freeProducts: free.length, madePermanent: bought.size };
     },
   },
 

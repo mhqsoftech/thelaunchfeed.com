@@ -2,7 +2,6 @@
 
 import { packages, orderFormPath, pausedMessage } from "@/lib/directory-orders/shared";
 import { LaunchTime, LocalReleaseDate } from "@/components/ui/LaunchTime";
-import { withLaunchTime } from "@/components/ui/withLaunchTime";
 import React, { useState, useEffect } from "react";
 import Link from "@/components/ui/SiteLink";
 import MainLayoutShell from "../MainLayoutShell";
@@ -24,6 +23,8 @@ import { savePaymentApiKey } from "@/app/actions/revenue";
 import SubmissionTimer from "../components/SubmissionTimer";
 import { LaunchFeedLogo } from "@/components/ui/LaunchFeedLogo";
 import { FreeLaunchPanel } from "@/components/submit/FreeLaunchPanel";
+import { LaunchPlanPicker, LaunchTermsSummary } from "@/components/submit/LaunchPlans";
+import type { PaidLaunchState } from "@/lib/launch-plans";
 import { NextLaunchCountdown } from "@/components/ui/NextLaunchCountdown";
 import { RocketIcon } from "@/components/ui/RocketLaunch";
 
@@ -33,6 +34,8 @@ type QueuedSubmission = {
   launchTier?: 0 | 5 | 10;
   productName?: string;
   isPaid?: boolean;
+  /** Paid launches only: live already, held for a check, or in the next batch. */
+  launchState?: PaidLaunchState;
 };
 import { convertImageFileToAvifDataUrl } from "../lib/avifConverter";
 import {
@@ -53,10 +56,6 @@ const VISIBLE_STEPS = SHOW_REVENUE_SDK ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5,
 const stepNo = (step: number) => String(VISIBLE_STEPS.indexOf(step) + 1).padStart(2, "0");
 
 const AUTOFILL_MANUAL_NOTICE = "Autofill isn't available right now. Please enter your product details manually below.";
-
-/** Shown before submitting and on the confirmation screen. */
-const MANUAL_REVIEW_NOTICE =
-  "Every submission is reviewed manually by the platform owner before it goes live. Once approved, your product is published no later than 6:00 AM IST on your launch day.";
 
 /** An autofill message our API chose to show the visitor. */
 class AutofillNotice extends Error {}
@@ -590,7 +589,7 @@ export default function SubmitClientView({
   // replace(), not assign(): Back must not return to ?auto_submit=1 / a
   // checkout-return URL and re-run those flows.
   const [directoryCount, setDirectoryCount] = useState(0);
-  const goToProfile = (notice: "queued" | "draft" | "paid" | "unpaid", submissionId?: string) => {
+  const goToProfile = (notice: "queued" | "draft" | "paid" | "paid-check" | "paid-batch" | "unpaid", submissionId?: string) => {
     if (directoryAccess && submissionId) {
       let count = directoryCount;
       try {
@@ -628,7 +627,7 @@ export default function SubmitClientView({
   // Saving a draft or rejected submission puts it (back) in the queue, so a
   // free launch must meet the requirements there too — unless that row is
   // already paid for or already qualified (mirrors updateMySubmission).
-  const editDetails = (editTarget?.details ?? {}) as { isPaidPlacement?: boolean; freeLaunch?: { qualified?: boolean } };
+  const editDetails = (editTarget?.details ?? {}) as { isPaidPlacement?: boolean; sentBack?: boolean; freeLaunch?: { qualified?: boolean } };
   const editEntersQueue =
     editTarget?.kind === "submission" && (editTarget.status === "DRAFT" || editTarget.status === "REJECTED");
   const needsFreeGate =
@@ -636,6 +635,10 @@ export default function SubmitClientView({
     launchTier === 0 &&
     (!isEditMode || (editEntersQueue && !editDetails.isPaidPlacement && !editDetails.freeLaunch?.qualified));
   const freeLocked = needsFreeGate && !freeQualified;
+  /** Submitting this form launches something (not a save to a live or queued product). */
+  const entersLaunch = !isEmbeddedMode && (!isEditMode || editEntersQueue);
+  /** Rejected before: waits for the next batch, even when paid (lib/dodopayments). */
+  const rejoinsQueue = editTarget?.status === "REJECTED" || editDetails.sentBack === true;
 
   // Ownership & Authorization Confirmation State
   const [isAuthorizedConfirmed, setIsAuthorizedConfirmed] = useState(false);
@@ -719,6 +722,7 @@ export default function SubmitClientView({
               launchTier: tierParam || 5,
               productName: data.submission.name,
               isPaid: true,
+              launchState: data.launchState,
             });
             if (data.submission.name) {
               setFormData((prev) => ({ ...prev, name: data.submission.name }));
@@ -728,7 +732,10 @@ export default function SubmitClientView({
               localStorage.removeItem("tlf_pending_submission");
               localStorage.removeItem("tlf_submit_draft");
             } catch {}
-            goToProfile("paid", subIdParam);
+            goToProfile(
+              data.launchState === "check" ? "paid-check" : data.launchState === "batch" ? "paid-batch" : "paid",
+              subIdParam,
+            );
           } else {
             // Payment not confirmed — the launch stays a held draft.
             goToProfile("unpaid");
@@ -2448,11 +2455,11 @@ export default function SubmitClientView({
                 </h1>
                 <span className="text-[10px] font-mono px-2.5 py-1 border border-signal/60 bg-signal/10 text-signal uppercase font-bold flex items-center gap-1.5 self-start sm:shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-signal animate-pulse" />
-                  {isEditMode ? "EDITING LIVE PRODUCT" : <>NEXT RELEASE: <LaunchTime showIst /></>}
+                  {isEditMode ? "EDITING LIVE PRODUCT" : <>NEXT FREE BATCH: <LaunchTime showIst /></>}
                 </span>
               </div>
               <p className="text-xs text-ink-dim leading-relaxed">
-                Launch your software tool on the weekly leaderboard with full 360-degree product intelligence, architecture specs, founder story, and revenue transparency. Submissions are queued for the upcoming <LaunchTime showIst /> daily release.
+                Launch your software tool on the weekly leaderboard with full 360-degree product intelligence, architecture specs, founder story, and revenue transparency. Paid launches go live as soon as payment clears. Free launches join the next daily batch at <LaunchTime showIst />.
               </p>
             </div>
 
@@ -2665,15 +2672,22 @@ export default function SubmitClientView({
               </div>
               <div className="space-y-2">
                 <h2 className="text-2xl font-bold uppercase tracking-wider text-ink">
-                  Shipment Successfully Queued!
+                  {queuedSubmission?.launchState === "live" ? "Your launch is live!" : "Shipment Successfully Queued!"}
                 </h2>
                 <p className="text-xs text-ink-dim max-w-lg mx-auto">
-                  <strong className="text-ink">{formData.name}</strong> has been registered in the daily launch queue. You&#39;ll receive an email the moment your product goes live.
+                  <strong className="text-ink">{formData.name}</strong>{" "}
+                  {queuedSubmission?.launchState === "live"
+                    ? "went live as soon as your payment cleared. Your dofollow link is permanent."
+                    : queuedSubmission?.launchState === "check"
+                      ? "is paid for and waiting for a quick check. You'll receive an email the moment it goes live."
+                      : "has been registered in the daily launch queue. You'll receive an email the moment your product goes live."}
                 </p>
-                <p className="text-xs text-ink max-w-lg mx-auto pt-1">{withLaunchTime(MANUAL_REVIEW_NOTICE)}</p>
+                {!queuedSubmission?.isPaid && (
+                  <p className="text-xs text-ink max-w-lg mx-auto pt-1">Keep our badge on your site: your link stays dofollow for as long as it&apos;s there.</p>
+                )}
               </div>
 
-              {queuedSubmission && (
+              {queuedSubmission && queuedSubmission.launchState !== "live" && queuedSubmission.launchState !== "check" && (
                 <div className="max-w-md mx-auto">
                   <SubmissionTimer target={queuedSubmission.scheduledFor} label="GOES LIVE IN" />
                 </div>
@@ -2694,7 +2708,7 @@ export default function SubmitClientView({
                 <>
                   <div className="p-3 border border-hairline bg-void text-ink-dim text-xs font-mono uppercase flex items-center justify-center gap-2 max-w-md mx-auto">
                     <span>✓</span>
-                    <span>Free Launch Placement Confirmed · 100% Free Forever</span>
+                    <span>Free launch confirmed · in the next daily batch</span>
                   </div>
                   {/* Free launches: offer the existing paid placements, without pressure. */}
                   <div className="max-w-md mx-auto rounded-[var(--radius-card)] border border-signal/30 bg-signal/5 p-4 text-left font-sans">
@@ -2744,16 +2758,16 @@ export default function SubmitClientView({
                   <span className="text-ink">{formData.revenue || "None"}</span>
                 </div>
                 <div className="flex justify-between flex-wrap gap-1">
-                  <span className="text-ink-faint">Scheduled Release:</span>
+                  <span className="text-ink-faint">Goes live:</span>
                   <span className="text-signal font-bold">
-                    {queuedSubmission?.scheduledFor
+                    {queuedSubmission?.launchState === "live"
+                      ? "Live now"
+                      : queuedSubmission?.launchState === "check"
+                      ? "After a quick check"
+                      : queuedSubmission?.scheduledFor
                       ? <LocalReleaseDate value={queuedSubmission.scheduledFor} />
                       : <LaunchTime showIst />}
                   </span>
-                </div>
-                <div className="flex justify-between border-t border-hairline/60 pt-1 text-[11px]">
-                  <span className="text-ink-faint">Auto-Publish Time:</span>
-                  <span className="text-ink font-bold"><LaunchTime showIst /></span>
                 </div>
               </div>
 
@@ -3806,102 +3820,11 @@ export default function SubmitClientView({
               </div>
             </div>
 
-            {/* When will this go live? */}
-            {!isEmbeddedMode && !(isEditMode && editTarget?.status !== "DRAFT") && <NextLaunchCountdown />}
+            {/* Launch plans — when each goes live, its link terms, and what it doesn't include */}
+            {!isEmbeddedMode && <LaunchPlanPicker value={launchTier} onChange={setLaunchTier} />}
 
-            {/* Launch Pricing — what each tier actually gets */}
-            {!isEmbeddedMode && (
-              <section className="rounded-[var(--radius-card)] border border-hairline bg-card p-4 sm:p-6 space-y-4 font-sans" aria-labelledby="pricing-heading">
-                <div className="flex items-end justify-between gap-3">
-                  <div>
-                    <h2 id="pricing-heading" className="text-base font-semibold text-ink">Choose your launch</h2>
-                    <p className="text-sm text-ink-dim">Every launch goes live on the board. Paid tiers are one-time and add 30 days of placement.</p>
-                  </div>
-                  <Link href="/pricing" target="_blank" className="shrink-0 text-sm font-medium text-signal hover:underline">
-                    Compare plans
-                  </Link>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {([
-                    {
-                      tier: 0 as const,
-                      price: "$0",
-                      name: "Free launch",
-                      tag: "Community",
-                      perks: [
-                        "Live on the board at 6:00 AM IST",
-                        "Permanent product page + founder profile",
-                        "Launch announcement on our social channels",
-                        "Winner badges if you finish top 3",
-                        "Dofollow backlink while our badge is on your site",
-                      ],
-                      note: "Requires: embed our badge + upvote 3 launches",
-                    },
-                    {
-                      tier: 5 as const,
-                      price: "$5",
-                      name: "Featured",
-                      tag: "30 days",
-                      perks: [
-                        "Everything in Free — no badge or upvote steps",
-                        "30 days in the Featured ticker on every page",
-                        "Ticker links straight to your website",
-                        "Dofollow backlink, no badge required",
-                      ],
-                      note: "1 placement · Featured ticker",
-                    },
-                    {
-                      tier: 10 as const,
-                      price: "$10",
-                      name: "Premium Spotlight",
-                      tag: "Best value",
-                      perks: [
-                        "Everything in Featured",
-                        "30 days in the Featured ticker on every page",
-                        "PLUS 30 days in the Spotlight rail (sidebar on desktop, top strip on mobile)",
-                        "Shown ahead of free listings in both placements",
-                      ],
-                      note: "2 placements · Featured ticker + Spotlight",
-                    },
-                  ]).map((t) => {
-                    const active = launchTier === t.tier;
-                    return (
-                      <button
-                        key={t.tier}
-                        type="button"
-                        onClick={() => setLaunchTier(t.tier)}
-                        aria-pressed={active}
-                        className={`relative text-left rounded-xl border p-4 flex flex-col gap-3 transition-all ${
-                          active ? "border-signal bg-signal-dim/40 shadow-[var(--shadow-card)]" : "border-hairline hover:border-ink-faint"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="text-sm font-semibold text-ink">{t.name}</div>
-                            <div className="mt-0.5 flex items-baseline gap-1">
-                              <span className="font-display font-black text-2xl text-ink">{t.price}</span>
-                              {t.tier > 0 && <span className="text-xs text-ink-dim">one-time · 30 days</span>}
-                            </div>
-                          </div>
-                          <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${t.tier === 10 ? "bg-signal text-white" : "bg-surface text-ink-dim"}`}>
-                            {active ? "Selected" : t.tag}
-                          </span>
-                        </div>
-                        <ul className="space-y-1.5 text-[13px] text-ink-dim">
-                          {t.perks.map((perk) => (
-                            <li key={perk} className="flex gap-2">
-                              <span className="text-signal" aria-hidden>✓</span>
-                              <span>{withLaunchTime(perk)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                        <div className="mt-auto pt-2 border-t border-hairline text-xs font-medium text-ink">{t.note}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
+            {/* Countdown to the daily batch — only free (or sent-back) launches wait for it */}
+            {entersLaunch && (launchTier === 0 || rejoinsQueue) && <NextLaunchCountdown />}
 
             {directoryPaused && !isEmbeddedMode && <p role="status" className="rounded-xl border border-hairline bg-surface p-4 text-sm">{pausedMessage}</p>}
             {directoryAccess && !isEmbeddedMode && (!isEditMode || editTarget?.status === "DRAFT") && (
@@ -3927,22 +3850,12 @@ export default function SubmitClientView({
             {/* Submit Action Bar */}
             <div id="submit-action" className="space-y-4 p-4 sm:p-6 border border-hairline bg-surface/50 max-w-full overflow-hidden box-border">
               <div className="text-xs text-ink-dim w-full space-y-3">
-                <p>
-                  {isEditMode
-                    ? "Update and save your live product details instantly."
-                    : launchTier === 10
-                    ? "Your product appears in BOTH the Featured ticker and the Spotlight rail as soon as checkout completes, linking to your website, for 30 days."
-                    : launchTier === 5
-                    ? "Your product appears in the Featured ticker on every page as soon as checkout completes, linking to your website, for 30 days."
-                    : withLaunchTime("Free launch: once your badge is verified and you've upvoted 3 launches, your product joins the daily free release queue (6:00 AM IST).")}
-                </p>
-                {!isEditMode && (
-                  <p className="flex items-start gap-2 p-3 border border-signal/30 bg-signal/5 text-ink leading-relaxed">
-                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-signal shrink-0" aria-hidden />
-                    <span>{withLaunchTime(MANUAL_REVIEW_NOTICE)}</span>
-                  </p>
+                {entersLaunch ? (
+                  <LaunchTermsSummary tier={launchTier} rejoinsQueue={rejoinsQueue} />
+                ) : (
+                  <p>Update and save your product details instantly.</p>
                 )}
-                
+
                 {/* Authorization & Ownership Confirmation Checkbox — Only required for NEW product submissions */}
                 {!isEmbeddedMode && (
                   <label className="flex items-start gap-2.5 cursor-pointer text-xs text-ink text-left select-none pt-2.5 border-t border-hairline">

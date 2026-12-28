@@ -75,7 +75,7 @@ export interface EmailContent {
   details?: [string, string][];
   /** Boxed free-form text (reviewer notes, a custom message). */
   callout?: { title: string; body: string; tone?: Tone };
-  table?: { title: string; rows: { name: string; tagline: string; value: string }[] };
+  table?: { title: string; rows: { name: string; tagline: string; value: string; /** Links the name. */ url?: string }[] };
   list?: { title: string; items: string[] };
   /** The one primary button. */
   cta?: EmailLink;
@@ -211,7 +211,7 @@ function renderHtml(c: EmailContent): string {
         (r, i) => `<tr>
           <td class="tlf-dim tlf-line" width="28" style="padding:12px 0 12px 16px;${i ? `border-top:1px solid ${C.hairline};` : ""}font-family:${MONO};font-size:12px;line-height:20px;color:${C.faint};" valign="top">${i + 1}</td>
           <td class="tlf-line" style="padding:12px 8px;${i ? `border-top:1px solid ${C.hairline};` : ""}" valign="top">
-            <p class="tlf-ink" style="margin:0;font-family:${SANS};font-size:15px;line-height:20px;font-weight:600;color:${C.ink};">${esc(r.name)}</p>
+            <p class="tlf-ink" style="margin:0;font-family:${SANS};font-size:15px;line-height:20px;font-weight:600;color:${C.ink};">${r.url ? `<a href="${esc(absUrl(r.url))}" class="tlf-ink" style="color:${C.ink};text-decoration:underline;">${esc(r.name)}</a>` : esc(r.name)}</p>
             <p class="tlf-dim" style="margin:2px 0 0;font-family:${SANS};font-size:13px;line-height:18px;color:${C.dim};">${esc(r.tagline)}</p>
           </td>
           <td class="tlf-ink tlf-line" align="right" style="padding:12px 16px 12px 8px;${i ? `border-top:1px solid ${C.hairline};` : ""}font-family:${MONO};font-size:13px;line-height:20px;font-weight:700;color:${C.ink};white-space:nowrap;" valign="top">${esc(r.value)}</td>
@@ -379,7 +379,7 @@ function renderText(c: EmailContent): string {
   if (c.callout) out.push(`${c.callout.title}:`, c.callout.body, "");
   if (c.table?.rows.length) {
     out.push(`${c.table.title}:`);
-    c.table.rows.forEach((r, i) => out.push(`${i + 1}. ${r.name} (${r.value}) - ${r.tagline}`));
+    c.table.rows.forEach((r, i) => out.push(`${i + 1}. ${r.name} (${r.value}) - ${r.tagline}${r.url ? `\n   ${absUrl(r.url)}` : ""}`));
     out.push("");
   }
   if (c.list?.items.length) {

@@ -417,7 +417,7 @@ export async function createSubmission(input: CreateSubmissionInput): Promise<Cr
 
     // Free launches ($0) must show our badge and upvote other launches first.
     // Paid tiers are created as held drafts and go to checkout; a confirmed
-    // payment (activatePlacementSlot) is what puts them in the queue.
+    // payment (activatePlacementSlot) is what puts them live.
     let freeStamp: Record<string, unknown> | undefined;
     if (!isDraft && tier === 0) {
       const gate = await freeLaunch.requireFreeGate(user.id, parsed.websiteUrl || "");
@@ -533,19 +533,8 @@ export async function publishSubmissionNow(id: string): Promise<void> {
     return;
   }
 
-  // Social broadcast + founder email + search indexing run as background
-  // jobs (deduplicated per product, so nothing is ever sent twice).
-  const { emit } = await import("@/lib/jobs");
-  await emit("broadcast.launches", { productIds: [res.productId] }, { dedupeKey: `broadcast.launches:now:${res.productId}` });
-  await emit("product.launched", { productId: res.productId }, { dedupeKey: `product.launched:${res.productId}` });
-
-  revalidatePath("/admin");
-  revalidateBoards();
-  revalidatePath("/founders");
-  revalidatePath("/category");
-  revalidatePath("/profile");
-  revalidatePath(`/product/${res.slug}`);
-  revalidatePath(`/badges/${res.slug}`);
+  const { announceLaunch } = await import("@/lib/launch");
+  await announceLaunch(res);
 }
 
 export async function publishAllScheduledSubmissions(): Promise<{ count: number }> {
@@ -829,6 +818,8 @@ async function applySubmissionUpdate(
 
   // Entering the launch queue as an unpaid $5 / $10 launch → stay a draft
   // until checkout succeeds (activatePlacementSlot promotes it).
+  // A rejected launch keeps its mark, so paying can't skip the second look.
+  if (wasRejected) updatedDetails.sentBack = true;
   const enteringQueue = !keepAsDraft && (wasDraft || wasRejected);
   const tier = freeLaunch.requestedTier(updatedDetails);
   const isPaid = freeLaunch.isPaidLaunch(existingDetails);

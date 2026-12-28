@@ -18,7 +18,7 @@ const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://thelaunchfeed.com")
 export const metadata: Metadata = {
   title: "Submit Your Startup, SaaS or AI Tool Free | The Launch Feed",
   description:
-    "Submit your startup, SaaS or AI tool and launch it free at 6:00 AM IST. Paste your URL to autofill the listing, pick a launch day, and get a permanent product page.",
+    "Submit your startup, SaaS or AI tool and launch it free at 6:00 AM IST. Paste your URL to autofill the listing and get a permanent product page.",
   keywords: [
     "submit startup",
     "submit ai tool",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     url: `${siteUrl}/submit`,
     title: "Submit Your Startup, SaaS or AI Tool Free | The Launch Feed",
     description:
-      "Launch free at 6:00 AM IST. Paste your URL to autofill the listing, pick a launch day, and get a permanent product page.",
+      "Launch free at 6:00 AM IST. Paste your URL to autofill the listing and get a permanent product page.",
     siteName: "The Launch Feed",
   },
   twitter: {

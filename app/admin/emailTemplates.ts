@@ -64,7 +64,7 @@ export interface TemplateVars {
   revenueLabel?: string;
   slotExpiresOn?: string;
   rejectionReason?: string;
-  digestItems?: { name: string; tagline: string; votes: number }[];
+  digestItems?: { name: string; tagline: string; votes: number; slug?: string }[];
   launchCount?: number;
   confirmUrl?: string;
   unsubscribeUrl?: string;
@@ -126,7 +126,7 @@ export const TEMPLATES: EmailTemplate[] = [
         title: "Get to #1: the playbook",
         items: [
           "Submit with a sharp tagline (about 60 characters) and one clean screenshot.",
-          "Pick your launch day. Every batch goes live at 6:00 AM IST (00:30 UTC), so launching early in the week gives you more days on that week's board.",
+          "Time your launch. A free launch goes live with the next batch at 6:00 AM IST (00:30 UTC), so submitting early in the week gives you more days on that week's board.",
           "Tell your own audience when you launch. Boards are ranked by upvotes and nothing else.",
           "Reply to every comment. It doesn't change your rank, but it wins users.",
           "Connect Stripe, Polar or LemonSqueezy to earn the verified revenue badge.",
@@ -393,7 +393,7 @@ export const TEMPLATES: EmailTemplate[] = [
         ...(items.length > 0 && {
           table: {
             title: "Top launches",
-            rows: items.map((i) => ({ name: i.name, tagline: i.tagline, value: `▲ ${i.votes}` })),
+            rows: items.map((i) => ({ name: i.name, tagline: i.tagline, value: `▲ ${i.votes}`, url: i.slug && `/product/${encodeURIComponent(i.slug)}` })),
           },
         }),
         cta: { label: "See the launches", url: v.ctaUrl ?? "/leaderboard/weekly" },

@@ -10,10 +10,12 @@ import {
   FAQ_BACKLINK,
   FAQ_IS_FREE,
   FREE_LAUNCH_UPVOTES,
+  NEWSLETTER_TOP,
   LAUNCH_TIME_IST,
   faqPageNode,
   type Faq,
 } from "@/lib/seo/facts";
+import { LAUNCH_TERMS } from "@/lib/launch-plans";
 import { RAIL_DAYS_PER_BLOCK, RAIL_PRICE_PER_BLOCK_CENTS } from "@/lib/rail-spotlight-shared";
 import { connection } from "next/server";
 import { isAdminUser } from "@/lib/auth";
@@ -47,7 +49,7 @@ type Plan = {
   tag?: string;
 };
 
-// Perks mirror the tier cards on /submit (app/submit/SubmitClientView.tsx).
+// Perks match the plan cards on /submit; exact terms live in lib/launch-plans.ts.
 const PLANS: Plan[] = [
   {
     id: "free",
@@ -56,11 +58,13 @@ const PLANS: Plan[] = [
     per: "",
     blurb: `Add our badge to your site and upvote ${FREE_LAUNCH_UPVOTES} new launches.`,
     perks: [
-      `Live on the board at ${LAUNCH_TIME_IST} on your launch day`,
-      "Permanent product page and founder profile",
+      `Live with the next daily batch at ${LAUNCH_TIME_IST}`,
+      "Permanent product page",
+      "Free founder page with its own public link",
       "Launch announcement on our social channels",
+      `In our Monday newsletter if you finish in the week's top ${NEWSLETTER_TOP}`,
       "Winner badges if you finish in the top 3",
-      "Dofollow link while our badge stays on your site",
+      "Dofollow link only while our badge is on your site",
     ],
     cta: { href: "/submit?plan=0", label: "Launch free" },
   },
@@ -74,7 +78,7 @@ const PLANS: Plan[] = [
       "Everything in Free",
       "30 days in the Featured ticker on every page",
       "Ticker links straight to your website",
-      "Dofollow link, no badge required",
+      "Permanent dofollow link, no badge required",
     ],
     cta: { href: "/submit?plan=5", label: "Launch with Featured" },
   },
@@ -96,16 +100,6 @@ const PLANS: Plan[] = [
   },
 ];
 
-const ROWS: Array<{ label: string; values: [string, string, string] }> = [
-  { label: "Price", values: ["$0", "$5 once", "$10 once"] },
-  { label: "Goes live", values: [`${LAUNCH_TIME_IST} batch on your launch day`, "As soon as payment clears", "As soon as payment clears"] },
-  { label: "Badge and upvote steps", values: ["Required", "Not needed", "Not needed"] },
-  { label: "Featured ticker on every page", values: ["No", "30 days", "30 days"] },
-  { label: "Spotlight rail", values: ["No", "No", "30 days"] },
-  { label: "Link to your site", values: ["Dofollow while badge stays", "Dofollow", "Dofollow"] },
-  { label: "Ranks on the leaderboards by upvotes", values: ["Yes", "Yes", "Yes"] },
-];
-
 const FAQS: Faq[] = [
   {
     q: "Are paid launches a subscription?",
@@ -117,12 +111,12 @@ const FAQS: Faq[] = [
   },
   {
     q: "Can I promote a product that is already live?",
-    a: "Yes. Open your dashboard and choose Featured or Premium Spotlight for any of your live products, or book the sidebar Spotlight for as many 3-day blocks as you like.",
+    a: "Yes. Open your dashboard and choose Featured or Premium Spotlight for any of your live products. Either one also makes its dofollow link permanent, with no badge needed. You can also book the sidebar Spotlight for as many 3-day blocks as you like.",
     link: { href: "/profile?tab=subscriptions", label: "Open your dashboard" },
   },
   {
     q: "Is every launch reviewed?",
-    a: `Yes. Every submission is reviewed manually before it goes live. Once approved, a launch is published no later than ${LAUNCH_TIME_IST} on its launch day.`,
+    a: `Free launches are reviewed in the queue and go live with the next daily batch at ${LAUNCH_TIME_IST}. Paid launches go live as soon as payment clears, unless the listing mentions things like fake engagement or market manipulation. Those are held until we've checked them.`,
   },
   FAQ_IS_FREE,
   FAQ_BACKLINK,
@@ -290,7 +284,7 @@ export default async function PricingPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
-                {ROWS.map((r) => (
+                {LAUNCH_TERMS.map((r) => (
                   <tr key={r.label} className="align-top">
                     <th scope="row" className="px-2 py-3 text-left font-semibold text-ink">{r.label}</th>
                     {r.values.map((v, i) => (

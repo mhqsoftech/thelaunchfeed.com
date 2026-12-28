@@ -51,7 +51,7 @@ const COMPARISONS = [
   },
   {
     feature: "Launch Timing & Moderation",
-    theLaunchFeed: "A new batch every day at 6:00 AM IST, on a launch day you pick",
+    theLaunchFeed: "A new free batch every day at 6:00 AM IST; paid launches go live once payment clears",
     traditional: "Opaque review queues and weeks-long waiting lists",
   },
   {
@@ -166,7 +166,7 @@ export function HomeEditorialSection({
         <h2 className="text-xl sm:text-2xl font-semibold tracking-tight">How launching works</h2>
         <ol className="mt-5 grid gap-4 md:grid-cols-3">
           {[
-            { t: "Submit in minutes", d: "Paste your URL and autofill pulls your name, tagline, logo and screenshots. Pick a launch day." },
+            { t: "Submit in minutes", d: "Paste your URL and autofill pulls your name, tagline, logo and screenshots." },
             { t: "Go live at 6:00 AM IST", d: "Your product joins the weekly board and is announced to our Telegram, WhatsApp and Bluesky channels." },
             { t: "Rank, win, embed", d: "Top 3 finishers earn podium badges and winner emails. Embed your live rank badge anywhere." },
           ].map((step, i) => (

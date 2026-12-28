@@ -61,6 +61,30 @@ export function LaunchTime({ showIst = false, className }: { showIst?: boolean; 
 }
 
 /**
+ * The next daily batch as a date in the visitor's timezone:
+ * "Tue, 29 Dec · 7:30 PM EST (6:00 AM IST)". Rolls over to the following batch
+ * if the page is still open when this one goes out.
+ */
+export function NextReleaseDate({ className }: { className?: string }) {
+  const local = useLocalLaunchTime();
+  const [next, setNext] = useState<Date | null>(null);
+  useEffect(() => {
+    const target = next ?? getNext6AmIstRelease(new Date());
+    if (!next) setNext(target);
+    const id = setTimeout(() => setNext(getNext6AmIstRelease(new Date())), Math.max(0, target.getTime() - Date.now()) + 1000);
+    return () => clearTimeout(id);
+  }, [next]);
+  if (!next || !local) return <span className={className}>{IST_LABEL}</span>;
+  const day = next.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  return (
+    <time className={className} dateTime={next.toISOString()} title={local.isIst ? "00:30 UTC" : "Shown in your timezone"}>
+      {day} · {local.label}
+      {!local.isIst && ` (${IST_LABEL})`}
+    </time>
+  );
+}
+
+/**
  * A specific scheduled release (e.g. a queued submission) in the visitor's
  * timezone: "Thu, 16 Oct · 8:30 PM EDT". SSR keeps the UTC + IST form.
  */

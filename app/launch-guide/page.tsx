@@ -157,7 +157,7 @@ export default function LaunchGuidePage() {
           </p>
           <p className="mt-3 text-sm leading-relaxed text-ink-dim max-w-3xl">
             {withLaunchTime(
-              `On The Launch Feed, a launch is free: add our badge to your site, upvote ${FREE_LAUNCH_UPVOTES} other new launches, and your product goes live at ${LAUNCH_TIME_IST} on the day you pick.`,
+              `On The Launch Feed, a launch is free: add our badge to your site, upvote ${FREE_LAUNCH_UPVOTES} other new launches, and your product goes live with the next daily batch at ${LAUNCH_TIME_IST}.`,
             )}
           </p>
           <LaunchCta secondary={{ href: "/product-hunt-alternative", label: "Compare with Product Hunt" }} />
