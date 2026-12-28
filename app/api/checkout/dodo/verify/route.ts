@@ -3,6 +3,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { activatePlacementSlot, confirmPlacementPayment, PlacementTier } from "@/lib/dodopayments";
 import { activateRailSlot } from "@/lib/rail-spotlight";
+import { reviewFlags } from "@/lib/review-flags";
+import type { PaidLaunchState } from "@/lib/launch-plans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -98,7 +100,7 @@ export async function POST(req: Request) {
     // creation path: a held submission linked to this purchase, a submission
     // already activated with it, or a Product on an already-activated slot.
     const existingSlot = await prisma.featuredSlot.findFirst({ where: { purchaseId: purchase.id } });
-    const submissionSelect = { id: true, name: true, scheduledFor: true, status: true, details: true, publishedProductId: true };
+    const submissionSelect = { id: true, name: true, tagline: true, description: true, tags: true, scheduledFor: true, status: true, details: true, publishedProductId: true };
     const metaSubmissionId = payment.metadata?.submissionId || "";
     const submission =
       (metaSubmissionId
@@ -140,13 +142,26 @@ export async function POST(req: Request) {
       );
     }
 
+    const launched = submissionId
+      ? await prisma.submission.findUnique({ where: { id: submissionId }, select: submissionSelect })
+      : null;
+    // What the maker is told: live already, held for a check, or in the next batch.
+    const launchState: PaidLaunchState | null = !launched
+      ? null
+      : launched.status === "PUBLISHED"
+        ? "live"
+        : (launched.details as { sentBack?: boolean } | null)?.sentBack
+          ? "batch"
+          : reviewFlags(launched).length > 0
+            ? "check"
+            : "live";
+
     return NextResponse.json({
       success: true,
       message: "Placement confirmed successfully for 30 days",
       slot,
-      submission: submissionId
-        ? await prisma.submission.findUnique({ where: { id: submissionId }, select: submissionSelect })
-        : null,
+      launchState,
+      submission: launched,
     });
   } catch (error: any) {
     console.error("[api/checkout/dodo/verify] error:", error);

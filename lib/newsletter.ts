@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { emit } from "@/lib/jobs/queue";
 import { ensureGrowthTables } from "@/lib/jobs/schema";
 import type { JobEvents } from "@/lib/jobs/events";
+import { NEWSLETTER_TOP } from "@/lib/seo/facts";
 
 export type SignupStatus = "sent" | "invalid" | "disposable" | "busy" | "failed";
 
@@ -11,7 +12,6 @@ const HOUR_MS = 60 * 60_000;
 /** One confirmation per address per hour, and a ceiling for the whole form, so
  *  it can't be used to flood somebody's inbox. */
 const MAX_CONFIRMATIONS_PER_HOUR = 60;
-const TOP = 5;
 
 const links = (token: string) => ({
   confirmUrl: `/newsletter?confirm=${token}`,
@@ -69,12 +69,12 @@ export async function queueWeeklyNewsletter({ periodKey, weekStart, launches }: 
   const winners = await prisma.rankSnapshot.findMany({
     where: { period: "WEEKLY", periodKey, product: { status: "LIVE", owner: { isSeed: false } } },
     orderBy: { rank: "asc" },
-    take: TOP,
-    select: { voteCount: true, product: { select: { name: true, tagline: true } } },
+    take: NEWSLETTER_TOP,
+    select: { voteCount: true, product: { select: { name: true, tagline: true, slug: true } } },
   });
   if (winners.length === 0) return { skipped: true, reason: "no-launches" };
 
-  const digestItems = winners.map((w) => ({ name: w.product.name, tagline: w.product.tagline, votes: w.voteCount }));
+  const digestItems = winners.map((w) => ({ name: w.product.name, tagline: w.product.tagline, votes: w.voteCount, slug: w.product.slug }));
   const subscribers = await prisma.newsletterSubscriber.findMany({
     where: { status: "ACTIVE" },
     select: { id: true, email: true, token: true },

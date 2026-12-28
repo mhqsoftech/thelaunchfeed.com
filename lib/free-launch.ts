@@ -15,6 +15,7 @@
  *   - "referer": the badge image was requested with a Referer from their domain
  *
  * Paid launches ($5 / $10, details.isPaidPlacement) skip both requirements.
+ * Buying a $5 / $10 placement later makes a live product's link permanent.
  * Free launches whose badge later disappears lose their dofollow link
  * (product.details.backlinkRel = "nofollow") via the nightly audit job.
  */
@@ -334,6 +335,26 @@ export function isPaidLaunch(details: unknown): boolean {
   return Boolean((details as Record<string, unknown> | null)?.isPaidPlacement);
 }
 
+/** Paid launches, and live products that bought a $5 / $10 placement later,
+ *  keep their dofollow link with or without the badge. */
+export function hasPermanentLink(details: unknown): boolean {
+  return isPaidLaunch(details) || Boolean((details as Record<string, unknown> | null)?.permanentLink);
+}
+
+/** Makes a live product's dofollow link permanent. Safe to run again. */
+export async function grantPermanentLink(productId: string): Promise<{ slug: string } | null> {
+  const product = await prisma.product.findUnique({ where: { id: productId }, select: { slug: true, details: true } });
+  if (!product) return null;
+  const details = (product.details as Record<string, unknown>) || {};
+  if (!details.permanentLink || details.backlinkRel !== "dofollow") {
+    await prisma.product.update({
+      where: { id: productId },
+      data: { details: { ...details, permanentLink: true, backlinkRel: "dofollow" } as object },
+    });
+  }
+  return { slug: product.slug };
+}
+
 export function requestedTier(details: unknown): 0 | 5 | 10 {
   const t = Number((details as Record<string, unknown> | null)?.launchTier);
   return t === 5 || t === 10 ? t : 0;
@@ -342,7 +363,7 @@ export function requestedTier(details: unknown): 0 | 5 | 10 {
 /**
  * Stamp for a $5 / $10 launch that hasn't been paid for yet. The row is held
  * as a DRAFT (out of the review queue) until Dodo confirms the payment —
- * activatePlacementSlot then moves it to SCHEDULED. `purchaseId` is filled in
+ * activatePlacementSlot then publishes it straight away. `purchaseId` is filled in
  * when checkout starts so the return-URL verify can find the submission.
  */
 export function awaitingPaymentStamp(tier: 5 | 10, purchaseId?: string) {
@@ -350,7 +371,7 @@ export function awaitingPaymentStamp(tier: 5 | 10, purchaseId?: string) {
 }
 
 /** Keys only the server may write — never trusted from client-sent details. */
-const PROTECTED_DETAIL_KEYS = ["isPaidPlacement", "purchaseId", "freeLaunch", "freeGateVersion", "backlinkRel", "publishHold", "badgeKeys", "awaitingPayment", "shareVisitors"];
+const PROTECTED_DETAIL_KEYS = ["isPaidPlacement", "purchaseId", "freeLaunch", "freeGateVersion", "backlinkRel", "permanentLink", "publishHold", "badgeKeys", "awaitingPayment", "sentBack", "shareVisitors"];
 
 /** Secrets must never be persisted in `details` (it is rendered publicly). */
 export const SECRET_DETAIL_KEYS = ["apiKey", "apiSecret", "secretKey", "revenueApiKey", "stripeApiKey"];
@@ -385,7 +406,7 @@ export async function requireFreeGate(userId: string, websiteUrl: string, exclud
 }
 
 /** Internal bookkeeping that public pages don't need. */
-const INTERNAL_DETAIL_KEYS = ["freeLaunch", "publishHold", "badgeKeys", "purchaseId", "freeGateVersion", "awaitingPayment", "shareVisitors"];
+const INTERNAL_DETAIL_KEYS = ["freeLaunch", "publishHold", "badgeKeys", "purchaseId", "freeGateVersion", "awaitingPayment", "sentBack", "permanentLink", "shareVisitors"];
 
 /** `details` as it may be shown to visitors: no secrets, no internal bookkeeping. */
 export function publicDetails(details: unknown): Record<string, unknown> | null {

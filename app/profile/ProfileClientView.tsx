@@ -1,6 +1,6 @@
 "use client";
 
-import { LaunchTime, LocalReleaseDate } from "@/components/ui/LaunchTime";
+import { LaunchTime, LocalReleaseDate, NextReleaseDate } from "@/components/ui/LaunchTime";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/ui/SiteLink";
@@ -311,7 +311,8 @@ export default function ProfileClientView({
   const [isUpgradingProduct, setIsUpgradingProduct] = useState<string>("");
   const [checkoutSuccessNotice, setCheckoutSuccessNotice] = useState(false);
   // Set by /submit after a product is submitted or saved as a draft.
-  const [submitNotice, setSubmitNotice] = useState<"queued" | "draft" | "paid" | "unpaid" | null>(null);
+  const [openedAt] = useState(() => Date.now());
+  const [submitNotice, setSubmitNotice] = useState<"queued" | "draft" | "paid" | "paid-check" | "paid-batch" | "unpaid" | null>(null);
 
   const fetchSubscriptions = async () => {
     try {
@@ -363,7 +364,7 @@ export default function ProfileClientView({
     if (typeof window !== "undefined") {
       const urlParams = new URLSearchParams(window.location.search);
       const notice = urlParams.get("notice");
-      if (notice === "queued" || notice === "draft" || notice === "paid" || notice === "unpaid") {
+      if (notice === "queued" || notice === "draft" || notice === "paid" || notice === "paid-check" || notice === "paid-batch" || notice === "unpaid") {
         setSubmitNotice(notice);
         urlParams.delete("notice");
         const rest = urlParams.toString();
@@ -1093,10 +1094,14 @@ export default function ProfileClientView({
                       {submitNotice === "draft"
                         ? "Draft saved. You can finish and submit it anytime from My Drafts below."
                         : submitNotice === "paid"
-                          ? "Payment confirmed — your 30-day placement is live now and your product is queued for launch."
+                          ? "Payment confirmed. Your product is live now, its dofollow link is permanent, and your 30-day placement has started."
+                          : submitNotice === "paid-check"
+                            ? "Payment confirmed and your 30-day placement has started. Your listing needs a quick check before its page goes live, and we'll email you when it does."
+                          : submitNotice === "paid-batch"
+                            ? <>Payment confirmed and your 30-day placement has started. We&apos;ll check your changes, then your product goes live <NextReleaseDate />.</>
                           : submitNotice === "unpaid"
-                            ? "Payment wasn't completed, so your launch is not in the queue yet. It's saved in My Drafts — finish checkout from there, or switch it to the free launch (embed our badge + upvote 3 launches). If you did pay, it moves to the queue as soon as the payment confirms."
-                            : "Submitted! Your product is queued for launch and listed below."}
+                            ? "Payment wasn't completed, so your launch isn't live yet. It's saved in My Drafts — finish checkout from there, or switch it to the free launch (embed our badge + upvote 3 launches). If you did pay, it goes live as soon as the payment confirms."
+                            : <>Submitted! Your product goes live <NextReleaseDate /> and is listed below. On a free launch, your link stays dofollow while our badge is on your site.</>}
                     </p>
                     <button
                       type="button"
@@ -1256,8 +1261,13 @@ export default function ProfileClientView({
                     const isPending = status === "SCHEDULED";
                     const isRejected = status === "REJECTED";
                     const isNotLive = isPending || isRejected;
-                    const scheduledForLabel = (p as MyProduct).scheduledFor ? (
-                      <LocalReleaseDate value={(p as MyProduct).scheduledFor as string} />
+                    const scheduledFor = (p as MyProduct).scheduledFor;
+                    // Past its time but still queued: held until an admin has checked it.
+                    const overdue = !!scheduledFor && Date.parse(scheduledFor) < openedAt - 2 * 60_000;
+                    const scheduledForLabel = overdue ? (
+                      <>after a quick check</>
+                    ) : scheduledFor ? (
+                      <LocalReleaseDate value={scheduledFor} />
                     ) : null;
                     const rejectionReason = (p as MyProduct).rejectionReason;
                     return (
@@ -1665,7 +1675,7 @@ export default function ProfileClientView({
                       <span>Your 30-Day Placement is Activated &amp; Live on The Launch Feed!</span>
                     </div>
                     <p className="text-xs text-ink-dim font-sans">
-                      Thank you for your purchase via Dodo Payments. Your product is now placed in real-time and tracked below.
+                      Thank you for your purchase via Dodo Payments. Your product is now placed in real-time and tracked below. Its dofollow link is permanent now, so you no longer need our badge.
                     </p>
                   </div>
                 )}
@@ -1851,7 +1861,7 @@ export default function ProfileClientView({
                         <span>Feature One of Your Live Products (30 Days)</span>
                       </h3>
                       <p className="text-[11px] text-ink-dim font-sans mt-0.5">
-                        Select a product and activate instant placement via Dodo Payments.
+                        Placement starts as soon as payment clears, and the product&apos;s dofollow link becomes permanent, with no badge needed.
                       </p>
                     </div>
 
@@ -1933,11 +1943,11 @@ export default function ProfileClientView({
                           <span className="text-base font-bold text-ink font-mono">$0</span>
                         </div>
                         <div className="text-[11px] text-ink-dim leading-relaxed">
-                          <strong className="text-ink font-medium">Flagship:</strong> Permanent dofollow SEO backlink &amp; dual 360° product specs pages.
+                          <strong className="text-ink font-medium">Flagship:</strong> Permanent product page, with a dofollow link while our badge is on your site.
                         </div>
                         <ul className="text-[11px] text-ink-dim space-y-1 pt-2 border-t border-hairline/60">
                           <li>· Auto-broadcast to 𝕏, Telegram &amp; WhatsApp</li>
-                          <li>· 2 permanent indexable product pages</li>
+                          <li>· Free founder page with its own public link</li>
                           <li>· Standard daily <LaunchTime /> release queue</li>
                         </ul>
                       </div>
@@ -1961,6 +1971,7 @@ export default function ProfileClientView({
                         </div>
                         <ul className="text-[11px] text-ink-dim space-y-1 pt-2 border-t border-hairline/60">
                           <li className="text-ink">· Everything in Free ($0 tier)</li>
+                          <li className="text-ink">· Permanent dofollow link, no badge needed</li>
                           <li className="text-signal font-bold">· Top header floating marquee (30D)</li>
                           <li>· Live real-time dashboard countdown</li>
                         </ul>
@@ -1991,6 +2002,7 @@ export default function ProfileClientView({
                         </div>
                         <ul className="text-[11px] text-ink-dim space-y-1 pt-2 border-t border-hairline/60">
                           <li className="text-ink">· Everything in Free + Header placement</li>
+                          <li className="text-ink">· Permanent dofollow link, no badge needed</li>
                           <li className="text-[#38BDF8] font-bold">· Search &amp; Submit spotlight (30D)</li>
                           <li>· Highest conversion rate on platform</li>
                         </ul>

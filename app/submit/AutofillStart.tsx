@@ -184,7 +184,7 @@ export function AutofillStart({
             <span className="absolute inline-flex h-full w-full rounded-full bg-signal opacity-60 animate-ping motion-reduce:animate-none" />
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-signal" />
           </span>
-          Next launch window <LaunchTime showIst />
+          Next free batch <LaunchTime showIst />
         </p>
 
         <h1 className="mt-5 text-[30px] sm:text-[44px] font-semibold tracking-tight leading-[1.08] text-ink text-balance">

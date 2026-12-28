@@ -264,7 +264,7 @@ export function FreeLaunchPanel({
 
       {!status.qualified && (
         <p className="text-sm text-ink-dim">
-          Don&apos;t want to wait? The $5 and $10 launches skip these steps and add a 30-day spotlight.
+          Don&apos;t want to wait? The $5 and $10 launches skip these steps and add a 30-day paid placement.
         </p>
       )}
     </section>

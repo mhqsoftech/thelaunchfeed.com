@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { invalidateSlotsCache } from "@/lib/queries/slots";
 import { slugify } from "@/app/data";
 import { getNext6AmIstRelease } from "@/lib/schedule";
+import { launchPaidSubmission } from "@/lib/launch";
 
 export type PlacementTier = 5 | 10;
 
@@ -295,6 +296,21 @@ export async function activatePlacementSlot({
   if (productId) {
     const product = await prisma.product.findUnique({ where: { id: productId } });
     if (product) {
+      // Paying also makes the product's dofollow link permanent. If this write
+      // fails, the badge audit grants it from the purchase instead.
+      try {
+        const { grantPermanentLink } = await import("@/lib/free-launch");
+        await grantPermanentLink(product.id);
+      } catch (err) {
+        console.error("[dodo] could not make the link permanent:", err);
+      }
+      try {
+        const { revalidatePath } = await import("next/cache");
+        revalidatePath(`/product/${product.slug}`);
+      } catch {
+        // Outside a request there is no page cache to refresh.
+      }
+
       // A paid placement goes live the moment payment is confirmed and runs
       // for the full paid period from then on.
       let startsAt = now;
@@ -372,11 +388,13 @@ export async function activatePlacementSlot({
   if (submissionId) {
     const sub = await prisma.submission.findUnique({ where: { id: submissionId } });
     if (sub && sub.ownerId === (purchase?.userId ?? userId)) {
-      // Update submission details with paid tier info. A paid launch held as a
-      // draft while checkout was open enters the review queue only now.
+      // Update submission details with paid tier info. A paid launch is due the
+      // moment payment is confirmed and is published below, once its placement
+      // exists. One that was rejected before joins the next daily batch
+      // instead, so an admin can check the changes first.
       const { awaitingPayment: _held, ...prevDetails } = (sub.details as Record<string, unknown>) || {};
       const promote = sub.status === "DRAFT";
-      const scheduledFor = promote ? getNext6AmIstRelease() : sub.scheduledFor;
+      const instant = (promote || sub.status === "SCHEDULED") && !prevDetails.sentBack;
       await prisma.submission.update({
         where: { id: sub.id },
         data: {
@@ -386,13 +404,20 @@ export async function activatePlacementSlot({
             isPaidPlacement: true,
             purchaseId: purchase?.id,
           },
-          ...(promote ? { status: "SCHEDULED" as const, scheduledFor } : {}),
+          ...(promote ? { status: "SCHEDULED" as const, scheduledFor: getNext6AmIstRelease(now) } : {}),
+          ...(instant ? { scheduledFor: now } : {}),
         },
       });
-      if (promote) {
-        const { emit } = await import("@/lib/jobs");
-        await emit("submission.created", { submissionId: sub.id }, { dedupeKey: `submission.created:paid:${sub.id}` });
-      }
+
+      const goLive = async (slotId: string) => {
+        const launched = instant ? await launchPaidSubmission(sub.id, slotId) : null;
+        // Held for a check (or for the batch): confirm by email that it's queued.
+        if (promote && (!instant || launched?.status === "skipped")) {
+          const { emit } = await import("@/lib/jobs");
+          await emit("submission.created", { submissionId: sub.id }, { dedupeKey: `submission.created:paid:${sub.id}` });
+        }
+        invalidateSlotsCache();
+      };
 
       // The placement is shown immediately (not at the launch batch) and runs
       // for the full paid period from the moment of payment. It links to the
@@ -425,7 +450,7 @@ export async function activatePlacementSlot({
             purchaseId: purchase?.id,
           },
         });
-        invalidateSlotsCache();
+        await goLive(newSlot.id);
         return newSlot;
       } catch (err: any) {
         if (err?.code === "P2002") {

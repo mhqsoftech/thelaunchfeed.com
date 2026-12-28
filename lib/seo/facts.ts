@@ -3,7 +3,7 @@
  * pages, the home FAQ and llms.txt so search and AI engines read the same
  * answer everywhere. Every line must stay true to the code:
  *   - free-launch rules: lib/free-launch.ts (badge check, nightly link audit)
- *   - paid tiers: app/submit/SubmitClientView.tsx ($5 / $10, 30 days)
+ *   - launch plans and their terms: lib/launch-plans.ts ($0 / $5 / $10)
  *   - sidebar Spotlight: lib/rail-spotlight-shared.ts ($1 per 3 days)
  *   - revenue providers: lib/revenue/index.ts (ADAPTERS)
  * Strings use "6:00 AM IST" so withLaunchTime() can localise them on screen.
@@ -43,8 +43,11 @@ export const ANSWER_SUMMARY =
 export const FREE_LAUNCH_RULES =
   `A free launch costs nothing. Before it goes live you add our badge to your website and upvote ${FREE_LAUNCH_UPVOTES} other new launches.`;
 
+/** How many launches the Monday newsletter lists, ranked by upvotes. */
+export const NEWSLETTER_TOP = 5;
+
 export const LINK_POLICY =
-  "Every product page links to the maker's website. Free launches keep a dofollow link while our badge stays on the site; we re-check badges regularly and switch the link to nofollow if the badge is removed. Paid launches always get a dofollow link.";
+  "Every product page links to the maker's website. Free launches keep a dofollow link while our badge stays on the site; we re-check badges regularly and switch the link to nofollow if the badge is removed. Paid launches keep a permanent dofollow link, with no badge needed. Buying a $5 or $10 placement for a product that is already live makes its link permanent too.";
 
 export const PAID_OPTIONS =
   `Paid options are one-time: $5 puts you in the Featured ticker on every page for 30 days, and $10 adds 30 days in the Spotlight rail as well. Both go live as soon as payment clears and skip the badge and upvote steps. The sidebar Spotlight on its own is ${SPOTLIGHT_PRICE}.`;
@@ -64,7 +67,7 @@ export const FAQ_BACKLINK: Faq = {
 
 export const FAQ_LAUNCH_TIME: Faq = {
   q: "When do launches go live?",
-  a: `Every day at ${LAUNCH_TIME_IST}, which is ${LAUNCH_TIME_UTC}. You pick the launch day when you submit. Upvotes count toward that week's and month's boards, and the top three of each are recorded when the week or month closes.`,
+  a: `Every day at ${LAUNCH_TIME_IST}, which is ${LAUNCH_TIME_UTC}. Free launches join the next batch after you submit; paid launches go live as soon as payment clears. Upvotes count toward that week's and month's boards, and the top three of each are recorded when the week or month closes.`,
 };
 
 export const FAQ_PH_ALTERNATIVE: Faq = {
