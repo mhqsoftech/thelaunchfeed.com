@@ -76,19 +76,25 @@ export const LAUNCH_PLANS: LaunchPlan[] = [
   },
 ];
 
-/** Side-by-side terms: [free, $5, $10]. */
+/** Where the plans differ, side by side: [free, $5, $10]. */
 export const LAUNCH_TERMS: Array<{ label: string; values: [string, string, string] }> = [
-  { label: "Price", values: ["$0", "$5 once", "$10 once"] },
-  { label: "Goes live", values: [`Next daily batch, ${LAUNCH_TIME_IST}`, "As soon as payment clears", "As soon as payment clears"] },
-  { label: "Badge and upvote steps", values: ["Required", "Not needed", "Not needed"] },
+  { label: "Goes live", values: [`Next daily batch, ${LAUNCH_TIME_IST}`, "Instantly, once payment clears", "Instantly, once payment clears"] },
+  { label: "Before you launch", values: [`Add our badge and upvote ${FREE_LAUNCH_UPVOTES} new launches`, "Nothing, just checkout", "Nothing, just checkout"] },
+  { label: "Review", values: ["In the queue, before the batch", "Only if the wording is flagged", "Only if the wording is flagged"] },
   { label: "Dofollow link to your site", values: ["While our badge is on your site", "Permanent", "Permanent"] },
-  { label: "If you remove our badge", values: ["Link becomes nofollow until it's back", "Nothing changes", "Nothing changes"] },
-  { label: "Product page", values: ["Permanent", "Permanent", "Permanent"] },
-  { label: "Founder page with its own public link", values: ["Yes", "Yes", "Yes"] },
-  { label: "Weekly newsletter, by upvotes", values: [`Week's top ${NEWSLETTER_TOP}`, `Week's top ${NEWSLETTER_TOP}`, `Week's top ${NEWSLETTER_TOP}`] },
+  { label: "If you remove our badge", values: ["Link is nofollow until it's back", "Nothing changes", "Nothing changes"] },
   { label: "Featured ticker on every page", values: ["No", "30 days", "30 days"] },
-  { label: "Spotlight rail", values: ["No", "No", "30 days"] },
-  { label: "Ranks on the leaderboards by upvotes", values: ["Yes", "Yes", "Yes"] },
+  { label: "Spotlight (sidebar, or top strip on phones)", values: ["No", "No", "30 days"] },
+];
+
+/** What every launch gets, whatever it costs. */
+export const EVERY_LAUNCH: Array<{ title: string; detail: string }> = [
+  { title: "Permanent product page", detail: "It stays up after your launch week, with a link to your site." },
+  { title: "Free founder page", detail: "Lists your launches at its own public link, ready to share." },
+  { title: "Leaderboard ranking", detail: "Ranked by upvotes only. Paying never moves you up." },
+  { title: "Weekly newsletter", detail: `The week's top ${NEWSLETTER_TOP} by upvotes go in our Monday email, linked to their pages.` },
+  { title: "Launch announcement", detail: "Posted on our social channels when you go live." },
+  { title: "Winner badges", detail: "Finish in the top 3 of a week or month to earn one." },
 ];
 
 /** How a paid launch went out, as reported by the payment check. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { DirectoryAddOn } from "@/components/submit/DirectoryAddOn";
 import { packages, orderFormPath, pausedMessage } from "@/lib/directory-orders/shared";
 import { LaunchTime, LocalReleaseDate } from "@/components/ui/LaunchTime";
 import React, { useState, useEffect } from "react";
@@ -3828,18 +3829,13 @@ export default function SubmitClientView({
 
             {directoryPaused && !isEmbeddedMode && <p role="status" className="rounded-xl border border-hairline bg-surface p-4 text-sm">{pausedMessage}</p>}
             {directoryAccess && !isEmbeddedMode && (!isEditMode || editTarget?.status === "DRAFT") && (
-              <fieldset className="rounded-xl border border-hairline bg-card p-4 sm:p-6 space-y-3 font-sans">
-                <h2 className="font-semibold">Add manual directory submissions</h2>
-                <p className="text-sm text-ink-dim">{directoryAdmin ? "Complimentary for admins." : directoryTest ? "Test checkout only. No real charge." : "One-time payment."} Includes live tracking and screenshot proof. Review your listing and confirm this separate order after your launch is queued.</p>
-                <div className="grid sm:grid-cols-3 gap-2">
-                  {[{ quantity: 0, price: 0, days: 0 }, ...packages].map(({ quantity, price, days }) => (
-                    <label key={quantity} className={`flex items-center gap-2 text-sm border rounded-lg p-3 cursor-pointer ${directoryCount === quantity ? "border-signal bg-signal/5" : "border-hairline"}`}>
-                      <input type="radio" name="directoryCount" value={quantity} checked={directoryCount === quantity} onChange={() => setDirectoryCount(quantity)} />
-                      {quantity ? `${quantity} submissions · $${directoryAdmin ? 0 : price} · within ${days} business days` : "No add-on"}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              <DirectoryAddOn
+                value={directoryCount}
+                onChange={setDirectoryCount}
+                launchTier={launchTier}
+                admin={directoryAdmin}
+                test={directoryTest}
+              />
             )}
 
             {/* Free launch requirements — badge + 3 upvotes */}

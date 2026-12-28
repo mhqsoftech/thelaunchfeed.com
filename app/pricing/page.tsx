@@ -3,19 +3,18 @@ import type { Metadata } from "next";
 import Link from "@/components/ui/SiteLink";
 import MainLayoutShell from "@/app/MainLayoutShell";
 import { withLaunchTime } from "@/components/ui/withLaunchTime";
-import { Card, Crumbs, FaqSection, H2 } from "@/components/seo/LandingParts";
+import { NextReleaseDate } from "@/components/ui/LaunchTime";
+import { Crumbs } from "@/components/seo/LandingParts";
 import { ORG_ID, SITE_URL, breadcrumb, webPageNode } from "@/lib/seo/schema";
 import {
   CONTENT_UPDATED_ISO,
   FAQ_BACKLINK,
   FAQ_IS_FREE,
-  FREE_LAUNCH_UPVOTES,
-  NEWSLETTER_TOP,
   LAUNCH_TIME_IST,
   faqPageNode,
   type Faq,
 } from "@/lib/seo/facts";
-import { LAUNCH_TERMS } from "@/lib/launch-plans";
+import { EVERY_LAUNCH, LAUNCH_TERMS } from "@/lib/launch-plans";
 import { RAIL_DAYS_PER_BLOCK, RAIL_PRICE_PER_BLOCK_CENTS } from "@/lib/rail-spotlight-shared";
 import { connection } from "next/server";
 import { isAdminUser } from "@/lib/auth";
@@ -37,68 +36,41 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, creator: "@thelaunchfeed" },
 };
 
-type Plan = {
-  id: string;
-  name: string;
-  price: string;
-  per: string;
-  blurb: string;
-  perks: string[];
-  cta: { href: string; label: string };
-  highlight?: boolean;
-  tag?: string;
-};
-
-// Perks match the plan cards on /submit; exact terms live in lib/launch-plans.ts.
-const PLANS: Plan[] = [
-  {
-    id: "free",
-    name: "Free launch",
-    price: "$0",
-    per: "",
-    blurb: `Add our badge to your site and upvote ${FREE_LAUNCH_UPVOTES} new launches.`,
-    perks: [
-      `Live with the next daily batch at ${LAUNCH_TIME_IST}`,
-      "Permanent product page",
-      "Free founder page with its own public link",
-      "Launch announcement on our social channels",
-      `In our Monday newsletter if you finish in the week's top ${NEWSLETTER_TOP}`,
-      "Winner badges if you finish in the top 3",
-      "Dofollow link only while our badge is on your site",
-    ],
-    cta: { href: "/submit?plan=0", label: "Launch free" },
-  },
-  {
-    id: "featured",
-    name: "Featured",
-    price: "$5",
-    per: "one-time",
-    blurb: "Skip the badge and upvote steps and go live as soon as payment clears.",
-    perks: [
-      "Everything in Free",
-      "30 days in the Featured ticker on every page",
-      "Ticker links straight to your website",
-      "Permanent dofollow link, no badge required",
-    ],
-    cta: { href: "/submit?plan=5", label: "Launch with Featured" },
-  },
-  {
-    id: "premium",
-    name: "Premium Spotlight",
-    price: "$10",
-    per: "one-time",
-    blurb: "Two placements for 30 days, shown ahead of free listings.",
-    perks: [
-      "Everything in Featured",
-      "30 days in the Featured ticker on every page",
-      "30 days in the Spotlight rail (sidebar on desktop, top strip on phones)",
-      "Shown ahead of free listings in both placements",
-    ],
-    cta: { href: "/submit?plan=10", label: "Launch with Spotlight" },
-    highlight: true,
-    tag: "Best value",
-  },
+const PLANS = [
+  { id: "free", name: "Free launch", price: "$0", terms: "No card needed", href: "/submit?plan=0", cta: "Launch free" },
+  { id: "featured", name: "Featured", price: "$5", terms: "Paid once", href: "/submit?plan=5", cta: "Launch for $5" },
+  { id: "premium", name: "Premium Spotlight", price: "$10", terms: "Paid once", href: "/submit?plan=10", cta: "Launch for $10" },
 ];
+/** The column drawn as the recommended plan. */
+const BEST = 2;
+
+const PRICE_LIST = [
+  { href: "#directories", name: "Manual directory submissions", price: packages.map((p) => `$${p.price}`).join(" or ") },
+  { href: "#launch", name: "Launch on The Launch Feed", price: "$0, $5 or $10" },
+  { href: "#spotlight", name: "Sidebar Spotlight", price: `${RAIL_PRICE} for ${RAIL_DAYS_PER_BLOCK} days` },
+];
+
+const DIRECTORY_INCLUDES = [
+  "One product, submitted by hand",
+  "Directories matched to your product",
+  "No directory fees or required footer badges",
+  "Live status and screenshot proof for each submission",
+];
+
+const PANEL = "rounded-[calc(var(--radius-card)+4px)] border border-hairline bg-card";
+const HEADING = "text-2xl sm:text-[32px] font-semibold tracking-tight leading-tight text-ink";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
+const SOLID = `inline-flex items-center justify-center rounded-full bg-signal text-white font-semibold hover:brightness-110 ${FOCUS}`;
+const OUTLINE = `inline-flex items-center justify-center rounded-full border border-hairline bg-card text-ink font-semibold hover:bg-surface ${FOCUS}`;
+const TERMS_GRID = "grid grid-cols-[minmax(11rem,0.9fr)_repeat(3,minmax(0,1fr))]";
+
+function Check() {
+  return (
+    <svg viewBox="0 0 20 20" className="mt-1 h-4 w-4 shrink-0 text-signal" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
+      <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 const FAQS: Faq[] = [
   {
@@ -160,151 +132,228 @@ export default async function PricingPage() {
   return (
     <MainLayoutShell rails={false}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div className="max-w-5xl mx-auto py-6 sm:py-10 px-4 sm:px-6 space-y-6 text-ink">
-        <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Pricing" }]} />
-
-        <header className="max-w-3xl">
-          <h1 className="font-display font-black uppercase tracking-wide text-[28px] sm:text-[40px] leading-[1.04]">
-            Launch &amp; directory pricing
-          </h1>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-sm font-semibold text-signal">
-            <a href="#directories">Manual submissions ↓</a>
-            <a href="#launch">Launch plans ↓</a>
-            <Link href="/directory-orders">Track my orders →</Link>
-          </div>
-        </header>
-
-        <section id="directories" className="scroll-mt-6 space-y-4">
-          <div>
-            <h2 className="text-xl font-bold">Manual directory submissions</h2>
-            <p className="text-sm text-ink-dim mt-1 max-w-3xl leading-relaxed">
-              Send us your product details and we’ll submit them by hand. Track every submission with a timestamp and screenshot.
-              You can order without launching on The Launch Feed.
-            </p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {packages.map(({ quantity, price, days }) => (
-              <article key={quantity} className={`flex flex-col rounded-2xl border p-5 sm:p-6 bg-card ${quantity === 110 ? "border-signal/50" : "border-hairline"}`}>
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-semibold text-lg">{quantity} directories</h3>
-                  <span className="text-xs font-mono text-ink-dim">${(price / quantity).toFixed(2)} each</span>
-                </div>
-                <p className="my-4 text-sm text-ink-dim">
-                  <strong className="font-display text-5xl text-ink mr-2">${price}</strong> USD once
-                </p>
-                <p className="mb-4 text-sm font-semibold leading-relaxed">
-                  We’ll submit your product to {quantity} directories within {days} business days of order confirmation.
-                </p>
-                <ul className="space-y-2 text-sm mb-5 text-ink-dim">
-                  {[
-                    "One product, submitted by hand",
-                    "Directories matched to your product",
-                    "No directory fees or required footer badges",
-                    "Live status and screenshot proof for each submission",
-                  ].map(detail => <li className="flex gap-2" key={detail}><span className="text-signal" aria-hidden>✓</span>{detail}</li>)}
-                </ul>
-                {paused ? <p role="status" className="mt-auto text-sm text-signal font-medium">{pausedMessage}</p> : <Link href={orderFormPath(quantity)} className="flex mt-auto justify-center items-center h-11 rounded-full bg-signal text-white text-sm font-semibold hover:brightness-110">
-                  {admin ? "Start free admin order" : !available ? "Preview listing form" : test ? "Try test checkout" : "Choose " + quantity + " submissions"} →
-                </Link>}
-              </article>
-            ))}
-          </div>
-          <p className="text-xs text-ink-dim leading-relaxed">{admin ? "Both packages are complimentary for admins. " : !available ? "Checkout is temporarily unavailable. " : test ? "Test checkout only. No real charge. " : ""}Business days run Monday through Friday.</p>
-        </section>
-
-        <h2 id="launch" className="text-xl font-bold pt-4 border-t border-hairline">Launch on The Launch Feed</h2>
-        <ul className="grid gap-4 md:grid-cols-3">
-          {PLANS.map((p) => (
-            <li
-              key={p.id}
-              className={`relative flex flex-col rounded-[calc(var(--radius-card)+4px)] border bg-card p-6 ${
-                p.highlight ? "border-signal/60 shadow-[0_16px_40px_-28px_var(--color-signal)]" : "border-hairline"
-              }`}
-            >
-              {p.tag && (
-                <span className="absolute -top-3 left-6 rounded-full bg-signal px-3 py-1 text-xs font-semibold text-white">{p.tag}</span>
-              )}
-              <h2 className="font-semibold text-ink">{p.name}</h2>
-              <p className="mt-3 flex items-baseline gap-2">
-                <span className="font-display font-black text-5xl leading-none">{p.price}</span>
-                {p.per && <span className="text-sm text-ink-faint">{p.per}</span>}
+      <div className="pb-6 text-ink space-y-16 sm:space-y-24">
+        <header className="space-y-8 sm:space-y-10">
+          <Crumbs trail={[{ name: "Home", href: "/" }, { name: "Pricing" }]} />
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-16 lg:items-end">
+            <div>
+              <h1 className="font-display font-black uppercase tracking-wide text-[34px] sm:text-[52px] xl:text-[68px] leading-none">
+                Launch &amp; <span className="sm:block">directory pricing</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-ink-dim">
+                Launch for free, or pay once to go live right away. We can also submit your product to other directories by hand.
               </p>
-              <p className="mt-3 text-sm text-ink-dim leading-relaxed">{p.blurb}</p>
-              <ul className="mt-4 space-y-2 text-sm">
-                {p.perks.map((perk) => (
-                  <li key={perk} className="flex gap-2">
-                    <svg viewBox="0 0 20 20" className="mt-0.5 h-4 w-4 shrink-0 text-signal" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
-                      <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    <span className="text-ink">{withLaunchTime(perk)}</span>
+            </div>
+            <nav aria-label="Prices on this page">
+              <ul className="border-t border-hairline">
+                {PRICE_LIST.map((item) => (
+                  <li key={item.href} className="border-b border-hairline">
+                    <a href={item.href} className={`group flex items-baseline justify-between gap-4 py-4 ${FOCUS}`}>
+                      <span className="font-medium group-hover:text-signal transition-colors">{item.name}</span>
+                      <span className="shrink-0 text-ink-dim tabular-nums">{item.price}</span>
+                    </a>
                   </li>
                 ))}
               </ul>
-              <Link
-                href={p.cta.href}
-                className={`mt-6 inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition ${
-                  p.highlight ? "bg-signal text-white hover:brightness-110" : "border border-hairline text-ink hover:bg-surface"
-                }`}
-              >
-                {p.cta.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+              <p className="mt-4 text-sm text-ink-dim">
+                Already ordered? <Link href="/directory-orders" className="font-medium text-signal hover:underline">Track my orders</Link>
+              </p>
+            </nav>
+          </div>
+        </header>
 
-        <Card labelledBy="rail-heading">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <section id="directories" aria-labelledby="directories-heading" className={`scroll-mt-6 ${PANEL} grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]`}>
+          <div className="p-6 sm:p-8 lg:p-10">
+            <h2 id="directories-heading" className={HEADING}>Manual directory submissions</h2>
+            <p className="mt-4 max-w-xl leading-relaxed text-ink-dim">
+              Send us your product details and we’ll submit them by hand. You can order without launching on The Launch Feed.
+            </p>
+            <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+              {DIRECTORY_INCLUDES.map((detail) => (
+                <li key={detail} className="flex gap-2.5"><Check />{detail}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="grid border-t border-hairline sm:grid-cols-2 xl:border-t-0">
+            {packages.map(({ quantity, price, days }, i) => (
+              <article
+                key={quantity}
+                aria-labelledby={`directories-${quantity}`}
+                className={`flex flex-col p-6 sm:p-8 lg:p-10 border-hairline ${i > 0 ? "border-t sm:border-t-0 sm:border-l" : "xl:border-l"}`}
+              >
+                <h3 id={`directories-${quantity}`} className="text-lg font-semibold">{quantity} directories</h3>
+                <p className="mt-5 font-display font-black text-[64px] sm:text-[80px] leading-none">${price}</p>
+                <p className="mt-3 text-sm text-ink-dim">USD, paid once. ${(price / quantity).toFixed(2)} per directory.</p>
+                <p className="mt-5 mb-8 leading-relaxed">
+                  We’ll submit your product to {quantity} directories within {days} business days of order confirmation.
+                </p>
+                {paused ? (
+                  <p role="status" className="mt-auto text-sm text-signal font-medium">{pausedMessage}</p>
+                ) : (
+                  <Link href={orderFormPath(quantity)} className={`mt-auto h-12 px-5 text-[15px] ${i > 0 ? SOLID : OUTLINE}`}>
+                    {admin ? "Start free admin order" : !available ? "Preview listing form" : test ? "Try test checkout" : `Choose ${quantity} submissions`}
+                  </Link>
+                )}
+              </article>
+            ))}
+          </div>
+          <p className="border-t border-hairline px-6 py-4 text-sm text-ink-dim sm:px-8 lg:px-10 xl:col-span-2">
+            {admin ? "Both packages are complimentary for admins. " : !available ? "Checkout is temporarily unavailable. " : test ? "Test checkout only. No real charge. " : ""}
+            Business days run Monday through Friday.
+          </p>
+        </section>
+
+        <section id="launch" aria-labelledby="launch-heading" className="scroll-mt-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <H2 id="rail-heading">Sidebar Spotlight, {RAIL_PRICE} for {RAIL_DAYS_PER_BLOCK} days</H2>
-              <p className="mt-2 text-sm text-ink-dim leading-relaxed max-w-2xl">
-                Put any live product in the Spotlight list above &ldquo;Top by category&rdquo; on every board, category and
-                product page, and in the sponsored row on phones. Book as many {RAIL_DAYS_PER_BLOCK}-day blocks as you
-                need, for one product or several.
+              <h2 id="launch-heading" className={HEADING}>Launch on The Launch Feed</h2>
+              <p className="mt-3 max-w-2xl leading-relaxed text-ink-dim">
+                Every plan gets a permanent page and ranks by upvotes. Paying lets you skip the wait, keep your dofollow link for good and be seen in more places.
               </p>
             </div>
-            <Link
-              href="/spotlight/book"
-              className="inline-flex h-11 shrink-0 items-center justify-center rounded-full border border-hairline px-5 text-sm font-semibold text-ink hover:bg-surface"
-            >
-              Book a Spotlight slot
-            </Link>
+            <p className="shrink-0 text-ink-dim">
+              Next free batch: <strong className="font-semibold text-ink"><NextReleaseDate /></strong>
+            </p>
           </div>
-        </Card>
 
-        <Card labelledBy="compare-heading">
-          <H2 id="compare-heading">Compare the launch options</H2>
-          <div className="mt-4 -mx-2 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead>
-                <tr className="text-left text-xs text-ink-faint">
-                  <th scope="col" className="px-2 py-2 font-medium">&nbsp;</th>
-                  <th scope="col" className="px-2 py-2 font-medium">Free</th>
-                  <th scope="col" className="px-2 py-2 font-medium">Featured</th>
-                  <th scope="col" className="px-2 py-2 font-medium text-signal">Premium Spotlight</th>
+          {/* Phones: one card per plan, stacked. Wider screens get the comparison table below. */}
+          <div className="mt-8 space-y-5 md:hidden">
+            {PLANS.map((p, i) => (
+              <article key={p.id} aria-labelledby={`plan-${p.id}`} className={`overflow-hidden ${PANEL}`}>
+                <div className={`p-6 ${i === BEST ? "bg-signal-dim" : ""}`}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 id={`plan-${p.id}`} className="text-lg font-semibold">{p.name}</h3>
+                    {i === BEST && <span className="text-sm font-medium text-signal">Best value</span>}
+                  </div>
+                  <p className="mt-4 font-display font-black text-[72px] leading-none">{p.price}</p>
+                  <p className="mt-3 text-sm text-ink-dim">{p.terms}</p>
+                  <Link href={p.href} className={`mt-5 w-full h-12 px-5 text-[15px] ${i === BEST ? SOLID : OUTLINE}`}>{p.cta}</Link>
+                </div>
+                <dl>
+                  {LAUNCH_TERMS.map((r) => (
+                    <div key={r.label} className="grid grid-cols-2 gap-4 border-t border-hairline px-6 py-3.5 text-[15px] leading-snug">
+                      <dt className="text-ink-dim">{r.label}</dt>
+                      <dd className={r.values[i] === "No" ? "text-ink-dim" : "font-medium"}>{withLaunchTime(r.values[i])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            ))}
+            <p className="text-sm text-ink-dim">One payment covers 30 days of placement. Nothing renews.</p>
+          </div>
+
+          <div className={`mt-8 hidden overflow-hidden md:block ${PANEL}`}>
+            {/* Laid out as a grid, so the table roles are spelled out for screen readers. */}
+            <table role="table" aria-label="What each launch plan includes" className="block w-full">
+              <thead role="rowgroup" className="block">
+                <tr role="row" className={TERMS_GRID}>
+                  <td role="cell" className="flex items-end p-6 lg:p-8 text-sm leading-relaxed text-ink-dim">
+                    One payment covers 30 days of placement. Nothing renews.
+                  </td>
+                  {PLANS.map((p, i) => (
+                    <th
+                      key={p.id}
+                      role="columnheader"
+                      scope="col"
+                      className={`flex flex-col p-6 lg:p-8 text-left font-normal ${i === BEST ? "bg-signal-dim" : "border-l border-hairline"}`}
+                    >
+                      <span className="flex flex-wrap items-start justify-between gap-2 min-h-12 lg:min-h-0">
+                        <span className="text-lg font-semibold leading-tight">{p.name}</span>
+                        {i === BEST && <span className="hidden lg:inline text-sm font-medium text-signal">Best value</span>}
+                      </span>
+                      <span className="mt-5 font-display font-black text-[72px] lg:text-[96px] leading-none">{p.price}</span>
+                      <span className="mt-3 text-sm text-ink-dim">{p.terms}</span>
+                      <Link href={p.href} className={`mt-6 h-12 px-4 text-[15px] whitespace-nowrap ${i === BEST ? SOLID : OUTLINE}`}>{p.cta}</Link>
+                    </th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-hairline">
+              <tbody role="rowgroup" className="block">
                 {LAUNCH_TERMS.map((r) => (
-                  <tr key={r.label} className="align-top">
-                    <th scope="row" className="px-2 py-3 text-left font-semibold text-ink">{r.label}</th>
+                  <tr key={r.label} role="row" className={`${TERMS_GRID} border-t border-hairline`}>
+                    <th
+                      role="rowheader"
+                      scope="row"
+                      className="px-6 py-5 lg:px-8 text-left text-[15px] font-medium text-ink"
+                    >
+                      {r.label}
+                    </th>
                     {r.values.map((v, i) => (
-                      <td key={i} className={`px-2 py-3 ${i === 2 ? "text-ink" : "text-ink-dim"}`}>{withLaunchTime(v)}</td>
+                      <td
+                        key={i}
+                        role="cell"
+                        className={`px-6 py-5 lg:px-8 text-[15px] leading-snug ${
+                          i === BEST ? "bg-signal-dim" : "border-l border-hairline"
+                        } ${i === 0 || v === "No" ? "text-ink-dim" : "font-medium text-ink"}`}
+                      >
+                        {withLaunchTime(v)}
+                      </td>
                     ))}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-4 text-sm text-ink-dim">
-            Already launched?{" "}
-            <Link href="/profile?tab=subscriptions" className="font-medium text-signal hover:underline">
-              Promote a live product from your dashboard
-            </Link>
-            .
-          </p>
-        </Card>
 
-        <FaqSection faqs={FAQS} heading="Pricing questions" />
+          <h3 className="mt-12 text-lg font-semibold">Included with every launch, free or paid</h3>
+          <ul className="mt-5 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+            {EVERY_LAUNCH.map((item) => (
+              <li key={item.title} className="flex gap-2.5">
+                <Check />
+                <div>
+                  <p className="font-medium">{item.title}</p>
+                  <p className="mt-1 leading-relaxed text-ink-dim">{item.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="live-heading">
+          <h2 id="live-heading" className={HEADING}>Already launched?</h2>
+          <div className={`mt-8 grid lg:grid-cols-2 ${PANEL}`}>
+            <div className="flex flex-col items-start p-6 sm:p-8 lg:p-10">
+              <h3 className="text-lg font-semibold">Promote a live product, $5 or $10</h3>
+              <p className="mt-3 mb-6 max-w-xl leading-relaxed text-ink-dim">
+                Add 30 days of Featured or Premium Spotlight placement. Either one also makes your dofollow link permanent, so you no longer need our badge.
+              </p>
+              <Link href="/profile?tab=subscriptions" className={`mt-auto h-12 px-6 text-[15px] ${OUTLINE}`}>Promote from your dashboard</Link>
+            </div>
+            <div id="spotlight" className="scroll-mt-6 flex flex-col items-start border-t border-hairline p-6 sm:p-8 lg:border-l lg:border-t-0 lg:p-10">
+              <h3 className="text-lg font-semibold">Sidebar Spotlight, {RAIL_PRICE} for {RAIL_DAYS_PER_BLOCK} days</h3>
+              <p className="mt-3 mb-6 max-w-xl leading-relaxed text-ink-dim">
+                Appear in the Spotlight list beside every board, category and product page, and in the sponsored row on phones. Book as many {RAIL_DAYS_PER_BLOCK}-day
+                blocks as you need, for one product or several. It doesn’t change your link.
+              </p>
+              <Link href="/spotlight/book" className={`mt-auto h-12 px-6 text-[15px] ${OUTLINE}`}>Book a Spotlight slot</Link>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="faq-heading" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
+          <div>
+            <h2 id="faq-heading" className={HEADING}>Pricing questions</h2>
+            <p className="mt-3 text-ink-dim">
+              Something else? <Link href="/contact" className="font-medium text-signal hover:underline">Contact us</Link>
+            </p>
+          </div>
+          <div className="border-t border-hairline">
+            {FAQS.map((faq, i) => (
+              <details key={faq.q} className="group border-b border-hairline" open={i === 0}>
+                <summary className={`flex cursor-pointer list-none items-center justify-between gap-6 py-5 [&::-webkit-details-marker]:hidden ${FOCUS}`}>
+                  <h3 className="text-base sm:text-lg font-medium">{faq.q}</h3>
+                  <svg viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-ink-dim transition-transform group-open:rotate-45 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden>
+                    <path d="M10 4v12M4 10h12" strokeLinecap="round" />
+                  </svg>
+                </summary>
+                <p className="max-w-3xl pb-6 pr-8 leading-relaxed text-ink-dim">
+                  {withLaunchTime(faq.a)}
+                  {faq.link && <>{" "}<Link href={faq.link.href} className="font-medium text-signal hover:underline">{faq.link.label}</Link></>}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
       </div>
     </MainLayoutShell>
   );
