@@ -1,7 +1,7 @@
 "use client";
 
 import { DirectoryAddOn } from "@/components/submit/DirectoryAddOn";
-import { packages, orderFormPath, pausedMessage } from "@/lib/directory-orders/shared";
+import { packages, orderFormPath, pausedMessage, saveDirectoryChoice } from "@/lib/directory-orders/shared";
 import { LaunchTime, LocalReleaseDate } from "@/components/ui/LaunchTime";
 import React, { useState, useEffect } from "react";
 import Link from "@/components/ui/SiteLink";
@@ -590,6 +590,12 @@ export default function SubmitClientView({
   // replace(), not assign(): Back must not return to ?auto_submit=1 / a
   // checkout-return URL and re-run those flows.
   const [directoryCount, setDirectoryCount] = useState(0);
+  // Also kept with the launch, so the dashboard can bring it up again if this
+  // tab closes before the directory order is paid.
+  const offersDirectories = directoryAccess && !isEmbeddedMode && (!isEditMode || editTarget?.status === "DRAFT");
+  const keepDirectoryChoice = async (submissionId: string, count = directoryCount) => {
+    if (offersDirectories) await saveDirectoryChoice(submissionId, count);
+  };
   const goToProfile = (notice: "queued" | "draft" | "paid" | "paid-check" | "paid-batch" | "unpaid", submissionId?: string) => {
     if (directoryAccess && submissionId) {
       let count = directoryCount;
@@ -891,6 +897,10 @@ export default function SubmitClientView({
           throw new Error(subRes.error);
         }
         const sub = subRes.submission;
+        // Picked before signing in, so it's only in this tab's storage.
+        let picked = 0;
+        try { picked = Number(sessionStorage.getItem("tlf_directory_count")); } catch {}
+        if (picked) await keepDirectoryChoice(sub.id, picked);
 
         if (activeForm.apiKey) {
           try {
@@ -1164,6 +1174,7 @@ export default function SubmitClientView({
         const payload = await getEditablePayload(editParam);
         if (cancelled || !payload) return;
         setEditTarget(payload);
+        setDirectoryCount(payload.directoryCount ?? 0);
         const dt = (payload.details || {}) as Record<string, any>;
         const rawTags = (payload.tags && payload.tags.length > 0) ? payload.tags : (dt.tags || []);
         const rawVideo = payload.videoUrl || dt.videoUrl || "";
@@ -1786,6 +1797,7 @@ export default function SubmitClientView({
       if (!draftRes.success) {
         throw new Error(draftRes.error);
       }
+      if (directoryCount) await keepDirectoryChoice(draftRes.submission.id);
       try {
         localStorage.removeItem("tlf_submit_draft");
       } catch {}
@@ -1941,6 +1953,7 @@ export default function SubmitClientView({
           const updRes = await updateMySubmission(editTarget.submissionId, fields, { keepAsDraft });
           if (!updRes.success) throw new Error(updRes.error);
           const upd = updRes.submission;
+          await keepDirectoryChoice(upd.id);
           // "Update Draft" path: save changes, stay on the form, show a flash.
           // Do NOT show the queued success screen — the row is still a draft.
           if (keepAsDraft) {
@@ -2036,6 +2049,7 @@ export default function SubmitClientView({
         return;
       }
       const sub = subRes.submission;
+      if (directoryCount) await keepDirectoryChoice(sub.id);
 
       if (formData.apiKey) {
         try {
@@ -3828,7 +3842,7 @@ export default function SubmitClientView({
             {entersLaunch && (launchTier === 0 || rejoinsQueue) && <NextLaunchCountdown />}
 
             {directoryPaused && !isEmbeddedMode && <p role="status" className="rounded-xl border border-hairline bg-surface p-4 text-sm">{pausedMessage}</p>}
-            {directoryAccess && !isEmbeddedMode && (!isEditMode || editTarget?.status === "DRAFT") && (
+            {offersDirectories && (
               <DirectoryAddOn
                 value={directoryCount}
                 onChange={setDirectoryCount}

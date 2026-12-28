@@ -35,6 +35,20 @@ export function orderFormPath(count: number, submissionId?: string) {
   return "/directory-orders/new?" + params;
 }
 
+/** Browser helper: remembers the package picked with a launch, or forgets it when quantity is 0. */
+export async function saveDirectoryChoice(submissionId: string, quantity: number) {
+  try {
+    const res = await fetch("/api/directory-orders/reminder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ submissionId, quantity }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 // Start counting on the next weekday. UTC gives admins and customers one date.
 export function dueDate(start: string, quantity: number) {
   let days = packages.find(p => p.quantity === quantity)!.days;

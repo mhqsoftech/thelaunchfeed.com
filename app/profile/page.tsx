@@ -1,7 +1,8 @@
 import React from "react";
 import ProfileClientView from "./ProfileClientView";
 import { isProfileTab } from "./tabs";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdminUser } from "@/lib/auth";
+import { directoryReminders } from "@/lib/directory-orders/reminder";
 import { prisma } from "@/lib/db";
 import { toUserSession } from "@/lib/user-session";
 import { listMyProducts } from "@/app/actions/profile";
@@ -21,14 +22,19 @@ export const metadata = {
 async function loadDashboard() {
   const user = await getCurrentUser();
   if (!user) return null;
-  const [products, { upvotedIds, saved, upvoted }] = await Promise.all([
+  const [products, { upvotedIds, saved, upvoted }, reminders] = await Promise.all([
     listMyProducts(),
     prisma.vote.findMany({ where: { userId: user.id }, select: { productId: true } }).then(async (votes) => {
       const upvotedIds = votes.map((v) => v.productId);
       return { upvotedIds, ...(await batchHydrateSavedAndUpvoted(user.savedProductIds ?? [], upvotedIds)) };
     }),
+    // The dashboard still loads without its reminders.
+    directoryReminders(user.id, isAdminUser(user)).catch((err) => {
+      console.error("[profile] directory reminders failed:", err);
+      return [];
+    }),
   ]);
-  return { session: toUserSession(user, upvotedIds), products, saved, upvoted };
+  return { session: toUserSession(user, upvotedIds), products, saved, upvoted, reminders };
 }
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {

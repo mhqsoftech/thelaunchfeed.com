@@ -9,6 +9,7 @@ import { requireAdmin, requireUser } from "@/lib/auth";
 import type { Submission, SubmissionStatus } from "@prisma/client";
 
 import { getNext6AmIstRelease } from "@/lib/schedule";
+import { rememberDirectories, wantedDirectories } from "@/lib/directory-orders/reminder";
 
 /* ─────────── config ─────────── */
 
@@ -610,6 +611,7 @@ export async function deleteMySubmission(submissionId: string): Promise<void> {
   if (sub.status === "PUBLISHED" || sub.publishedProductId) {
     throw new Error("CANNOT_DELETE_PUBLISHED_PRODUCT");
   }
+  await rememberDirectories(user.id, submissionId, 0);
   await prisma.submission.delete({ where: { id: submissionId } });
   revalidatePath("/profile");
 }
@@ -649,6 +651,8 @@ export type EditablePayload = {
   makerName: string;
   makerHandle: string;
   details?: Record<string, unknown> | null;
+  /** Directory package picked earlier with this draft. */
+  directoryCount?: number;
 };
 
 export async function getEditablePayload(idParam: string): Promise<EditablePayload | null> {
@@ -679,6 +683,7 @@ export async function getEditablePayload(idParam: string): Promise<EditablePaylo
       makerName: sub.makerName,
       makerHandle: sub.makerHandle,
       details: dt,
+      directoryCount: await wantedDirectories(sub.id),
     };
   }
   if (idParam.startsWith("prod:")) {
