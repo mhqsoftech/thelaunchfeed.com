@@ -4,6 +4,7 @@ import { founderHandle, founderPath } from "@/lib/founder-links";
 import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import {
+  editComment,
   listCommentsForSlug,
   postComment,
   reportComment,
@@ -11,6 +12,15 @@ import {
 import { getStoredSession, UserSession } from "@/app/data";
 
 type CommentRow = Awaited<ReturnType<typeof listCommentsForSlug>>[number];
+
+const formatDay = (date: Date) =>
+  new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** autoFocus alone would leave the cursor in front of the existing text. */
+const focusAtEnd = (box: HTMLTextAreaElement | null) => {
+  box?.focus();
+  box?.setSelectionRange(box.value.length, box.value.length);
+};
 
 export default function ProductComments({
   productSlug,
@@ -87,6 +97,17 @@ export default function ProductComments({
     });
   };
 
+  /** Returns what went wrong, so the open edit box can show it. */
+  const edit = async (c: CommentRow, text: string): Promise<string | undefined> => {
+    try {
+      const { error } = await editComment({ commentId: c.id, body: text });
+      if (!error) await refresh();
+      return error;
+    } catch {
+      return "Couldn't save your changes. Please try again.";
+    }
+  };
+
   const flag = (c: CommentRow) => {
     if (!session) return;
     startTransition(async () => {
@@ -150,6 +171,7 @@ export default function ProductComments({
                 makerHandle={makerHandle}
                 canFlag={!!session && !isOwn && !c.isFlagged}
                 onFlag={() => flag(c)}
+                onEdit={isOwn && !c.isFlagged ? (text) => edit(c, text) : undefined}
                 flagged={c.isFlagged}
               />
               {isFounder && !isOwn && (
@@ -214,6 +236,7 @@ export default function ProductComments({
                           reply
                           canFlag={!!session && !rIsOwn && !r.isFlagged}
                           onFlag={() => flag(r)}
+                          onEdit={rIsOwn && !r.isFlagged ? (text) => edit(r, text) : undefined}
                           flagged={r.isFlagged}
                         />
                       </li>
@@ -297,6 +320,7 @@ function CommentRow({
   reply,
   canFlag,
   onFlag,
+  onEdit,
   flagged,
   makerHandle,
 }: {
@@ -304,9 +328,31 @@ function CommentRow({
   reply?: boolean;
   canFlag: boolean;
   onFlag: () => void;
+  /** Set only on the viewer's own comments. */
+  onEdit?: (text: string) => Promise<string | undefined>;
   flagged: boolean;
   makerHandle?: string;
 }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string>();
+  const [saving, startSaving] = useTransition();
+  const editing = !!onEdit && draft !== null;
+
+  const closeEditor = () => {
+    setDraft(null);
+    setEditError(undefined);
+  };
+  const save = () => {
+    const text = draft?.trim();
+    if (!onEdit || !text) return;
+    if (text === c.body) return closeEditor();
+    startSaving(async () => {
+      const error = await onEdit(text);
+      if (error) setEditError(error);
+      else closeEditor();
+    });
+  };
+
   const cleanMaker = makerHandle?.replace(/^@/, "").toLowerCase();
   const isCommentFounder =
     c.isFounder ||
@@ -366,13 +412,63 @@ function CommentRow({
             </span>
           )}
         </div>
-        <time dateTime={new Date(c.createdAt).toISOString()} className="text-[11px] text-ink-faint tabular-nums whitespace-nowrap">
-          {new Date(c.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
-        </time>
+        <div className="text-[11px] text-ink-faint tabular-nums">
+          <time dateTime={new Date(c.createdAt).toISOString()} className="whitespace-nowrap">{formatDay(c.createdAt)}</time>
+          {c.editedAt && (
+            <span className="whitespace-nowrap">
+              {" · Edited "}
+              <time dateTime={new Date(c.editedAt).toISOString()}>{formatDay(c.editedAt)}</time>
+            </span>
+          )}
+        </div>
       </div>
-      <div className="text-sm text-ink whitespace-pre-wrap leading-relaxed">
-        {c.body}
-      </div>
+      {editing ? (
+        <div className="space-y-2 border border-hairline bg-void p-3">
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={3}
+            maxLength={4000}
+            ref={focusAtEnd}
+            aria-label="Edit your comment"
+            className="w-full p-2 text-sm bg-surface border border-hairline focus:outline-none focus:border-signal text-ink leading-relaxed"
+          />
+          {editError && <p role="alert" className="text-xs text-signal">{editError}</p>}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={closeEditor}
+              disabled={saving}
+              className="text-xs font-bold px-2.5 py-1 border border-hairline text-ink-dim hover:text-ink disabled:opacity-30 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={save}
+              disabled={!draft.trim() || saving}
+              className="text-xs font-bold px-3 py-1 bg-signal text-on-signal hover:bg-signal/90 disabled:opacity-30 cursor-pointer"
+            >
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="text-sm text-ink whitespace-pre-wrap leading-relaxed">
+          {c.body}
+        </div>
+      )}
+      {onEdit && !editing && (
+        <div className="pt-0.5">
+          <button
+            type="button"
+            onClick={() => setDraft(c.body)}
+            className="text-xs text-ink-faint hover:text-signal cursor-pointer transition-colors"
+          >
+            ✎ Edit
+          </button>
+        </div>
+      )}
       {canFlag && (
         <div className="pt-0.5">
           <button

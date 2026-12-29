@@ -287,6 +287,8 @@ model Comment {
   parentId  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// When the author last changed the text. updatedAt also moves on reports.
+  editedAt  DateTime?
   isDeleted Boolean  @default(false)
   isFlagged Boolean  @default(false)
 
