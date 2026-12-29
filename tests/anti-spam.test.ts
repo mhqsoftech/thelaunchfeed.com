@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { clientIp, CLIENT_IP_HEADER, withClientIp } from "../lib/client-ip";
-import { commentBlockReason } from "../lib/comment-limits";
+import { commentBlockReason, commentEditBlockReason } from "../lib/comment-limits";
 import { isDisposableEmail } from "../lib/disposable-email";
 
 const NOW = new Date("2026-12-25T12:00:00Z");
@@ -47,6 +47,24 @@ test("repeated text is blocked across accounts, but short thanks are allowed", a
   assert.match((await check([{ body: SPAM }], { body: `  ${SPAM.toLowerCase()}!!! 🎁` }))!, /already been posted/);
   assert.match((await check([{ body: SPAM, userId: "someone-else" }], { body: SPAM }))!, /already been posted/);
   assert.equal(await check([{ body: "Thank you!" }], { body: "Thank you!" }), null);
+});
+
+test("edits can't be rapid or turn a comment into repeated text", async () => {
+  let justEdited = 0;
+  let where: { id?: { not: string } } = {};
+  const tx = {
+    $queryRaw: async () => [],
+    comment: {
+      count: async () => justEdited,
+      findMany: async (query: { where: typeof where }) => { where = query.where; return [{ body: SPAM }]; },
+    },
+  };
+  const edit = (body: string) => commentEditBlockReason(tx as never, "u", { commentId: "mine", body, productId: "p" }, NOW);
+  assert.equal(await edit("A clearer version of the question I asked about this product"), null);
+  assert.deepEqual(where.id, { not: "mine" });
+  assert.match((await edit(SPAM))!, /already been posted/);
+  justEdited = 1;
+  assert.match((await edit("Fixed a typo"))!, /too fast/);
 });
 
 const h = (values: Record<string, string>) => new Headers(values);

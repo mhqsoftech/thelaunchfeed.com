@@ -193,6 +193,64 @@ test("comments and replies still save and increment counts without scheduling no
   assert.equal(count, 2);
 });
 
+test("only the author can edit a comment, and the edit is dated", async () => {
+  const row = {
+    id: "entry", userId: "visitor", body: "Hello", isDeleted: false, isFlagged: false, productId: "product",
+    editedAt: null as Date | null, product: { slug: "demo", status: "LIVE" },
+  };
+  let user: object | null = { id: "visitor", emailVerified: true };
+  let blocked: string | null = null;
+  const db = {
+    comment: {
+      findUnique: async ({ where }: { where: { id: string } }) => (where.id === row.id ? { ...row } : null),
+      updateMany: async ({ where, data }: { where: Partial<typeof row>; data: Partial<typeof row> }) => {
+        if (Object.entries(where).some(([key, value]) => row[key as keyof typeof row] !== value)) return { count: 0 };
+        Object.assign(row, data);
+        return { count: 1 };
+      },
+    },
+    $transaction: async (run: (tx: unknown) => Promise<unknown>) => run(db),
+  };
+  const { editComment } = isolated<typeof import("../app/actions/comments")>("app/actions/comments.ts", {
+    "@/lib/auth": { getCurrentUser: async () => user },
+    "@/lib/comment-limits": { commentEditBlockReason: async () => blocked, VERIFY_EMAIL_MESSAGE: "verify" },
+    "@/lib/db": { prisma: db },
+  });
+  const edit = (body: string, commentId = "entry") => editComment({ commentId, body });
+
+  assert.deepEqual(await edit(" Hello "), {});
+  assert.equal(row.editedAt, null, "saving the same text is not an edit");
+  assert.deepEqual(await edit("Hello again"), {});
+  assert.equal(row.body, "Hello again");
+  assert.ok((row as { editedAt: unknown }).editedAt instanceof Date);
+
+  const refused = async (reason: string, body = "Changed") => {
+    assert.ok((await edit(body)).error, reason);
+    assert.equal(row.body, "Hello again", reason);
+  };
+  await refused("blank", "   ");
+  await refused("too long", "x".repeat(4001));
+  assert.ok((await edit("Changed", "missing")).error);
+  blocked = "slow down";
+  assert.deepEqual(await edit("Changed"), { error: "slow down" });
+  blocked = null;
+  row.isFlagged = true;
+  await refused("reported");
+  row.isFlagged = false;
+  row.isDeleted = true;
+  await refused("deleted");
+  row.isDeleted = false;
+  row.product.status = "REJECTED";
+  await refused("product not live");
+  row.product.status = "LIVE";
+  user = { id: "maker", emailVerified: true };
+  await refused("someone else's comment");
+  user = { id: "visitor", emailVerified: false };
+  await refused("unverified");
+  user = null;
+  await refused("signed out");
+});
+
 test("old comment events and mail jobs drain silently, unrelated mail still dispatches", async () => {
   assert.ok(!TEMPLATES.some(t => String(t.id) === "comment-received"));
   let sent = 0;

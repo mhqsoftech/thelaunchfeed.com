@@ -4,12 +4,17 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getCurrentUser, requireAdmin } from "@/lib/auth";
-import { commentBlockReason, VERIFY_EMAIL_MESSAGE } from "@/lib/comment-limits";
+import { commentBlockReason, commentEditBlockReason, VERIFY_EMAIL_MESSAGE } from "@/lib/comment-limits";
 
 const PostSchema = z.object({
   productSlug: z.string().min(1),
   body: z.string().trim().min(1).max(4000),
   parentId: z.string().optional(),
+});
+
+const EditSchema = z.object({
+  commentId: z.string().min(1).max(64),
+  body: PostSchema.shape.body,
 });
 
 const ReportSchema = z.object({
@@ -55,7 +60,7 @@ export async function listCommentsForSlug(productSlug: string) {
     },
     orderBy: { createdAt: "asc" },
     select: {
-      id: true, parentId: true, body: true, createdAt: true, isFlagged: true, userId: true,
+      id: true, parentId: true, body: true, createdAt: true, editedAt: true, isFlagged: true, userId: true,
       user: {
         select: {
           id: true,
@@ -70,7 +75,7 @@ export async function listCommentsForSlug(productSlug: string) {
   });
 
   const result = rows.map((r) => ({
-    id: r.id, body: r.body, createdAt: r.createdAt, userId: r.userId, parentId: r.parentId, isFlagged: r.isFlagged,
+    id: r.id, body: r.body, createdAt: r.createdAt, editedAt: r.editedAt, userId: r.userId, parentId: r.parentId, isFlagged: r.isFlagged,
     userName: r.user.name || r.user.username,
     userHandle: `@${r.user.username}`,
     userImage: r.user.image,
@@ -123,6 +128,42 @@ export async function postComment(input: z.infer<typeof PostSchema>): Promise<Co
 
   if ("id" in result) revalidatePath(`/product/${productSlug}`);
   return result;
+}
+
+/** Authors can change their own comments; the page then shows the edit date. */
+export async function editComment(input: z.infer<typeof EditSchema>): Promise<{ error?: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Please sign in again to edit your comment." };
+  if (!user.emailVerified) return { error: VERIFY_EMAIL_MESSAGE };
+  const parsed = EditSchema.safeParse(input);
+  if (!parsed.success) return { error: "Comments must be between 1 and 4,000 characters." };
+  const { commentId, body } = parsed.data;
+
+  const comment = await prisma.comment.findUnique({
+    where: { id: commentId },
+    select: {
+      userId: true, body: true, isDeleted: true, productId: true,
+      product: { select: { slug: true, status: true } },
+    },
+  });
+  if (!comment || comment.isDeleted || comment.userId !== user.id) return { error: "You can only edit your own comments." };
+  if (comment.product.status !== "LIVE") return { error: "This product isn't open for comments." };
+  if (comment.body === body) return {};
+
+  const error = await prisma.$transaction(async (tx) => {
+    const blocked = await commentEditBlockReason(tx, user.id, { commentId, body, productId: comment.productId });
+    if (blocked) return blocked;
+    // Reported text stays as it was reported until a moderator has seen it.
+    const { count } = await tx.comment.updateMany({
+      where: { id: commentId, userId: user.id, isDeleted: false, isFlagged: false },
+      data: { body, editedAt: new Date() },
+    });
+    return count ? null : "This comment was reported, so it can't be edited until a moderator reviews it.";
+  });
+  if (error) return { error };
+
+  revalidatePath(`/product/${comment.product.slug}`);
+  return {};
 }
 
 const MAX_REPORTS_PER_DAY = 20;
