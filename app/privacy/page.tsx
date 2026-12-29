@@ -173,7 +173,7 @@ export default function PrivacyPolicyPage() {
           </p>
           <ul className="list-disc pl-4 sm:pl-5 space-y-2">
             <li><strong className="text-ink">Neon Database</strong> hosts our PostgreSQL database, including account and session records.</li>
-            <li><strong className="text-ink">Vercel:</strong> Edge hosting, serverless computing, and CDN caching.</li>
+            <li><strong className="text-ink">Cloudflare:</strong> Hosting, serverless computing, and CDN caching.</li>
             <li><strong className="text-ink">Resend:</strong> Transactional email dispatch for authentication and launch notifications.</li>
             <li><strong className="text-ink">Stripe &amp; Polar:</strong> Payment processing for paid spotlight slots and MRR telemetry verification.</li>
           </ul>

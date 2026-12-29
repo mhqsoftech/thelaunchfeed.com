@@ -22,7 +22,7 @@ const ReportSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
-// In-process cache removed: on serverless (Vercel) each lambda instance owns
+// In-process cache removed: on serverless each instance owns
 // its own Map, so an invalidation on one instance does not reach the others
 // — users saw stale comments until the TTL elapsed. Rely on Next's per-path
 // revalidation via revalidatePath() at the call sites instead.

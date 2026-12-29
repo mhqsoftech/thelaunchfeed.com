@@ -33,7 +33,7 @@ if (!globalForBaileys.baileysSession) {
   globalForBaileys.baileysSession = baileysState;
 }
 
-// Serverless hosts (Cloudflare Workers, Vercel, AWS Lambda) have an ephemeral,
+// Serverless hosts (Cloudflare Workers, AWS Lambda) have an ephemeral,
 // read-only filesystem outside /tmp and cannot hold a long-lived WebSocket
 // across invocations. Baileys needs both — persistent auth files AND a resident
 // process — so it fundamentally cannot run there. We detect the environment
@@ -41,7 +41,6 @@ if (!globalForBaileys.baileysSession) {
 // instead of a cryptic React/EROFS crash.
 const IS_SERVERLESS = Boolean(
   globalThis.navigator?.userAgent === "Cloudflare-Workers" ||
-    process.env.VERCEL ||
     process.env.AWS_LAMBDA_FUNCTION_NAME ||
     process.env.NETLIFY ||
     process.env.LAMBDA_TASK_ROOT

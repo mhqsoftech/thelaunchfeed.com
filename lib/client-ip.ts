@@ -1,12 +1,11 @@
 import { BlockList, isIP } from "node:net";
 
 /**
- * Visitor IP behind Cloudflare → Vercel.
+ * Visitor IP. On Cloudflare, worker/index.ts sets x-real-ip to the visitor.
  *
- * Vercel sets x-vercel-forwarded-for / x-real-ip to whoever connected to it,
- * which is a Cloudflare edge for normal traffic. cf-connecting-ip carries the
- * visitor, but anyone reaching the deployment directly can forge it, so it is
- * trusted only when the connection really came from Cloudflare.
+ * Behind any other proxy, x-real-ip is whoever connected to it. When that is a
+ * Cloudflare edge, cf-connecting-ip carries the visitor, but anyone reaching
+ * the server directly can forge it, so it is trusted only in that case.
  */
 
 // https://www.cloudflare.com/ips/
@@ -27,7 +26,7 @@ for (const range of CLOUDFLARE) {
 const isCloudflare = (ip: string) => cloudflare.check(ip, isIP(ip) === 6 ? "ipv6" : "ipv4");
 
 export function clientIp(h: Pick<Headers, "get">): string | null {
-  const peer = [h.get("x-vercel-forwarded-for"), h.get("x-real-ip"), h.get("x-forwarded-for")]
+  const peer = [h.get("x-real-ip"), h.get("x-forwarded-for")]
     .map((value) => value?.split(",").pop()?.trim() ?? "")
     .find((ip) => isIP(ip));
   if (!peer) return null;
@@ -41,7 +40,7 @@ export const CLIENT_IP_HEADER = "x-tlf-client-ip";
 
 /**
  * Rebuilds the request from its parts. Next.js hands route handlers a Proxy,
- * and on Node 24 (used by Vercel) `new Request(proxy)` throws. Node 22 allows it.
+ * and on Node 24 `new Request(proxy)` throws. Node 22 allows it.
  */
 export async function withClientIp(req: Request): Promise<Request> {
   const headers = new Headers(req.headers);
