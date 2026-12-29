@@ -8,7 +8,7 @@
  * and a heartbeat that arrives late simply runs the current slot.
  *
  * Heartbeat sources (any one is enough; all are safe together):
- *   1. /api/cron           — Cloudflare Worker cron, GitHub Actions, Vercel cron, any pinger
+ *   1. /api/cron           — Cloudflare Worker cron, GitHub Actions, any pinger
  *   2. visitor traffic     — `heartbeat()` piggybacks on /api/layout-data after the response
  *   3. in-process timer    — instrumentation.ts on long-running Node servers / local dev
  */

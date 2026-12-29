@@ -7,8 +7,7 @@ import { revalidateBoards } from "@/lib/revalidate-boards";
 /**
  * Scheduler heartbeat — replaces /api/inngest.
  *
- * Call with `Authorization: Bearer <CRON_SECRET>` (Vercel Cron sends this
- * header automatically when CRON_SECRET is set). Safe to call as often as
+ * Call with `Authorization: Bearer <CRON_SECRET>`. Safe to call as often as
  * you like and from several pingers at once: each scheduled slot runs once.
  *
  *   curl -X POST https://thelaunchfeed.com/api/cron -H "Authorization: Bearer $CRON_SECRET"
@@ -35,7 +34,7 @@ async function handle(req: NextRequest) {
   if (!authorized(req)) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
-  const source = req.headers.get("x-cron-source") || (req.headers.get("user-agent")?.includes("vercel-cron") ? "vercel-cron" : "api");
+  const source = req.headers.get("x-cron-source") || "api";
   try {
     // Cached boards are never older than ten minutes, and turn over within a
     // minute of a new week or month (00:30 UTC).

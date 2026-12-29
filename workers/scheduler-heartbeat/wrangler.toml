@@ -4,7 +4,7 @@
 #
 #   cd workers/scheduler-heartbeat
 #   npx wrangler login
-#   npx wrangler secret put CRON_SECRET      # same value as on Vercel
+#   npx wrangler secret put CRON_SECRET      # same value as on the site's Worker
 #   npx wrangler deploy
 name = "launchfeed-scheduler-heartbeat"
 main = "index.js"

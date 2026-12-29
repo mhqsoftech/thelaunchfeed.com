@@ -18,25 +18,15 @@ interface Env {
  */
 function withVisitorHeaders(request: Request): Request {
   const headers = new Headers(request.headers);
-  for (const name of [...headers.keys()]) {
-    if (name.startsWith("x-vercel-") || name === "x-real-ip" || name === "forwarded") headers.delete(name);
-  }
-  const set = (name: string, value: unknown) =>
-    typeof value === "string" && value ? headers.set(name, encodeURIComponent(value)) : headers.delete(name);
-
+  headers.delete("forwarded");
   const url = new URL(request.url);
   const ip = request.headers.get("cf-connecting-ip");
-  for (const name of ["x-forwarded-for", "x-real-ip", "x-vercel-forwarded-for"]) {
+  for (const name of ["x-forwarded-for", "x-real-ip"]) {
     if (ip) headers.set(name, ip);
     else headers.delete(name);
   }
   headers.set("x-forwarded-host", url.host);
   headers.set("x-forwarded-proto", url.protocol.slice(0, -1));
-
-  const cf = (request as Request & { cf?: Record<string, unknown> }).cf;
-  set("x-vercel-ip-country", cf?.country);
-  set("x-vercel-ip-country-region", cf?.regionCode);
-  set("x-vercel-ip-city", cf?.city);
   return new Request(request, { headers });
 }
 

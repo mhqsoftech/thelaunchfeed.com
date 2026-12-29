@@ -130,7 +130,7 @@ export function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
   url.pathname = `/api/md${pathname.replace(/\/$/, "") || ""}`;
   const res = NextResponse.rewrite(url);
-  // Vary on Accept so Cloudflare / Vercel edge caches keep the HTML and
+  // Vary on Accept so Cloudflare edge caches keep the HTML and
   // Markdown representations in separate buckets — a browser must never
   // receive a cached markdown response, and vice versa.
   res.headers.set("Vary", "Accept");
